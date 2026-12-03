@@ -14,8 +14,8 @@
   // in Cloudflare > Workers & Pages > econglance > Settings > Variables and Secrets (type: Secret).
   // CONTACT_EMAIL can be added there too.
   "vars": {
-    "SUPABASE_URL": "https://fddflhppvruykllrkblj.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_XonY1fZcN7ro8HI9F8mk6g_HKfKgtqV"
+    "SUPABASE_URL": "https://phurihuyuocghixzgkfe.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_8R3oxMy6ICLVcjk2ASy5Gg_HsQpPmIo"
   },
   // Daily keep-alive for the free Supabase project (03:23 KST).
   "triggers": { "crons": ["23 18 * * *"] },

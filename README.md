@@ -7,7 +7,7 @@ what America searched (Google Trends), and "this day in markets" 1–10 years ag
 
 ## How it works
 
-- **Data** lives in Supabase (project `trendtracker`, us-east-1; GitHub repo `buyerjg/EconGlance`):
+- **Data** lives in Supabase (project `econglance`, ref `phurihuyuocghixzgkfe`, us-east-1, account econglance@outlook.com; GitHub repo `buyerjg/EconGlance`):
   - `briefing.us_daily` — one row per day, written each morning by a scheduled Claude task.
   - `briefing.series` / `briefing.observations` — 23 official US series pulled from FRED by `pg_cron` twice a day.
   - Site-facing functions `public.tt_today()`, `public.tt_series()`, `public.tt_catalog()` are callable **only** with the secret key.

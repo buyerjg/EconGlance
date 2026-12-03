@@ -1,8 +1,8 @@
 // Sign-in state shared by every page. Uses Supabase Auth (free accounts, email link).
 (function () {
-  const SUPABASE_URL = 'https://fddflhppvruykllrkblj.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_XonY1fZcN7ro8HI9F8mk6g_HKfKgtqV';
-  const STORAGE_KEY = 'sb-fddflhppvruykllrkblj-auth-token';
+  const SUPABASE_URL = 'https://phurihuyuocghixzgkfe.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_8R3oxMy6ICLVcjk2ASy5Gg_HsQpPmIo';
+  const STORAGE_KEY = 'sb-phurihuyuocghixzgkfe-auth-token';
 
   let clientPromise = null;
   window.ttSupabase = function () {
