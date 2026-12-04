@@ -151,6 +151,23 @@ def fmr(fy):
     return {'fy': fy, 'arcgis': out}
 
 
+def electricity():
+    """EIA Electric Power Monthly table 5.6.A: average retail price of electricity by state and sector (cents/kWh)."""
+    import openpyxl
+    r = get('https://www.eia.gov/electricity/monthly/xls/table_5_06_a.xlsx')
+    wb = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True, data_only=True)
+    ws = wb[wb.sheetnames[0]]
+    rows = [list(x) for x in ws.iter_rows(values_only=True)]
+    for x in rows[:6]:
+        print('hdr', x)
+    out = {'title': ' '.join(str(c) for c in rows[0] if c), 'head': [str(c) if c is not None else '' for c in rows[1]] + [str(c) if c is not None else '' for c in rows[2]], 'rows': []}
+    for x in rows[2:]:
+        if x and isinstance(x[0], str) and any(isinstance(c, (int, float)) for c in x[1:]):
+            out['rows'].append([x[0].strip()] + [c if isinstance(c, (int, float)) else None for c in x[1:]])
+    print(len(out['rows']), 'rows', out['rows'][:3])
+    return out
+
+
 if __name__ == '__main__':
     which = sys.argv[1]
     import os
@@ -160,6 +177,8 @@ if __name__ == '__main__':
         json.dump(d, open('data/property_tax.json', 'w'), separators=(',', ':'))
     elif which == 'scf':
         json.dump(scf(int(sys.argv[2]) if len(sys.argv) > 2 else 2025), open('data/scf.json', 'w'), separators=(',', ':'))
+    elif which == 'eia':
+        json.dump(electricity(), open('data/electricity.json', 'w'), separators=(',', ':'))
     elif which == 'fmr':
         json.dump(fmr(int(sys.argv[2]) if len(sys.argv) > 2 else 2027), open('data/fmr.json', 'w'), separators=(',', ':'))
     elif which == 'rpp':
