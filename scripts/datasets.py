@@ -88,6 +88,49 @@ def rpp():
     return res
 
 
+def scf(year):
+    z = zipfile.ZipFile(io.BytesIO(get(f'https://www.federalreserve.gov/econres/files/scfp{year}excel.zip').content))
+    print('scf', z.namelist())
+    rd = csv.DictReader(io.StringIO(z.read(z.namelist()[0]).decode('latin-1')))
+    cols = {c.upper(): c for c in rd.fieldnames}
+    want = ['AGE', 'WGT', 'NETWORTH', 'RETQLIQ', 'INCOME', 'ASSET', 'DEBT', 'HOMEEQ', 'FIN', 'LIQ']
+    print('missing', [w for w in want if w not in cols])
+    recs = [{w: float(r[cols[w]]) for w in want if w in cols} for r in rd]
+    print(len(recs), 'records')
+    groups = [('all', 0, 200), ('under35', 0, 34), ('35-44', 35, 44), ('45-54', 45, 54), ('55-64', 55, 64), ('65-74', 65, 74), ('75+', 75, 200)]
+    single = list(range(18, 81, 1))
+    P = [1, 5, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 95, 99]
+
+    def wpct(pairs, ps):
+        pairs.sort()
+        tot = sum(w for _, w in pairs)
+        out, acc, i = [], 0, 0
+        for p in ps:
+            target = tot * p / 100
+            while i < len(pairs) and acc + pairs[i][1] < target:
+                acc += pairs[i][1]; i += 1
+            out.append(round(pairs[min(i, len(pairs) - 1)][0]))
+        return out
+
+    res = {'year': year, 'p': P, 'groups': {}}
+    for name, lo, hi in groups:
+        g = [r for r in recs if lo <= r['AGE'] <= hi]
+        tw = sum(r['WGT'] for r in g)
+        d = {}
+        for v in ('NETWORTH', 'RETQLIQ', 'INCOME', 'HOMEEQ', 'FIN', 'LIQ', 'DEBT'):
+            d[v] = {'pct': wpct([(r[v], r['WGT']) for r in g], P), 'mean': round(sum(r[v] * r['WGT'] for r in g) / tw)}
+        holders = [r for r in g if r['RETQLIQ'] > 0]
+        d['RET_HOLDERS'] = {'share': round(sum(r['WGT'] for r in holders) / tw * 100, 1), 'pct': wpct([(r['RETQLIQ'], r['WGT']) for r in holders], P), 'mean': round(sum(r['RETQLIQ'] * r['WGT'] for r in holders) / sum(r['WGT'] for r in holders))}
+        res['groups'][name] = d
+        print(name, 'NW median', d['NETWORTH']['pct'][7], 'mean', d['NETWORTH']['mean'], 'ret holders', d['RET_HOLDERS']['share'], d['RET_HOLDERS']['pct'][7])
+    # rolling 5-year age windows for a smoother by-age curve
+    res['byAge'] = {}
+    for a in range(22, 81, 1):
+        g = [r for r in recs if a - 2 <= r['AGE'] <= a + 2]
+        res['byAge'][a] = {'nw': wpct([(r['NETWORTH'], r['WGT']) for r in g], [25, 50, 75, 90]), 'ret': wpct([(r['RETQLIQ'], r['WGT']) for r in g], [25, 50, 75, 90])}
+    return res
+
+
 if __name__ == '__main__':
     which = sys.argv[1]
     import os
@@ -95,5 +138,7 @@ if __name__ == '__main__':
     if which == 'property':
         d = property_tax(int(sys.argv[2]) if len(sys.argv) > 2 else 2024)
         json.dump(d, open('data/property_tax.json', 'w'), separators=(',', ':'))
+    elif which == 'scf':
+        json.dump(scf(int(sys.argv[2]) if len(sys.argv) > 2 else 2022), open('data/scf.json', 'w'), separators=(',', ':'))
     elif which == 'rpp':
         json.dump(rpp(), open('data/rpp.json', 'w'), separators=(',', ':'))
