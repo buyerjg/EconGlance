@@ -9,6 +9,10 @@ on:
         description: 'Print results instead of saving'
         type: boolean
         default: true
+      debug:
+        description: 'Print raw parsed tables'
+        type: boolean
+        default: false
       years:
         description: 'House years to scan, e.g. 2025,2026 (blank = current year)'
         default: ''
@@ -37,7 +41,7 @@ jobs:
         env:
           SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          CONGRESS_DEBUG: ${{ github.event_name == 'push' && '1' || '' }}
+          CONGRESS_DEBUG: ${{ (github.event_name == 'push' || inputs.debug) && '1' || '' }}
         run: |
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.dry_run }}" = "true" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
             [ -z "$SUPABASE_SECRET_KEY" ] && echo "::notice::SUPABASE_SECRET_KEY secret is not set; running as a dry run."

@@ -82,36 +82,54 @@ def member_fields(m, chamber, first, last, state=None, district=None):
 
 
 # ---------- House ----------
-HOUSE_ROW = re.compile(
-    r'(?:^|\s)(?P<owner>SP|JT|DC)?\s*(?P<asset>[^\n]*?\((?P<tk>[A-Z][A-Z0-9.\-/]{0,7})\)\s*\[(?P<kind>[A-Z]{2})\]|[^\n]*?\[(?P<kind2>[A-Z]{2})\])'
-    r'\s*(?P<type>P|S \(partial\)|S|E)\s+(?P<d1>\d{2}/\d{2}/\d{4})\s*(?P<d2>\d{2}/\d{2}/\d{4})\s*(?P<amt>\$[\d,]+\s*-\s*\$[\d,]+|Over \$[\d,]+|\$[\d,]+\s*\+)', re.S)
+TYPES = {'P': 'Purchase', 'S': 'Sale', 'S (partial)': 'Sale (partial)', 'E': 'Exchange'}
+OWNERS = {'SP': 'Spouse', 'JT': 'Joint', 'DC': 'Child'}
+
+
+def clean(s):
+    return re.sub(r'\s+', ' ', (s or '').replace('\x00', '')).strip()
 
 
 def parse_house_pdf(data):
+    """House PTRs are a table: ID | Owner | Asset | Type | Date | Notification date | Amount | Cap. gains.
+    Each trade row may be followed by detail rows (filing status, subholding, description) we skip."""
     import pdfplumber
+    rows, text = [], ''
     with pdfplumber.open(io.BytesIO(data)) as pdf:
-        text = '\n'.join((p.extract_text() or '') for p in pdf.pages)
-    if len(text.strip()) < 40:
+        for p in pdf.pages:
+            text += p.extract_text() or ''
+            for t in p.extract_tables():
+                rows += [[clean(c) for c in r] for r in t]
+    if len(clean(text)) < 40:
         return None, 'scanned paper filing'
     if os.environ.get('CONGRESS_DEBUG') and not getattr(parse_house_pdf, 'shown', 0):
         parse_house_pdf.shown = 1
-        print('----- RAW PDF TEXT -----\n' + text[:3000] + '\n----- END -----')
-    # rows wrap across lines; join everything, then split on the transaction pattern
-    flat = re.sub(r'[ \t]*\n[ \t]*', ' ', text)
-    flat = re.sub(r'\$([\d,]+)\s*-\s*\$\s*([\d,]+)', r'$\1 - $\2', flat)
-    flat = re.sub(r'(F\s*S|S\s*O|L\s*S|C\s*M|D\s*O|F\s*i\s*l\s*i\s*n\s*g\s*S\s*t\s*a\s*t\s*u\s*s)\s*:.*?(?=(?:SP|JT|DC)?\s*[A-Z][^()\[\]]{2,}?\([A-Z]|$)', ' ', flat)
+        print('----- TABLE ROWS -----')
+        for r in rows[:25]:
+            print('   ', r)
     trades = []
-    for m in HOUSE_ROW.finditer(flat):
-        asset = m.group('asset').strip()
-        asset = re.sub(r'^(ID Owner Asset Transaction Type Date Notification Date Amount Cap\. Gains > \$200\?\s*)', '', asset)
-        asset = re.sub(r'\s*\((?:[A-Z][A-Z0-9.\-/]{0,7})\)\s*\[[A-Z]{2}\]\s*$|\s*\[[A-Z]{2}\]\s*$', '', asset).strip(' -')
-        lo, hi = amount(m.group('amt'))
-        trades.append({
-            'owner': {'SP': 'Spouse', 'JT': 'Joint', 'DC': 'Child'}.get(m.group('owner') or '', 'Self'),
-            'asset': asset[-160:], 'ticker': (m.group('tk') or '').replace('/', '.') or None, 'asset_type': m.group('kind') or m.group('kind2'),
-            'type': {'P': 'Purchase', 'S': 'Sale', 'S (partial)': 'Sale (partial)', 'E': 'Exchange'}[m.group('type')],
-            'tdate': iso(m.group('d1')), 'notified': iso(m.group('d2')), 'amt_lo': lo, 'amt_hi': hi,
-        })
+    for r in rows:
+        # find the transaction-type cell followed by two dates
+        for i in range(len(r) - 2):
+            ty = r[i]
+            if ty in TYPES and re.fullmatch(r'\d{2}/\d{2}/\d{4}', r[i + 1] or '') and re.fullmatch(r'\d{2}/\d{2}/\d{4}', r[i + 2] or ''):
+                asset_cell = r[i - 1] if i >= 1 else ''
+                owner = r[i - 2] if i >= 2 and r[i - 2] in OWNERS else ''
+                m = re.match(r'^(SP|JT|DC)\s+(.*)$', asset_cell)
+                if not owner and m:
+                    owner, asset_cell = m.group(1), m.group(2)
+                asset_cell = re.split(r'\s+(?:F\s*S|S\s*O|D|C)\s*:', asset_cell)[0]
+                tk = re.search(r'\(([A-Z][A-Z0-9.\-/]{0,7})\)', asset_cell)
+                kind = re.search(r'\[([A-Z]{2})\]', asset_cell)
+                name = re.sub(r'\s*\([A-Z][A-Z0-9.\-/]{0,7}\)|\s*\[[A-Z]{2}\]', '', asset_cell).strip(' -')
+                amt_cell = ' '.join(x for x in r[i + 3:i + 5] if x)
+                lo, hi = amount(amt_cell)
+                trades.append({
+                    'owner': OWNERS.get(owner, 'Self'), 'asset': name[:160], 'ticker': tk.group(1).replace('/', '.') if tk else None,
+                    'asset_type': kind.group(1) if kind else None, 'type': TYPES[ty],
+                    'tdate': iso(r[i + 1]), 'notified': iso(r[i + 2]), 'amt_lo': lo, 'amt_hi': hi,
+                })
+                break
     return trades, (None if trades else 'no transactions parsed')
 
 
@@ -125,7 +143,7 @@ def house(year, known, members, limit, sess):
     root = ET.fromstring(z.read(xmlname))
     out = []
     rows = [m for m in root.iter('Member') if (m.findtext('FilingType') or '') == 'P']
-    rows.sort(key=lambda m: m.findtext('FilingDate') or '', reverse=True)
+    rows.sort(key=lambda m: iso(m.findtext('FilingDate') or '') or '', reverse=True)
     for m in rows:
         doc = m.findtext('DocID')
         fid = f'H:{doc}'
@@ -250,9 +268,9 @@ def main():
     n_tx = sum(len(r['trades']) for r in recs)
     print(f'{len(recs)} new filings, {n_tx} transactions; unmatched members: {sorted({r["member"] for r in recs if not r["bioguide"]})[:20]}')
     if a.dry_run:
-        for r in recs[:12]:
+        for r in sorted(recs, key=lambda r: r['note'] or '')[:16]:
             print(json.dumps({k: v for k, v in r.items() if k != 'trades'}), 'trades:', len(r['trades']))
-            for t in r['trades'][:4]:
+            for t in r['trades'][:6]:
                 print('   ', json.dumps(t))
         notes = {}
         for r in recs:
