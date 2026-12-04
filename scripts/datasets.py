@@ -133,31 +133,22 @@ def scf(year):
 
 
 def fmr(fy):
-    import openpyxl
-    yy = str(fy)[2:]
-    base = f'https://www.huduser.gov/portal/datasets/fmr/fmr{fy}/'
-    content = None
-    for name in (f'FY{yy}_FMRs.xlsx', f'FY{yy}_FMRs_revised.xlsx', f'FY{fy}_FMRs.xlsx', f'fy{fy}_safmrs.xlsx'):
-        try:
-            content = get(base + name).content
+    """HUD Fair Market Rents by county from HUD's public ArcGIS open-data service (the huduser.gov file
+    download is not reliably reachable from automated jobs)."""
+    base = 'https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/Fair_Market_Rents/FeatureServer/0/query'
+    out, off = [], 0
+    while True:
+        r = requests.get(base, headers=UA, timeout=120, params={'where': '1=1', 'outFields': '*', 'returnGeometry': 'false', 'f': 'json', 'resultOffset': off, 'resultRecordCount': 2000})
+        js = r.json()
+        feats = js.get('features', [])
+        if off == 0:
+            print('arcgis', r.status_code, 'fields', [f['name'] for f in js.get('fields', [])], js.get('error'))
+        out += [f['attributes'] for f in feats]
+        if not feats or not js.get('exceededTransferLimit'):
             break
-        except Exception as ex:
-            print('fmr miss', name, ex)
-    wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True)
-    ws = wb[wb.sheetnames[0]]
-    rows = ws.iter_rows(values_only=True)
-    hdr = [str(h).strip().lower() if h is not None else '' for h in next(rows)]
-    print('fmr sheets', wb.sheetnames, 'header', hdr)
-    out = []
-    for r in rows:
-        d = dict(zip(hdr, r))
-        f = str(d.get('fips') or d.get('fips2010') or '')
-        if len(f) < 10:
-            continue
-        out.append({'fips': f, 'county': d.get('countyname') or d.get('county_name'), 'area': d.get('hud_area_name') or d.get('areaname'),
-                    'metro': d.get('metro'), 'r': [d.get(f'fmr_{i}') for i in range(5)], 'pop': d.get('pop2020') or d.get('pop2022') or d.get('pop2023')})
-    print(len(out), 'fmr rows', out[:2])
-    return {'fy': fy, 'rows': out}
+        off += len(feats)
+    print('arcgis rows', len(out), out[:2])
+    return {'fy': fy, 'arcgis': out}
 
 
 if __name__ == '__main__':
