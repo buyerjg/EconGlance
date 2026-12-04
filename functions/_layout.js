@@ -10,7 +10,7 @@ const SECTION = {
   etfs: ['ETFs', '/etfs'], 'compare-etfs': ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
   investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'], 'insider-trading': ['Investors', '/investors'], 'congress-trades': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
-  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'savings-rates': ['Rates', '/mortgage-rates'],
+  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
 };
 
 const NAV = [
@@ -122,6 +122,7 @@ ${body}
       <a href="/calculators">Calculators</a>
       <a href="/rankings/revenue">Company rankings</a>
       <a href="/playbooks/buffett-indicator">Buffett Indicator</a>
+      <a href="/earnings-calendar">Earnings calendar</a>
       <a href="/insider-trading">Insider trading</a>
       <a href="/congress-trades">Congress stock trades</a>
       <a href="/13f">Latest 13F filings</a>

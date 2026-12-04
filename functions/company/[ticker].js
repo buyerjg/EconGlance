@@ -1,4 +1,5 @@
 import { rpc, escapeHtml as e } from '../_lib.js';
+import { filingUrl } from '../earnings-calendar.js';
 import { page, html, SITE_NAME } from '../_layout.js';
 import { TICKER, companyName, money, moneyWords, pct, eps, dateText, fyName, renderFinancials, renderFund, companyLink, etfLink, etfName, investorLink, quarterName, changeCell } from '../_fin.js';
 
@@ -10,13 +11,14 @@ export async function onRequestGet(context) {
   if (!TICKER.test(ticker)) return notFound();
   if (raw !== ticker) return Response.redirect(new URL(companyLink(ticker), request.url).toString(), 301);
 
-  let d, owners = [], investors = [], insiders = null;
+  let d, owners = [], investors = [], insiders = null, earn = null;
   try {
-    [d, owners, investors, insiders] = await Promise.all([
+    [d, owners, investors, insiders, earn] = await Promise.all([
       rpc(env, 'tt_company', { p_ticker: ticker, p_full: false }),
       rpc(env, 'tt_company_etfs', { p_ticker: ticker }).catch(() => []),
       rpc(env, 'tt_company_investors', { p_ticker: ticker }).catch(() => []),
       rpc(env, 'tt_insider_company', { p_ticker: ticker }).catch(() => null),
+      rpc(env, 'tt_earnings_company', { p_ticker: ticker }).catch(() => null),
     ]);
   } catch (err) {
     return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
@@ -68,6 +70,7 @@ export async function onRequestGet(context) {
 ${more ? `<p class="login-hint" id="fin-more"><button type="button" class="link-btn" id="fin-all">Show all ${d.years_available} years</button> — free with an account. <a href="/login">Sign in</a></p>` : ''}
 
 <div id="fin-tables" data-ticker="${e(d.ticker)}">${fin.html}</div>
+${earningsBlock(earn, companyName(d.name))}
 ${investorsHtml}
 ${insiderBlock(insiders, d.ticker, companyName(d.name))}
 ${ownersHtml}
@@ -143,4 +146,13 @@ function insiderBlock(x, t, name) {
 <p>In the past 12 months insiders bought ${e(money(y.buy_value || 0))} and sold ${e(money(y.sell_value || 0))} of ${e(t)} on the open market.</p>
 ${recent ? `<ul class="plain">${recent}</ul>` : ''}
 <p class="note"><a href="/insider-trading/${encodeURIComponent(t)}">All ${e(t)} insider trades</a> · From SEC Form 4.</p>`;
+}
+
+function earningsBlock(x, name) {
+  if (!x || !x.last) return '';
+  const fmt = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const past = (x.history || []).slice(0, 4).map((h) => `<a href="${e(filingUrl(x.cik, h.accn))}" rel="nofollow noopener">${e(fmt(h.filed))}</a>`).join(' · ');
+  return `<h2 id="earnings">Earnings dates</h2>
+<p>${e(name)} last reported results on ${e(fmt(x.last))}.${x.next ? ` Based on its past schedule, the next report is expected around <strong>${e(fmt(x.next))}</strong>.` : ''}</p>
+<p class="note">Earlier reports: ${past}. <a href="/earnings-calendar">Earnings calendar</a></p>`;
 }
