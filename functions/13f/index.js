@@ -1,0 +1,46 @@
+import { rpc, escapeHtml as e } from '../_lib.js';
+import { page, html, SITE_NAME } from '../_layout.js';
+import { money, dateText, investorLink, quarterName } from '../_fin.js';
+import { quarterSlug, moveLists, subscribeForm, stockCell, whoList, FLOW_NOTE } from '../_moves.js';
+
+// GET /13f — latest 13F filings from famous investors, newest first, with what each bought and sold.
+export async function onRequestGet(context) {
+  const { env, request } = context;
+  const origin = new URL(request.url).origin;
+  let feed = [], qtr = null;
+  try {
+    [feed, qtr] = await Promise.all([rpc(env, 'tt_13f_feed', { p_limit: 40 }), rpc(env, 'tt_13f_quarter', {})]);
+  } catch (err) {
+    return html(page({ title: `Latest 13F filings | ${SITE_NAME}`, description: '', path: '/13f', body: '<h1>Latest 13F filings</h1><p class="note">This page is temporarily unavailable. Try again in a few minutes.</p>' }), { maxAge: 60 });
+  }
+  const qn = qtr ? quarterName(qtr.period) : '';
+  const qs = qtr ? quarterSlug(qtr.period) : '';
+
+  const top = (qtr && qtr.bought || []).slice(0, 8).map((s, i) =>
+    `<tr><td class="num muted">${i + 1}</td><td>${stockCell(s.name, s.ticker)}</td><td class="num">${s.n_buyers}</td><td>${whoList(s.who, 3)}</td></tr>`).join('');
+
+  const cards = (feed || []).map((m) => {
+    const c = m.counts || {};
+    const head = `<a href="${investorLink(m.slug)}"><strong>${e(m.person || m.display_name)}</strong></a> <span class="muted">${e(m.display_name)}</span>`;
+    const meta = `${e(quarterName(m.period))} 13F, filed ${e(dateText(m.filed))} · ${e(money(m.total_value))} in ${m.n_positions} positions`;
+    const counts = m.prev_period ? `<p class="small muted">${c.new || 0} new, ${c.added || 0} added, ${c.reduced || 0} cut, ${c.sold || 0} sold out</p>` : '';
+    const note = m.note ? `<p class="small note">${e(m.note)}</p>` : '';
+    return `<article class="filing"><header><div>${head}</div><div class="small muted">${meta}</div></header>${note}${counts}${moveLists(m.buys, m.sells)}</article>`;
+  }).join('');
+
+  const body = `<h1>Latest 13F filings: what famous investors bought and sold</h1>
+<p class="lede">Every quarter, investment firms managing over $100 million in US stocks report their holdings to the SEC on Form 13F. Here are the newest reports from Warren Buffett, Stanley Druckenmiller, Bill Ackman and other well-known investors, with their biggest buys and sales.</p>
+${subscribeForm({ title: 'Get an email when a new 13F comes out', text: 'We email you the biggest buys and sales the day a famous investor files. Free, unsubscribe any time.', source: '13f', button: 'Email me' })}
+${top ? `<h2 id="quarter">Most bought in ${e(qn)}</h2>
+<p class="note">Stocks the most of these ${qtr.n_managers} investors opened or added to in ${e(qn)}. <a href="/13f/${e(qs)}">See the full ${e(qn)} list, including the most sold</a>.</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Stock</th><th class="num">Investors buying</th><th>Who</th></tr></thead><tbody>${top}</tbody></table></div>` : ''}
+<h2 id="filings">Newest filings</h2>
+<div class="filings">${cards || '<p class="note">Filings are loading. Please check back shortly.</p>'}</div>
+<p class="note">${e(FLOW_NOTE)} 13F reports show US-listed stocks, ETFs and options held at quarter-end and are filed up to 45 days later; they leave out short positions, cash, bonds and non-US holdings. The people named are not affiliated with and do not endorse EconGlance. Not investment advice.</p>`;
+
+  return html(page({
+    title: `Latest 13F Filings: What Buffett, Druckenmiller & Ackman Bought and Sold | ${SITE_NAME}`,
+    description: `The newest 13F reports from famous investors${qn ? ` for ${qn}` : ''}: biggest buys, sales and new positions from Warren Buffett, Stanley Druckenmiller, Bill Ackman and more.`,
+    canonical: `${origin}/13f`, path: '/13f', body,
+  }), { maxAge: 1800 });
+}

@@ -1,6 +1,7 @@
 import { rpc, escapeHtml as e } from '../_lib.js';
 import { page, html, SITE_NAME } from '../_layout.js';
 import { money, moneyWords, dateText, companyName, investorLink, quarterName, renderInvestorHoldings } from '../_fin.js';
+import { moveLists, subscribeForm, quarterSlug, FLOW_NOTE } from '../_moves.js';
 
 const SLUG = /^[a-z0-9-]{2,60}$/;
 // GET /investor/:slug — a famous investor's latest 13F portfolio and what changed.
@@ -30,7 +31,11 @@ export async function onRequestGet(context) {
     ['Change in value', chg != null ? `${chg > 0 ? '+' : ''}${chg.toFixed(1)}%` : '—', d.prev_period ? `vs. ${pq}` : ''],
     ['New / sold out', `${c.new || 0} / ${c.sold || 0}`, d.prev_period ? `since ${pq}` : ''],
   ].map(([l, v, s]) => `<div class="stat"><div class="stat-label">${e(l)}</div><div class="stat-value">${e(v)}</div>${s ? `<div class="stat-sub">${e(s)}</div>` : ''}</div>`).join('');
-  const secUrl = `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${d.cik}&type=13F-HR&dateb=&owner=include&count=40`;
+  const secUrl = `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${d.src_cik || d.cik}&type=13F-HR&dateb=&owner=include&count=40`;
+  const short = String(d.person || d.name).replace(/\s*\(.*\)$/, '');
+  const notice = d.note ? `<p class="notice">${e(d.note)}${d.status !== 'ok' ? ` The figures below are from the last report we have, for ${e(q)}.` : ''}</p>` : (d.status === 'stopped filing' ? `<p class="notice">No 13F has been filed since ${e(dateText(d.filed))}. The figures below are from that last report.</p>` : '');
+  const moves = d.prev_period ? `<h2 id="moves">Biggest moves in ${e(q)}</h2>${moveLists(d.buys, d.sells)}<p class="note small">${e(FLOW_NOTE)} <a href="/13f/${quarterSlug(d.period)}">What other famous investors bought in ${e(q)}</a>.</p>` : '';
+  const follow = d.status === 'ok' ? subscribeForm({ follow: slug, title: `Email me when ${short} files a new 13F`, text: 'We send the biggest buys and sales the day the report comes out, plus a weekly market brief you can turn off. Free, unsubscribe any time.', source: 'investor', button: 'Follow' }) : '';
   const playbook = slug === 'duquesne-family-office' ? '<p class="note">See also: <a href="/playbooks/druckenmiller-checklist">the Druckenmiller macro checklist</a>.</p>'
     : slug === 'berkshire-hathaway' ? '<p class="note">See also: <a href="/playbooks/buffett-indicator">the Buffett Indicator today</a>.</p>'
     : slug === 'bridgewater-associates' ? '<p class="note">See also: <a href="/playbooks/dalio-debt-cycle">Ray Dalio’s debt-cycle dashboard</a>.</p>' : '';
@@ -38,8 +43,10 @@ export async function onRequestGet(context) {
   const body = `<p class="crumbs"><a href="/investors">Famous investors</a>${d.person ? ` · ${e(d.person)}` : ''}</p>
 <h1>${e(who)}${e(d.name)} portfolio: ${e(q)} 13F holdings</h1>
 <p class="lede">${lede}</p>
-${playbook}
+${notice}${playbook}
 <div class="stat-row">${stats}</div>
+${moves}
+${follow}
 <h2 id="holdings">Holdings</h2>
 <div id="inv-holdings" data-slug="${e(slug)}">${renderInvestorHoldings(d)}</div>
 <p class="login-hint" id="inv-more"><button type="button" class="link-btn" id="inv-all">Show all ${d.n_positions} positions</button> — free with an account. <a href="/login">Sign in</a></p>

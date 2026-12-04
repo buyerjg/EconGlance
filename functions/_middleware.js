@@ -26,7 +26,8 @@ export async function onRequest(context) {
 
   const res = await next();
   // Friendly 404 page for anything a person can land on.
-  if (res.status === 404 && !url.pathname.startsWith('/api/') && request.method === 'GET' && (request.headers.get('Accept') || '').includes('text/html')) {
+  if (res.status === 404 && !url.pathname.startsWith('/api/') && request.method === 'GET' && (request.headers.get('Accept') || '').includes('text/html')
+    && !(res.headers.get('Content-Type') || '').includes('text/html')) {
     return notFoundPage(request);
   }
   if (url.pathname.startsWith('/api/')) {

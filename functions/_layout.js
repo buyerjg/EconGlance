@@ -8,7 +8,7 @@ const SECTION = {
   indicators: ['Economy', '/indicators'], indicator: ['Economy', '/indicators'], compare: ['Economy', '/indicators'], calculators: ['Economy', '/indicators'],
   companies: ['Companies', '/companies'], company: ['Companies', '/companies'], rankings: ['Companies', '/companies'],
   etfs: ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
-  investors: ['Investors', '/investors'], investor: ['Investors', '/investors'],
+  investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
 };
 
@@ -101,6 +101,11 @@ ${body}
 <footer class="site-footer">
   <div class="foot-cols">
     <div>
+      <form class="foot-sub" method="post" action="/email/subscribe" data-subscribe>
+        <label for="foot-email"><strong>The weekly brief</strong> — markets and new 13F filings, every Saturday. Free.</label>
+        <div class="sub-row"><input id="foot-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com"><input type="hidden" name="weekly" value="1"><input type="hidden" name="source" value="footer"><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn" type="submit">Subscribe</button></div>
+        <p class="sub-msg" role="status" aria-live="polite"></p>
+      </form>
       <p class="foot-brand">EconGlance</p>
       <p>${TAGLINE}. Economic data from U.S. government agencies; company and fund data from SEC filings. For information only, not investment advice.</p>
     </div>
@@ -110,6 +115,7 @@ ${body}
       <a href="/calculators">Calculators</a>
       <a href="/rankings/revenue">Company rankings</a>
       <a href="/playbooks/buffett-indicator">Buffett Indicator</a>
+      <a href="/13f">Latest 13F filings</a>
     </nav>
     <nav aria-label="About">
       <a href="/about">About and data sources</a>
@@ -122,6 +128,7 @@ ${body}
 </footer>
 <script src="/account.js" defer></script>
 <script src="/search.js" defer></script>
+<script src="/subscribe.js" defer></script>
 ${scripts}
 </body>
 </html>`;

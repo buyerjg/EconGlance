@@ -214,3 +214,29 @@ table.playbook tr.changed { background: color-mix(in srgb, var(--accent) 8%, tra
 
 /* 404 */
 .notfound { padding: 30px 0; }
+
+/* ---------- 13F moves + email ---------- */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.two-col h3 { margin-top: 6px; color: var(--fg); }
+@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; gap: 4px; } }
+.filings { display: grid; gap: 14px; }
+.filing { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--raise); }
+.filing header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: baseline; }
+.filing .two-col { margin-top: 6px; }
+.notice { background: color-mix(in srgb, var(--accent) 9%, var(--bg)); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 var(--radius) var(--radius) 0; max-width: 46em; }
+.subscribe { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--panel); padding: 16px 18px; margin: 26px 0; max-width: 720px; }
+.subscribe .sub-text { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.subscribe .sub-text span { color: var(--muted); font-size: 15px; }
+.sub-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sub-row input[type=email] { flex: 1; min-width: 200px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; font-size: 15px; background: var(--raise); color: var(--fg); }
+.sub-row input[type=email]:focus { border-color: var(--accent); outline: none; }
+.sub-msg { margin: 8px 0 0; font-size: 14px; color: var(--muted); min-height: 1em; }
+.subscribe.done .sub-msg, .foot-sub.done .sub-msg { color: var(--up); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.foot-sub { margin-bottom: 18px; max-width: 460px; }
+.foot-sub label { display: block; margin-bottom: 8px; color: var(--fg); }
+a.btn { display: inline-block; color: var(--accent-ink); text-decoration: none; }
+.narrow-page { max-width: 640px; }
+.prefs .check, .checks .check { display: block; padding: 6px 0; }
+.checks { columns: 2 260px; column-gap: 24px; }
+.checks .check { break-inside: avoid; }

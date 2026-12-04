@@ -33,6 +33,14 @@ import * as apiCompany from '../functions/api/company/[ticker].js';
 import * as apiEtf from '../functions/api/etf/[ticker].js';
 import * as apiInvestor from '../functions/api/investor/[slug].js';
 import * as apiSeries from '../functions/api/series/[id].js';
+import * as apiSubscribe from '../functions/api/subscribe.js';
+import * as f13 from '../functions/13f/index.js';
+import * as f13q from '../functions/13f/[quarter].js';
+import * as emailSubscribe from '../functions/email/subscribe.js';
+import * as emailConfirm from '../functions/email/confirm.js';
+import * as emailManage from '../functions/email/manage.js';
+import * as emailUnsub from '../functions/email/unsubscribe.js';
+import { processOutbox } from '../functions/_email.js';
 
 // [path pattern, module, parameter name]. ":p" matches one path segment.
 const ROUTES = [
@@ -44,6 +52,9 @@ const ROUTES = [
   ['/etfs', etfs], ['/etf/:p', etf, 'ticker'],
   ['/investors', investors], ['/investor/:p', investor, 'slug'],
   ['/playbooks', playbooks], ['/playbooks/:p', playbook, 'name'],
+  ['/13f', f13], ['/13f/:p', f13q, 'quarter'],
+  ['/email/subscribe', emailSubscribe], ['/email/confirm', emailConfirm], ['/email/manage', emailManage], ['/email/unsubscribe', emailUnsub],
+  ['/api/subscribe', apiSubscribe],
   ['/api/today', apiToday], ['/api/cpi', apiCpi], ['/api/search', apiSearch], ['/api/companies', apiCompanies],
   ['/api/company/:p', apiCompany, 'ticker'], ['/api/etf/:p', apiEtf, 'ticker'],
   ['/api/investor/:p', apiInvestor, 'slug'], ['/api/series/:p', apiSeries, 'id'],
@@ -87,11 +98,14 @@ export default {
       waitUntil: (p) => ctx.waitUntil(p),
       next: async () => {
         if (!route) return new Response('Not found', { status: 404 });
-        if (request.method !== 'GET' && request.method !== 'HEAD') {
-          return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+        const m = request.method;
+        const handler = m === 'GET' || m === 'HEAD' ? route.mod.onRequestGet : m === 'POST' ? route.mod.onRequestPost : null;
+        if (!handler) {
+          const allow = [route.mod.onRequestGet && 'GET, HEAD', route.mod.onRequestPost && 'POST'].filter(Boolean).join(', ');
+          return new Response('Method not allowed', { status: 405, headers: { Allow: allow } });
         }
-        const res = await route.mod.onRequestGet(context);
-        return request.method === 'HEAD' ? new Response(null, res) : res;
+        const res = await handler(context);
+        return m === 'HEAD' ? new Response(null, res) : res;
       },
     };
     try {
@@ -105,11 +119,21 @@ export default {
     }
   },
 
-  // Daily ping so the free Supabase project never counts as inactive and pauses.
+  // Crons (wrangler.jsonc): every 10 minutes send queued email; Saturdays queue the weekly brief;
+  // daily ping so the free Supabase project never counts as inactive and pauses.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(rpc(env, 'tt_etf_index').then(
-      (r) => console.log('keep-alive ok', Array.isArray(r) ? r.length : r),
-      (err) => console.error('keep-alive failed', err.message),
-    ));
+    const job = async () => {
+      if (event.cron === '7 13 * * 6') {
+        const n = await rpc(env, 'tt_queue_weekly');
+        console.log('weekly queued', n);
+      }
+      if (event.cron === '23 18 * * *') {
+        const r = await rpc(env, 'tt_etf_index');
+        console.log('keep-alive ok', Array.isArray(r) ? r.length : r);
+        return;
+      }
+      console.log('outbox', JSON.stringify(await processOutbox(env, { max: 25 })));
+    };
+    ctx.waitUntil(job().catch((err) => console.error('cron failed', event.cron, err && err.message)));
   },
 };

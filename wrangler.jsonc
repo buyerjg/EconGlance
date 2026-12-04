@@ -15,9 +15,16 @@
   // CONTACT_EMAIL can be added there too.
   "vars": {
     "SUPABASE_URL": "https://phurihuyuocghixzgkfe.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_8R3oxMy6ICLVcjk2ASy5Gg_HsQpPmIo"
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_8R3oxMy6ICLVcjk2ASy5Gg_HsQpPmIo",
+    // Email (sending stays off until these and RESEND_API_KEY, a Secret, are set):
+    // SITE_URL e.g. "https://econglance.com", EMAIL_FROM e.g. "EconGlance <brief@econglance.com>",
+    // MAIL_ADDRESS = a postal address shown in email footers (US CAN-SPAM rule for commercial email).
+    "SITE_URL": "",
+    "EMAIL_FROM": "",
+    "MAIL_ADDRESS": ""
   },
-  // Daily keep-alive for the free Supabase project (03:23 KST).
-  "triggers": { "crons": ["23 18 * * *"] },
+  // Crons: send queued email every 10 minutes; queue the weekly brief Saturdays 13:07 UTC;
+  // daily keep-alive for the free Supabase project (03:23 KST).
+  "triggers": { "crons": ["*/10 * * * *", "7 13 * * 6", "23 18 * * *"] },
   "observability": { "enabled": true }
 }
