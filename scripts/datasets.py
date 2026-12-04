@@ -71,7 +71,8 @@ def rpp():
         z = zipfile.ZipFile(io.BytesIO(get(url).content))
         print(kind, z.namelist())
         csvs = [n for n in z.namelist() if n.lower().endswith('.csv')]
-        name = next((n for n in csvs if 'ALL_AREAS' in n.upper()), csvs[0])
+        prefix = 'SARPP_' if kind == 'state' else 'MARPP_'
+        name = next((n for n in csvs if n.upper().startswith(prefix)), csvs[0])
         rd = csv.DictReader(io.StringIO(z.read(name).decode('latin-1')))
         years = [c for c in rd.fieldnames if re.fullmatch(r'\d{4}', c.strip())]
         rows = []
