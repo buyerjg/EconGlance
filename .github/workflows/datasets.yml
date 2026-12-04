@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install requests==2.32.3 openpyxl==3.1.5
+      - run: pip install requests==2.32.3 openpyxl==3.1.5 pdfplumber==0.11.4
       - name: Build
         run: |
           W="${{ inputs.which }}"
@@ -36,6 +36,7 @@ jobs:
           if [ -z "$W" ] || [ "$W" = "rpp" ]; then python scripts/datasets.py rpp; fi
           if [ -z "$W" ] || [ "$W" = "scf" ]; then python scripts/datasets.py scf 2025; fi
           if [ -z "$W" ] || [ "$W" = "eia" ]; then python scripts/datasets.py eia; fi
+          if [ "$W" = "naic" ]; then python scripts/datasets.py naic; fi
           if [ "$W" = "fmr" ]; then python scripts/datasets.py fmr 2027; fi
           python scripts/build_data.py
       - name: Commit changed data

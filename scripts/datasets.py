@@ -168,6 +168,29 @@ def electricity():
     return out
 
 
+def naic():
+    """NAIC Auto Insurance Database Average Premium Supplement: average expenditure and premiums by state."""
+    import pdfplumber
+    r = get('https://content.naic.org/sites/default/files/2024-adb-average-premium-supplement.pdf')
+    out = {'tables': []}
+    with pdfplumber.open(io.BytesIO(r.content)) as pdf:
+        print('pages', len(pdf.pages))
+        for i, pg in enumerate(pdf.pages):
+            text = pg.extract_text() or ''
+            first = text.split('\n')[:3]
+            tabs = pg.extract_tables()
+            if tabs:
+                print('page', i + 1, first, 'tables', [len(t) for t in tabs])
+                for t in tabs:
+                    out['tables'].append({'page': i + 1, 'head': first, 'rows': t})
+    for t in out['tables'][:40]:
+        if len(t['rows']) > 40:
+            print('== page', t['page'], t['head'])
+            for row in t['rows'][:6]:
+                print('  ', row)
+    return out
+
+
 if __name__ == '__main__':
     which = sys.argv[1]
     import os
@@ -179,6 +202,8 @@ if __name__ == '__main__':
         json.dump(scf(int(sys.argv[2]) if len(sys.argv) > 2 else 2025), open('data/scf.json', 'w'), separators=(',', ':'))
     elif which == 'eia':
         json.dump(electricity(), open('data/electricity.json', 'w'), separators=(',', ':'))
+    elif which == 'naic':
+        json.dump(naic(), open('data/naic_raw.json', 'w'), separators=(',', ':'))
     elif which == 'fmr':
         json.dump(fmr(int(sys.argv[2]) if len(sys.argv) > 2 else 2027), open('data/fmr.json', 'w'), separators=(',', ':'))
     elif which == 'rpp':
