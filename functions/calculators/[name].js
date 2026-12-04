@@ -1,6 +1,7 @@
 import { page, html, SITE_NAME } from '../_layout.js';
 import { CALCS } from '../_calcs.js';
 import { rpc } from '../_lib.js';
+import { TAX, NIIT, ULT } from '../_tax.js';
 
 export async function onRequestGet({ env, params, request }) {
   const slug = String(params.name || '');
@@ -11,7 +12,7 @@ export async function onRequestGet({ env, params, request }) {
   if (/\{(M30|INF|T1|CD12)\}/.test(c.form + c.about)) {
     try { const R = await rpc(env, 'tt_rates'); if (R.MORTGAGE30US) m30 = (+R.MORTGAGE30US.value).toFixed(2); if (R.T10YIE) inf = (+R.T10YIE.value).toFixed(2); if (R.DGS1) t1 = (+R.DGS1.value).toFixed(2); if (R.NDR12MCD) cd12 = (+R.NDR12MCD.value).toFixed(2); } catch (err) { /* keep defaults */ }
   }
-  const fill = (t) => t.replaceAll('{M30}', m30).replaceAll('{INF}', inf).replaceAll('{T1}', t1).replaceAll('{CD12}', cd12);
+  const fill = (t) => t.replaceAll('{M30}', m30).replaceAll('{INF}', inf).replaceAll('{T1}', t1).replaceAll('{CD12}', cd12).replaceAll('{TAXJSON}', JSON.stringify({ TAX, NIIT })).replaceAll('{ULTJSON}', JSON.stringify(ULT));
   const body = `<p class="crumbs"><a href="/calculators">Calculators</a></p>
 <h1>${c.h1}</h1>
 <section class="chart-box" data-calc="${slug}">${fill(c.form)}</section>

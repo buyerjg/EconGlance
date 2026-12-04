@@ -142,6 +142,60 @@ export const CALCS = {
   <p class="note" id="cd-detail"></p>`,
     about: '<p>APY already includes compounding, so the balance after t years is deposit × (1 + APY)^t. The starting APY is this week’s 1-year Treasury yield ({T1}%), roughly what competitive banks pay; the FDIC national average for a 12-month CD is {CD12}%. Interest is taxed as ordinary income in the year it is credited. See <a href="/cd-rates">CD rates today</a>.</p>',
   },
+  'income-tax': {
+    h1: 'Federal income tax calculator',
+    title: 'Federal income tax calculator 2026 and 2027',
+    blurb: 'Your federal income tax, effective rate and top bracket for 2026 or 2027.',
+    description: 'Estimate your 2026 or 2027 federal income tax from income, filing status and deductions, with your effective and marginal tax rates.',
+    form: `
+  <script type="application/json" id="tax-data">{TAXJSON}</script>
+  <div class="controls">
+    <label>Tax year<select id="it-year"><option>2026</option><option>2027</option></select></label>
+    <label>Filing status<select id="it-status"><option value="single">Single</option><option value="mfj">Married filing jointly</option><option value="hoh">Head of household</option></select></label>
+    <label>Gross income ($)<input id="it-inc" type="number" min="0" step="1000" value="85000"></label>
+    <label>Pre-tax 401(k)/IRA/HSA ($)<input id="it-pre" type="number" min="0" step="500" value="6000"></label>
+    <label>Itemized deductions ($, 0 = standard)<input id="it-item" type="number" min="0" step="500" value="0"></label>
+    <label>Tax credits ($)<input id="it-cred" type="number" min="0" step="100" value="0"></label>
+  </div>
+  <div class="calc-result" id="it-result">—</div>
+  <p class="note" id="it-detail"></p>`,
+    about: '<p>Taxable income is gross income minus pre-tax contributions and the larger of the standard deduction or your itemized deductions. Each bracket rate applies only to the income inside its band. Credits reduce the tax dollar for dollar. Payroll taxes, state taxes, the senior deduction and other special deductions are not included. Brackets: <a href="/tax-brackets">2026 and 2027 tax brackets</a>.</p>',
+  },
+  'capital-gains-tax': {
+    h1: 'Capital gains tax calculator',
+    title: 'Capital gains tax calculator 2026: long-term and short-term',
+    blurb: 'Federal tax on stock or property gains, at 0%, 15% or 20% plus the 3.8% NIIT.',
+    description: 'Calculate federal tax on long-term and short-term capital gains for 2026 or 2027, including the 0%, 15% and 20% rates and the 3.8% net investment income tax.',
+    form: `
+  <script type="application/json" id="tax-data">{TAXJSON}</script>
+  <div class="controls">
+    <label>Tax year<select id="cg-year"><option>2026</option><option>2027</option></select></label>
+    <label>Filing status<select id="cg-status"><option value="single">Single</option><option value="mfj">Married filing jointly</option><option value="hoh">Head of household</option></select></label>
+    <label>Other taxable income ($, after deductions)<input id="cg-ord" type="number" min="0" step="1000" value="70000"></label>
+    <label>Long-term gain ($, held over 1 year)<input id="cg-lt" type="number" min="0" step="1000" value="25000"></label>
+    <label>Short-term gain ($)<input id="cg-st" type="number" min="0" step="1000" value="0"></label>
+  </div>
+  <div class="calc-result" id="cg-result">—</div>
+  <p class="note" id="cg-detail"></p>`,
+    about: '<p>Short-term gains are added to ordinary income and taxed at your bracket rates. Long-term gains stack on top of ordinary income: the part that falls below the 0% threshold is untaxed, the part up to the 20% threshold is taxed at 15%, the rest at 20%. The 3.8% net investment income tax applies to the smaller of your investment income and the amount your income exceeds $200,000 (single) or $250,000 (joint); taxable income is used here as an approximation of modified AGI. Qualified dividends are taxed like long-term gains. Collectibles and depreciation recapture have other rates.</p>',
+  },
+  rmd: {
+    h1: 'Required minimum distribution (RMD) calculator',
+    title: 'RMD calculator: required minimum distributions from IRAs and 401(k)s',
+    blurb: 'Your required minimum withdrawal from an IRA or 401(k) this year and the next ten.',
+    description: 'Calculate your required minimum distribution from a traditional IRA or 401(k) using the IRS Uniform Lifetime Table, with a projection of future RMDs.',
+    form: `
+  <script type="application/json" id="ult-data">{ULTJSON}</script>
+  <div class="controls">
+    <label>Birth year<input id="rmd-born" type="number" min="1920" max="1990" value="1952"></label>
+    <label>Account balance on Dec 31 last year ($)<input id="rmd-bal" type="number" min="0" step="1000" value="500000"></label>
+    <label>Expected return (%)<input id="rmd-ret" type="number" step="0.1" value="5"></label>
+  </div>
+  <div class="calc-result" id="rmd-result">—</div>
+  <p class="note" id="rmd-detail"></p>
+  <div class="table-wrap"><table class="narrow-table"><thead><tr><th>Year</th><th>Age</th><th class="num">Divisor</th><th class="num">RMD</th></tr></thead><tbody id="rmd-rows"></tbody></table></div>`,
+    about: '<p>Under the SECURE 2.0 Act, RMDs start at age 73 for people born 1951 to 1959 and at 75 for those born in 1960 or later. Each year’s RMD is the previous December 31 balance divided by the IRS Uniform Lifetime Table factor for your age that year. If your spouse is the sole beneficiary and more than ten years younger, the Joint Life table gives a smaller RMD. Roth IRAs have no RMDs for the owner. Missing an RMD costs a 25% excise tax (10% if corrected in time). Not tax advice.</p>',
+  },
   'savings-goal': {
     h1: 'Savings goal calculator',
     title: 'Savings goal calculator: how much to save each month',

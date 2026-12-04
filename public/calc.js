@@ -136,6 +136,66 @@
     });
   }
 
+  const taxData = () => JSON.parse(($('tax-data') || {}).textContent || '{}');
+  const bracketTax = (t, status, x) => {
+    let tax = 0, lo = 0, marginal = t.rates[0];
+    t.rates.forEach((rate, i) => { const hi = i < t[status].length ? t[status][i] : Infinity; if (x > lo) { tax += (Math.min(x, hi) - lo) * rate / 100; marginal = rate; } lo = hi; });
+    return { tax, marginal };
+  };
+
+  if (kind === 'income-tax') {
+    const D = taxData();
+    bind(['it-year', 'it-status', 'it-inc', 'it-pre', 'it-item', 'it-cred'], () => {
+      const t = D.TAX[$('it-year').value], st = $('it-status').value;
+      const agi = Math.max(0, num('it-inc') - num('it-pre'));
+      const ded = Math.max(t.std[st], num('it-item'));
+      const taxable = Math.max(0, agi - ded);
+      const r = bracketTax(t, st, taxable), tax = Math.max(0, r.tax - num('it-cred'));
+      $('it-result').textContent = `${usd(tax, 0)} federal income tax`;
+      $('it-detail').textContent = `Taxable income ${usd(taxable, 0)} after a ${usd(ded, 0)} ${ded > t.std[st] ? 'itemized' : 'standard'} deduction · effective rate ${num('it-inc') ? (100 * tax / num('it-inc')).toFixed(1) : '0.0'}% of gross income · top bracket ${r.marginal}% · about ${usd(tax / 12, 0)} a month.`;
+    });
+  }
+
+  if (kind === 'capital-gains-tax') {
+    const D = taxData();
+    bind(['cg-year', 'cg-status', 'cg-ord', 'cg-lt', 'cg-st'], () => {
+      const t = D.TAX[$('cg-year').value], st = $('cg-status').value;
+      const ord = num('cg-ord') + num('cg-st'), lt = num('cg-lt');
+      const base = bracketTax(t, st, num('cg-ord')).tax, withSt = bracketTax(t, st, ord).tax;
+      const [z, f] = t.cg[st];
+      const at0 = Math.max(0, Math.min(lt, z - ord));
+      const at15 = Math.max(0, Math.min(lt - at0, f - Math.max(ord, z)));
+      const at20 = Math.max(0, lt - at0 - at15);
+      const ltTax = at15 * 0.15 + at20 * 0.2;
+      const niit = 0.038 * Math.min(lt + num('cg-st'), Math.max(0, ord + lt - D.NIIT[st]));
+      const total = withSt - base + ltTax + niit;
+      $('cg-result').textContent = `${usd(total, 0)} tax on your gains`;
+      $('cg-detail').textContent = `Long-term: ${usd(at0, 0)} at 0%, ${usd(at15, 0)} at 15%, ${usd(at20, 0)} at 20% = ${usd(ltTax, 0)}. Short-term gains add ${usd(withSt - base, 0)} at your ordinary rates. Net investment income tax ${usd(niit, 0)}. Effective rate on gains ${(lt + num('cg-st')) ? (100 * total / (lt + num('cg-st'))).toFixed(1) : '0.0'}%.`;
+    });
+  }
+
+  if (kind === 'rmd') {
+    const U = JSON.parse(($('ult-data') || {}).textContent || '{}');
+    bind(['rmd-born', 'rmd-ret', 'rmd-bal'], () => {
+      const born = num('rmd-born'), start = born >= 1960 ? 75 : born >= 1951 ? 73 : 72;
+      const year = new Date().getFullYear();
+      let bal = num('rmd-bal'), rows = '', first = null;
+      for (let y = year; y < year + 11; y++) {
+        const age = y - born;
+        if (age < start) { bal *= 1 + num('rmd-ret') / 100; continue; }
+        const div = U[Math.min(age, 120)];
+        if (!div) break;
+        const r = bal / div;
+        if (first == null) first = [y, age, r];
+        rows += `<tr><td>${y}</td><td>${age}</td><td class="num">${div.toFixed(1)}</td><td class="num">${usd(r, 0)}</td></tr>`;
+        bal = (bal - r) * (1 + num('rmd-ret') / 100);
+      }
+      $('rmd-rows').innerHTML = rows;
+      $('rmd-result').textContent = first ? `${usd(first[2], 0)} RMD for ${first[0]}` : 'No RMD due in the next ten years';
+      $('rmd-detail').textContent = `RMDs begin at age ${start} for someone born in ${born}.` + (first && first[0] === year ? ` Divisor ${U[Math.min(first[1], 120)]} at age ${first[1]}.` : '');
+    });
+  }
+
   if (kind === 'savings-goal') {
     bind(['sg-goal', 'sg-have', 'sg-years', 'sg-rate'], () => {
       const n = Math.max(1, Math.round(num('sg-years') * 12)), r = num('sg-rate') / 100 / 12;
