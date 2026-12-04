@@ -70,6 +70,10 @@ Freddie Mac's weekly survey (MORTGAGE30US, MORTGAGE15US; publishing allowed with
 
 A GitHub Actions job (`.github/workflows/congress.yml`, twice a day) reads the House Clerk's yearly index and PDFs and the Senate eFD site, then saves through `tt_congress_load`. **It needs one repository secret:** GitHub → Settings → Secrets and variables → Actions → New repository secret, name `SUPABASE_SECRET_KEY`, value = the same Supabase secret key as in Cloudflare. Until it is set, runs are dry runs that only print what they found. To backfill, run the workflow by hand with *dry run* off (and e.g. years `2025,2026`). Pages: `/congress-trades`, `/congress-trades/<member>`, `/congress-trades/stock/<ticker>`.
 
+## Health insurance (CMS Marketplace)
+
+`.github/workflows/aca.yml` downloads the CMS QHP Landscape file each November/December, summarizes premiums by county (cheapest bronze/silver/gold and benchmark silver at the ages CMS lists) and loads them with `tt_aca_load` (needs the same `SUPABASE_SECRET_KEY` repository secret). Tax credit rules live in `functions/_aca.js` (IRS applicable percentages and HHS poverty guidelines) and must be updated each year. Pages: `/health-insurance`, `/health-insurance/<state>`.
+
 ## Email
 
 - Sign-ups are stored in Supabase (`briefing.subscribers`, `sub_follows`) and, when Kit is set up, sent to **Kit** (kit.com), which is free for up to 10,000 subscribers with unlimited sends.
