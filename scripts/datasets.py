@@ -179,6 +179,7 @@ def naic():
             text = pg.extract_text() or ''
             first = text.split('\n')[:3]
             tabs = pg.extract_tables()
+            out.setdefault('text', []).append(text)
             if tabs:
                 print('page', i + 1, first, 'tables', [len(t) for t in tabs])
                 for t in tabs:
