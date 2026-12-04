@@ -1,0 +1,40 @@
+name: ACA marketplace premiums
+
+on:
+  schedule:
+    - cron: '27 14 1 11,12 *'   # Nov 1 and Dec 1: new plan year files
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'Plan year'
+        default: '2027'
+      dry_run:
+        description: 'Summarize without saving to the database'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests==2.32.3
+      - name: Summarize by county
+        env:
+          SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          YEAR="${{ inputs.year }}"; [ -z "$YEAR" ] && YEAR=$(( $(date +%Y) + 1 ))
+          if [ "${{ inputs.dry_run }}" = "true" ]; then python scripts/aca.py --year "$YEAR" --dry-run; else python scripts/aca.py --year "$YEAR"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aca-counties
+          path: aca_counties.json
+          retention-days: 7
