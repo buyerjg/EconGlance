@@ -80,3 +80,13 @@ A GitHub Actions job (`.github/workflows/congress.yml`, twice a day) reads the H
 - Kit setup: create a form with double opt-in ("Incentive email") on, set `KIT_FORM_ID` in `wrangler.jsonc`, add `KIT_API_KEY` as a Secret, set `SITE_URL`, and in Kit set the sending address (e.g. brief@econglance.com, verified with the DNS records Kit gives you) and the postal address Kit requires in every email.
 - Tags: `weekly-brief`, `13f-all`, and `13f:<investor-slug>`. The Worker cron sends a Kit broadcast for each new 13F (to that investor's tag + `13f-all`) and the weekly brief on Saturdays.
 - Without Kit, the same queue can send through Resend (`RESEND_API_KEY`, `EMAIL_FROM`, `MAIL_ADDRESS`), capped at the free plan's 100 emails a day.
+
+## Annual datasets (no database)
+
+`.github/workflows/datasets.yml` downloads official bulk files that block direct database fetches and commits compact JSON to `data/`, then `scripts/build_data.py` turns them into ES modules the Worker imports:
+
+- `functions/_data_property.js` — Census ACS 5-year B25103/B25077 (property tax by state and county) → `/property-tax`, `/property-tax/:state`
+- `functions/_data_rpp.js` — BEA Regional Price Parities (states, 387 metros) → `/cost-of-living`, `/cost-of-living/:metro`
+- `functions/_data_scf.js` — Fed Survey of Consumer Finances percentiles by age → `/net-worth-by-age`, `/retirement-savings-by-age`
+
+It runs monthly and on demand (`which` = property, rpp or scf). These pages need no Supabase storage.
