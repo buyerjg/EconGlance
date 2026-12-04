@@ -53,3 +53,10 @@ what America searched (Google Trends), and "this day in markets" 1–10 years ag
 - `briefing.managers` lists ~24 well-known managers (CIK, slug, person). Job `sec-13f` (every 10 minutes) runs `briefing.refresh_managers(6)`: loads each manager's two latest original 13F-HR filings into `briefing.mgr_holdings` (values normalised to dollars), keeps two quarters, and links holdings to `companies` by CUSIP (via ETF holdings) or issuer name.
 - `briefing.mgr_positions` compares the two quarters (new / added / reduced / sold).
 - Pages: `/investors`, `/investor/:slug` (top 25 public, all signed in), and "Famous investors who own …" on company pages.
+
+## Email
+
+- Sign-ups are stored in Supabase (`briefing.subscribers`, `sub_follows`) and, when Kit is set up, sent to **Kit** (kit.com), which is free for up to 10,000 subscribers with unlimited sends.
+- Kit setup: create a form with double opt-in ("Incentive email") on, set `KIT_FORM_ID` in `wrangler.jsonc`, add `KIT_API_KEY` as a Secret, set `SITE_URL`, and in Kit set the sending address (e.g. brief@econglance.com, verified with the DNS records Kit gives you) and the postal address Kit requires in every email.
+- Tags: `weekly-brief`, `13f-all`, and `13f:<investor-slug>`. The Worker cron sends a Kit broadcast for each new 13F (to that investor's tag + `13f-all`) and the weekly brief on Saturdays.
+- Without Kit, the same queue can send through Resend (`RESEND_API_KEY`, `EMAIL_FROM`, `MAIL_ADDRESS`), capped at the free plan's 100 emails a day.

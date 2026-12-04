@@ -41,6 +41,7 @@ import * as emailConfirm from '../functions/email/confirm.js';
 import * as emailManage from '../functions/email/manage.js';
 import * as emailUnsub from '../functions/email/unsubscribe.js';
 import { processOutbox } from '../functions/_email.js';
+import { kitReady, kitSend13f, kitSendWeekly } from '../functions/_kit.js';
 
 // [path pattern, module, parameter name]. ":p" matches one path segment.
 const ROUTES = [
@@ -123,15 +124,18 @@ export default {
   // daily ping so the free Supabase project never counts as inactive and pauses.
   async scheduled(event, env, ctx) {
     const job = async () => {
-      if (event.cron === '7 13 * * 6') {
-        const n = await rpc(env, 'tt_queue_weekly');
-        console.log('weekly queued', n);
-      }
       if (event.cron === '23 18 * * *') {
         const r = await rpc(env, 'tt_etf_index');
         console.log('keep-alive ok', Array.isArray(r) ? r.length : r);
         return;
       }
+      // Kit sends as broadcasts (free up to 10,000 subscribers); otherwise our own queue via Resend.
+      if (kitReady(env)) {
+        if (event.cron === '7 13 * * 6') console.log('kit weekly', JSON.stringify(await kitSendWeekly(env)));
+        console.log('kit 13f', JSON.stringify(await kitSend13f(env)));
+        return;
+      }
+      if (event.cron === '7 13 * * 6') console.log('weekly queued', await rpc(env, 'tt_queue_weekly'));
       console.log('outbox', JSON.stringify(await processOutbox(env, { max: 25 })));
     };
     ctx.waitUntil(job().catch((err) => console.error('cron failed', event.cron, err && err.message)));

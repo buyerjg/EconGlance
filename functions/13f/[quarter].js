@@ -42,7 +42,7 @@ ${bought}
 ${sold}
 <h2 id="new">Most popular new positions</h2>
 ${fresh}
-${subscribeForm({ title: 'Get the next quarter’s list by email', text: 'We email you when famous investors file their next 13F reports. Free, unsubscribe any time.', source: 'quarter', button: 'Email me' })}
+${subscribeForm({ title: 'Get the next quarter’s list by email', text: 'We email you when famous investors file their next 13F reports. Free, unsubscribe any time.', source: 'quarter', button: 'Email me', all13f: true })}
 <h2 id="method">How this list works</h2>
 <p class="note">Investors included: ${who}. ${e(FLOW_NOTE)} Only stock and ETF positions are counted, not options. 13F reports show holdings at quarter-end and are filed up to 45 days later. Not investment advice.</p>
 ${others ? `<p class="note">Other quarters: ${others}</p>` : ''}`;

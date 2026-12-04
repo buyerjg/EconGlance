@@ -57,13 +57,13 @@ export function whoList(who, max = 4) {
 }
 
 // Email sign-up form. Works with JavaScript (inline result) and without (posts to /email/subscribe).
-export function subscribeForm({ follow = '', title, text, source = '', button = 'Subscribe', weekly = true } = {}) {
+export function subscribeForm({ follow = '', title, text, source = '', button = 'Subscribe', weekly = true, all13f = false } = {}) {
   return `<form class="subscribe" method="post" action="/email/subscribe" data-subscribe>
 <div class="sub-text"><strong>${e(title || 'Get the weekly brief')}</strong><span>${e(text || 'One email a week: the week in markets, plus every new 13F from famous investors. Free, unsubscribe any time.')}</span></div>
 <div class="sub-row">
 <label class="sr-only" for="sub-email-${e(source)}">Email address</label>
 <input id="sub-email-${e(source)}" type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-${follow ? `<input type="hidden" name="follow" value="${e(follow)}">` : ''}
+${follow ? `<input type="hidden" name="follow" value="${e(follow)}">` : ''}${all13f ? '<input type="hidden" name="all13f" value="1">' : ''}
 <input type="hidden" name="weekly" value="${weekly ? '1' : '0'}">
 <input type="hidden" name="source" value="${e(source)}">
 <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">

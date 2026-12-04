@@ -63,8 +63,27 @@ ${btn(`${site}/email/confirm?t=${item.token}`, 'Confirm my email')}
     const html = shell({ env, title: subject, preheader, bodyHtml: body, token: null });
     return { to: item.email, subject, html, text: textFromHtml(html), headers: {} };
   }
-  if (item.kind === '13f') {
-    const d = await rpc(env, 'tt_investor', { p_slug: item.payload.slug, p_full: false });
+  if (item.kind === '13f' || item.kind === 'weekly') {
+    const c = item.kind === '13f' ? await alertContent(env, item.payload.slug) : await weeklyContent(env);
+    if (!c) return null;
+    ({ subject, preheader, body } = c);
+  } else {
+    return null;
+  }
+  const html = shell({ env, title: subject, preheader, bodyHtml: body, token: item.token });
+  const unsub = `${site}/email/unsubscribe?t=${item.token}`;
+  return {
+    to: item.email, subject, html, text: textFromHtml(html),
+    headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  };
+}
+
+
+// The body of a 13F alert (also used for Kit broadcasts, which add their own header and footer).
+export async function alertContent(env, slug) {
+  const site = env.SITE_URL;
+  let subject, preheader, body;
+  const d = await rpc(env, 'tt_investor', { p_slug: slug, p_full: false });
     if (!d) return null;
     const who = String(d.person || d.name).replace(/\s*\(.*\)$/, '');
     const q = quarterName(d.period);
@@ -76,8 +95,14 @@ ${h2('Biggest buys')}${moveRowsHtml((d.buys || []).slice(0, 10), site)}
 ${h2('Biggest sells')}${moveRowsHtml((d.sells || []).slice(0, 10), site)}
 ${btn(`${site}/investor/${d.slug}#moves`, `See all ${(c.new || 0) + (c.added || 0)} buys and ${(c.reduced || 0) + (c.sold || 0)} sales`)}
 <p style="color:#58696a;font-size:12px">Dollar amounts are estimates: the change in shares at the quarter-end price. 13F reports are filed up to 45 days after the quarter ends and leave out shorts, cash and non-US holdings.</p>`;
-  } else if (item.kind === 'weekly') {
-    const [today, feed] = await Promise.all([rpc(env, 'tt_today'), rpc(env, 'tt_13f_feed', { p_limit: 40 }).catch(() => [])]);
+  return { subject, preheader, body };
+}
+
+// The body of the weekly brief.
+export async function weeklyContent(env) {
+  const site = env.SITE_URL;
+  let subject, preheader, body;
+  const [today, feed] = await Promise.all([rpc(env, 'tt_today'), rpc(env, 'tt_13f_feed', { p_limit: 40 }).catch(() => [])]);
     const b = (today && today.brief) || {};
     const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
     const filings = (feed || []).filter((m) => m.filed && m.filed >= weekAgo);
@@ -96,15 +121,7 @@ ${mk ? `${h2('Where markets closed')}<table role="presentation" width="100%" cel
 ${heads ? `${h2('What moved them')}<ul style="padding-left:18px">${heads}</ul>` : ''}
 ${fil ? `${h2('New 13F filings this week')}<ul style="padding-left:18px">${fil}</ul>` : ''}
 ${btn(site, 'Open today’s brief')}`;
-  } else {
-    return null;
-  }
-  const html = shell({ env, title: subject, preheader, bodyHtml: body, token: item.token });
-  const unsub = `${site}/email/unsubscribe?t=${item.token}`;
-  return {
-    to: item.email, subject, html, text: textFromHtml(html),
-    headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-  };
+  return { subject, preheader, body };
 }
 
 export async function sendEmail(env, msg) {
