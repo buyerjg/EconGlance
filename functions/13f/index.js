@@ -17,7 +17,7 @@ export async function onRequestGet(context) {
   const qs = qtr ? quarterSlug(qtr.period) : '';
 
   const top = (qtr && qtr.bought || []).slice(0, 8).map((s, i) =>
-    `<tr><td class="num muted">${i + 1}</td><td>${stockCell(s.name, s.ticker)}</td><td class="num">${s.n_buyers}</td><td>${whoList(s.who, 3)}</td></tr>`).join('');
+    `<tr><td class="num muted">${i + 1}</td><td>${stockCell(s.name, s.ticker, s.has_page !== false)}</td><td class="num">${s.n_buyers}</td><td>${whoList(s.who, 3)}</td></tr>`).join('');
 
   const cards = (feed || []).map((m) => {
     const c = m.counts || {};

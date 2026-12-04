@@ -17,7 +17,7 @@ export async function onRequestGet(context) {
   const qn = quarterName(d.period);
 
   const table = (rows, cols) => `<div class="table-wrap"><table><thead><tr><th>#</th><th>Stock</th>${cols.map((c) => `<th class="num">${e(c[0])}</th>`).join('')}<th>Who</th></tr></thead><tbody>${
-    rows.map((s, i) => `<tr><td class="num muted">${i + 1}</td><td>${stockCell(s.name, s.ticker)}</td>${cols.map((c) => `<td class="num">${c[1](s)}</td>`).join('')}<td>${whoList(s.who, 4)}</td></tr>`).join('')
+    rows.map((s, i) => `<tr><td class="num muted">${i + 1}</td><td>${stockCell(s.name, s.ticker, s.has_page !== false)}</td>${cols.map((c) => `<td class="num">${c[1](s)}</td>`).join('')}<td>${whoList(s.who, 4)}</td></tr>`).join('')
   }</tbody></table></div>`;
 
   const bought = table((d.bought || []).slice(0, 25), [['Buying', (s) => s.n_buyers], ['New', (s) => s.n_new], ['Est. net $', (s) => money(s.flow, { sign: true })]]);

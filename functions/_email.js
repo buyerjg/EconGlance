@@ -36,7 +36,7 @@ function moveRowsHtml(list, site) {
   if (!list || !list.length) return '<p style="color:#58696a">None this quarter.</p>';
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${list.map((m) => {
     const name = companyName(m.issuer || m.name || '');
-    const link = m.ticker ? `<a href="${e(site)}/company/${encodeURIComponent(m.ticker)}" style="color:#142221">${e(name)}</a> <span style="color:#58696a">${e(m.ticker)}</span>` : e(name);
+    const link = m.ticker && m.has_page !== false ? `<a href="${e(site)}/company/${encodeURIComponent(m.ticker)}" style="color:#142221">${e(name)}</a> <span style="color:#58696a">${e(m.ticker)}</span>` : e(name);
     const pct = (m.change === 'added' || m.change === 'reduced') && m.pct != null ? ` ${m.pct > 0 ? '+' : ''}${(+m.pct).toFixed(0)}%` : '';
     const color = m.flow > 0 ? '#137a45' : '#c03a2b';
     return `<tr><td style="padding:6px 0;border-bottom:1px solid #eef2f1">${link} <span style="color:${color};font-size:12px">${e((VERB[m.change] || '') + pct)}</span></td><td align="right" style="padding:6px 0;border-bottom:1px solid #eef2f1;color:${color};white-space:nowrap">${e(money(m.flow, { sign: true }))}</td></tr>`;

@@ -16,16 +16,18 @@ export function quarterFromSlug(s) {
 
 const VERB = { new: 'New position', added: 'Added', reduced: 'Cut', sold: 'Sold out' };
 
-export function stockCell(name, ticker) {
+// hasPage=false: a listed company we have no page for (e.g. a foreign filer such as TSMC)
+export function stockCell(name, ticker, hasPage = true) {
   const nm = e(companyName(name || ''));
-  return ticker ? `<a href="${companyLink(ticker)}">${nm}</a> <span class="muted">${e(ticker)}</span>` : nm;
+  if (!ticker) return nm;
+  return hasPage ? `<a href="${companyLink(ticker)}">${nm}</a> <span class="muted">${e(ticker)}</span>` : `${nm} <span class="muted">${e(ticker)}</span>`;
 }
 
 // One row of a buy/sell list: stock, what happened, estimated dollars.
 export function moveItem(m) {
   const pct = (m.change === 'added' || m.change === 'reduced') && m.pct != null ? ` ${m.pct > 0 ? '+' : ''}${(+m.pct).toFixed(0)}%` : '';
   const cls = m.flow > 0 ? 'up' : 'down';
-  return `<li><span>${stockCell(m.name || m.issuer, m.ticker)} <span class="${cls} small">${e((VERB[m.change] || '') + pct)}</span></span><span class="${cls}">${money(m.flow, { sign: true })}</span></li>`;
+  return `<li><span>${stockCell(m.name || m.issuer, m.ticker, m.has_page !== false)} <span class="${cls} small">${e((VERB[m.change] || '') + pct)}</span></span><span class="${cls}">${money(m.flow, { sign: true })}</span></li>`;
 }
 
 export function moveLists(buys, sells, { buyTitle = 'Biggest buys', sellTitle = 'Biggest sells' } = {}) {
