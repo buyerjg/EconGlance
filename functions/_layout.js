@@ -10,7 +10,7 @@ const SECTION = {
   etfs: ['ETFs', '/etfs'], 'compare-etfs': ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
   investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'], 'insider-trading': ['Investors', '/investors'], 'congress-trades': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
-  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], dividends: ['Companies', '/companies'], 'tax-brackets': ['Rates', '/mortgage-rates'], 'social-security-cola': ['Economy', '/indicators'], dividend: ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
+  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], dividends: ['Companies', '/companies'], 'tax-brackets': ['Rates', '/mortgage-rates'], 'social-security-cola': ['Economy', '/indicators'], 'credit-card-interest-rates': ['Rates', '/mortgage-rates'], 'personal-loan-rates': ['Rates', '/mortgage-rates'], 'auto-loan-rates': ['Rates', '/mortgage-rates'], dividend: ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
 };
 
 const NAV = [
@@ -117,6 +117,9 @@ ${body}
       <a href="/mortgage-rates">Mortgage rates today</a>
       <a href="/treasury-yields">Treasury yields</a>
       <a href="/cd-rates">CD rates</a>
+      <a href="/credit-card-interest-rates">Credit card rates</a>
+      <a href="/personal-loan-rates">Personal loan rates</a>
+      <a href="/auto-loan-rates">Auto loan rates</a>
       <a href="/savings-rates">Savings rates</a>
       <a href="/inflation-rate">Inflation rate</a>
       <a href="/tax-brackets">Tax brackets</a>

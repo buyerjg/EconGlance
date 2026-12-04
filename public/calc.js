@@ -219,6 +219,32 @@
     });
   }
 
+  if (kind === 'debt-consolidation') {
+    bind(['dc-bal', 'dc-apr', 'dc-pay', 'dc-loan', 'dc-term', 'dc-fee'], () => {
+      const bal = num('dc-bal'), r = num('dc-apr') / 100 / 12, pay = num('dc-pay');
+      let b = bal, m = 0, intNow = 0;
+      if (pay > bal * r) { while (b > 0.005 && m < 1200) { const i = b * r; intNow += i; b = b + i - pay; m++; } }
+      const n = num('dc-term') * 12, loan = bal / (1 - num('dc-fee') / 100);
+      const lp = pmt(loan, num('dc-loan'), n), costLoan = lp * n - bal;
+      if (pay <= bal * r) { $('dc-result').textContent = 'Your current payment does not cover the interest'; $('dc-detail').textContent = `A ${num('dc-term')}-year loan would cost ${usd(lp, 0)} a month and ${usd(costLoan, 0)} in interest and fees.`; return; }
+      const save = intNow - costLoan;
+      $('dc-result').textContent = save > 0 ? `Save about ${usd(save, 0)}` : `Costs ${usd(-save, 0)} more`;
+      $('dc-detail').textContent = `Now: ${usd(pay, 0)} a month for ${Math.floor(m / 12)} yr ${m % 12} mo, ${usd(intNow, 0)} in interest. Loan: borrow ${usd(loan, 0)} (fee included), ${usd(lp, 0)} a month for ${n} months, ${usd(costLoan, 0)} in interest and fees.`;
+    });
+  }
+
+  if (kind === 'personal-loan') {
+    bind(['pl-amt', 'pl-rate', 'pl-term', 'pl-fee'], () => {
+      const need = num('pl-amt'), n = num('pl-term') * 12, fee = num('pl-fee') / 100;
+      const loan = need / (1 - fee), p = pmt(loan, num('pl-rate'), n);
+      // APR: the rate at which the payment stream equals the cash actually received
+      let lo = 0, hi = 200;
+      for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (pmt(need, mid, n) > p) hi = mid; else lo = mid; }
+      $('pl-result').textContent = `${usd(p)} per month`;
+      $('pl-detail').textContent = `Borrow ${usd(loan, 0)} to receive ${usd(need, 0)} · total interest ${usd(p * n - loan, 0)}${fee ? ` plus a ${usd(loan - need, 0)} fee · APR ${lo.toFixed(2)}%` : ''} · total repaid ${usd(p * n, 0)}`;
+    });
+  }
+
   if (kind === 'savings-goal') {
     bind(['sg-goal', 'sg-have', 'sg-years', 'sg-rate'], () => {
       const n = Math.max(1, Math.round(num('sg-years') * 12)), r = num('sg-rate') / 100 / 12;

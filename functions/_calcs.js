@@ -95,12 +95,12 @@ export const CALCS = {
     <label>Down payment ($)<input id="al-down" type="number" min="0" step="500" value="5000"></label>
     <label>Trade-in ($)<input id="al-trade" type="number" min="0" step="500" value="0"></label>
     <label>Sales tax (%)<input id="al-tax" type="number" min="0" step="0.1" value="6"></label>
-    <label>APR (%)<input id="al-rate" type="number" min="0" step="0.01" value="7.5"></label>
+    <label>APR (%)<input id="al-rate" type="number" min="0" step="0.01" value="{AUTO60}"></label>
     <label>Term<select id="al-term"><option value="36">36 months</option><option value="48">48 months</option><option value="60" selected>60 months</option><option value="72">72 months</option><option value="84">84 months</option></select></label>
   </div>
   <div class="calc-result" id="al-result">—</div>
   <p class="note" id="al-detail"></p>`,
-    about: '<p>Sales tax is charged on the price minus the trade-in (as in most states) and is rolled into the loan. Fees, registration and dealer add-ons are not included.</p>',
+    about: '<p>Sales tax is charged on the price minus the trade-in (as in most states) and is rolled into the loan. Fees, registration and dealer add-ons are not included. The starting APR is the Federal Reserve’s latest average for a 60-month new-car loan at banks ({AUTO60}%); see <a href="/auto-loan-rates">auto loan rates</a>.</p>',
   },
   retirement: {
     h1: '401(k) and retirement calculator',
@@ -215,6 +215,42 @@ export const CALCS = {
   <div class="table-wrap"><table class="narrow-table"><thead><tr><th>Claim at</th><th class="num">Monthly benefit</th><th class="num">Per year</th></tr></thead><tbody id="ss-rows"></tbody></table></div>`,
     about: '<p>A rough estimate in today’s dollars. It assumes you earned the same amount, adjusted for wage growth, in every year you worked, up to the taxable maximum ({SSBASE}). Your benefit is based on your highest 35 years: average monthly indexed earnings (AIME) run through the 2027 formula, 90% of the first ${SSB1}, 32% up to ${SSB2} and 15% above. Claiming before full retirement age cuts the benefit by 5/9 of 1% a month for the first 36 months and 5/12 of 1% after that; waiting past it adds 2/3 of 1% a month up to age 70. Your real earnings record is on your statement at ssa.gov/myaccount. See the <a href="/social-security-cola">Social Security COLA</a>.</p>',
   },
+  'debt-consolidation': {
+    h1: 'Debt consolidation calculator',
+    title: 'Debt consolidation calculator: would a consolidation loan save you money?',
+    blurb: 'Compare paying off your cards as they are with one consolidation loan.',
+    description: 'Compare your current credit card or loan payments with a single debt consolidation loan: monthly payment, total interest, payoff time and the effect of an origination fee.',
+    live: true,
+    form: `
+  <div class="controls">
+    <label>Total balance ($)<input id="dc-bal" type="number" min="0" step="500" value="15000"></label>
+    <label>Current average APR (%)<input id="dc-apr" type="number" min="0" step="0.1" value="{CC}"></label>
+    <label>Current monthly payment ($)<input id="dc-pay" type="number" min="0" step="10" value="450"></label>
+    <label>Loan APR (%)<input id="dc-loan" type="number" min="0" step="0.1" value="{PL}"></label>
+    <label>Loan term (years)<select id="dc-term"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+    <label>Origination fee (%)<input id="dc-fee" type="number" min="0" max="12" step="0.5" value="3"></label>
+  </div>
+  <div class="calc-result" id="dc-result">—</div>
+  <p class="note" id="dc-detail"></p>`,
+    about: '<p>The loan amount includes the origination fee, since lenders usually take it out of the money they send you. The current-debt side assumes a fixed payment and no new charges. Starting rates are Federal Reserve averages: {CC}% for credit cards charged interest and {PL}% for a 24-month bank personal loan. See <a href="/personal-loan-rates">personal loan rates</a>.</p>',
+  },
+  'personal-loan': {
+    h1: 'Personal loan calculator',
+    title: 'Personal loan calculator: monthly payment, interest and APR with fees',
+    blurb: 'Monthly payment, total interest and true APR of a personal loan with an origination fee.',
+    description: 'Calculate the monthly payment and total interest on a personal loan, and the true APR once an origination fee is taken out.',
+    live: true,
+    form: `
+  <div class="controls">
+    <label>Amount you need ($)<input id="pl-amt" type="number" min="0" step="500" value="10000"></label>
+    <label>Interest rate (%)<input id="pl-rate" type="number" min="0" step="0.1" value="{PL}"></label>
+    <label>Term (years)<select id="pl-term"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option></select></label>
+    <label>Origination fee (%)<input id="pl-fee" type="number" min="0" max="12" step="0.5" value="0"></label>
+  </div>
+  <div class="calc-result" id="pl-result">—</div>
+  <p class="note" id="pl-detail"></p>`,
+    about: '<p>When a lender deducts an origination fee, you must borrow more to receive the amount you need, and the APR (which counts the fee) is higher than the interest rate. The starting rate is the Federal Reserve’s average for a 24-month personal loan at banks ({PL}%). See <a href="/personal-loan-rates">personal loan rates</a>.</p>',
+  },
   'savings-goal': {
     h1: 'Savings goal calculator',
     title: 'Savings goal calculator: how much to save each month',
@@ -239,11 +275,11 @@ export const CALCS = {
     form: `
   <div class="controls">
     <label>Balance ($)<input id="cc-bal" type="number" min="0" step="100" value="6000"></label>
-    <label>APR (%)<input id="cc-apr" type="number" min="0" step="0.1" value="22"></label>
+    <label>APR (%)<input id="cc-apr" type="number" min="0" step="0.1" value="{CC}"></label>
     <label>Monthly payment ($)<input id="cc-pay" type="number" min="0" step="10" value="200"></label>
   </div>
   <div class="calc-result" id="cc-result">—</div>
   <p class="note" id="cc-detail"></p>`,
-    about: '<p>Interest accrues monthly at APR ÷ 12 and no new purchases are added. If the payment does not cover the monthly interest, the balance never falls.</p>',
+    about: '<p>Interest accrues monthly at APR ÷ 12 and no new purchases are added. If the payment does not cover the monthly interest, the balance never falls. The starting APR is the Federal Reserve’s average for card accounts charged interest ({CC}%); see <a href="/credit-card-interest-rates">credit card interest rates</a>.</p>',
   },
 };
