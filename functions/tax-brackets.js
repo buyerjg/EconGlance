@@ -28,7 +28,7 @@ export async function onRequestGet({ request }) {
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, ans]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: ans } })) };
   const body = `<h1>2026 and 2027 federal income tax brackets</h1>
 <p class="lede">The IRS sets seven tax rates, from 10% to 37%, and adjusts the income bands for inflation each year. The 2026 brackets apply to returns filed in early 2027; the 2027 brackets were published in November 2026. The standard deduction for a single filer is ${usd(a.std.single)} in 2026 and ${usd(b.std.single)} in 2027.</p>
-<p><a class="btn" href="/calculators/income-tax">Estimate your federal income tax</a></p>
+<p><a class="btn" href="/calculators/income-tax">Estimate your federal income tax</a> <a href="/paycheck-calculator">Paycheck calculator</a></p>
 <h2 id="y2026">2026 tax brackets (taxable income)</h2>
 ${bracketTable(2026)}
 <h2 id="y2027">2027 tax brackets (taxable income)</h2>

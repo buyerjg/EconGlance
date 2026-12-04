@@ -43,6 +43,7 @@ import * as emailUnsub from '../functions/email/unsubscribe.js';
 import * as mortgageRates from '../functions/mortgage-rates.js';
 import * as mortgageAmt from '../functions/mortgage/[amount].js';
 import * as treasury from '../functions/treasury-yields.js';
+import * as paycheck from '../functions/paycheck.js';
 import * as health from '../functions/health-insurance.js';
 import * as homePrices from '../functions/home-prices.js';
 import * as loanRates from '../functions/loan-rates.js';
@@ -68,7 +69,7 @@ const ROUTES = [
   ['/etfs', etfs], ['/compare-etfs', etfCompare], ['/compare-etfs/:p', etfCompare, 'pair'], ['/etf/:p', etf, 'ticker'],
   ['/investors', investors], ['/investor/:p', investor, 'slug'],
   ['/playbooks', playbooks], ['/playbooks/:p', playbook, 'name'],
-  ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate], ['/cd-rates', deposits], ['/earnings-calendar', earnings], ['/dividends', dividends], ['/tax-brackets', taxBrackets], ['/social-security-cola', socialSecurity], ['/credit-card-interest-rates', loanRates], ['/home-prices', homePrices], ['/health-insurance', health], ['/health-insurance/:p', { onRequestGet: health.state }, 'state'], ['/home-prices/:p', { onRequestGet: homePrices.state }, 'state'], ['/personal-loan-rates', { onRequestGet: loanRates.personal }], ['/auto-loan-rates', { onRequestGet: loanRates.auto }], ['/dividend/:p', { onRequestGet: dividends.company }, 'ticker'], ['/savings-rates', { onRequestGet: deposits.savings }],
+  ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate], ['/cd-rates', deposits], ['/earnings-calendar', earnings], ['/dividends', dividends], ['/tax-brackets', taxBrackets], ['/social-security-cola', socialSecurity], ['/credit-card-interest-rates', loanRates], ['/home-prices', homePrices], ['/health-insurance', health], ['/paycheck-calculator', paycheck], ['/paycheck-calculator/:p', { onRequestGet: paycheck.state }, 'state'], ['/salary/:p', { onRequestGet: paycheck.salary }, 'amount'], ['/health-insurance/:p', { onRequestGet: health.state }, 'state'], ['/home-prices/:p', { onRequestGet: homePrices.state }, 'state'], ['/personal-loan-rates', { onRequestGet: loanRates.personal }], ['/auto-loan-rates', { onRequestGet: loanRates.auto }], ['/dividend/:p', { onRequestGet: dividends.company }, 'ticker'], ['/savings-rates', { onRequestGet: deposits.savings }],
   ['/insider-trading', insider], ['/insider-trading/:p', { onRequestGet: insider.company }, 'ticker'],
   ['/congress-trades', congress], ['/congress-trades/:p', { onRequestGet: congress.member }, 'slug'], ['/congress-trades/stock/:p', { onRequestGet: congress.stock }, 'ticker'],
   ['/13f', f13], ['/13f/:p', f13q, 'quarter'],
