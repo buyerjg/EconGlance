@@ -235,7 +235,10 @@ def homeowners():
     out = {'text': []}
     with pdfplumber.open(io.BytesIO(r.content)) as pdf:
         print('pages', len(pdf.pages))
-        for i, pg in enumerate(pdf.pages[:40]):
+        n = len(pdf.pages)
+        for i, pg in enumerate(pdf.pages):
+            if 40 <= i < n - 25:
+                continue
             t = pg.extract_text() or ''
             out['text'].append(t)
             print('page', i + 1, ' / '.join(t.split('\n')[:4])[:200])
