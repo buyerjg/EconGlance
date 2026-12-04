@@ -192,6 +192,43 @@ def naic():
     return out
 
 
+def childcare():
+    """DOL Women's Bureau National Database of Childcare Prices: latest year per county, plus state estimates."""
+    import openpyxl
+    out = {}
+    r = get('https://www.dol.gov/sites/dolgov/files/WB/NDCP2022.xlsx')
+    wb = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True, data_only=True)
+    print('county sheets', wb.sheetnames)
+    ws = wb[wb.sheetnames[0]]
+    it = ws.iter_rows(values_only=True)
+    hdr = [str(h).strip() if h is not None else '' for h in next(it)]
+    print('county header', hdr)
+    want = ['State_Name', 'State_Abbreviation', 'County_Name', 'County_FIPS_Code', 'StudyYear', 'MHI_2018', 'MHI', 'MFI_2018', 'MFI', 'TotalPop',
+            'MCInfant', 'MCToddler', 'MCPreschool', 'MCSA', 'MFCCInfant', 'MFCCToddler', 'MFCCPreschool', 'MFCCSA']
+    lower = {h.lower(): i for i, h in enumerate(hdr)}
+    idx = {w: lower[w.lower()] for w in want if w.lower() in lower}
+    print('using', list(idx))
+    best = {}
+    for row in it:
+        d = {w: row[i] for w, i in idx.items()}
+        f = d.get('County_FIPS_Code')
+        y = d.get('StudyYear')
+        if f is None or y is None:
+            continue
+        if f not in best or y > best[f]['StudyYear']:
+            best[f] = d
+    out['county'] = list(best.values())
+    print(len(out['county']), 'counties; sample', out['county'][:2])
+    r2 = get('https://www.dol.gov/sites/dolgov/files/WB/NDCP2022-state-level-estimates-and-rankings.xlsx')
+    wb2 = openpyxl.load_workbook(io.BytesIO(r2.content), read_only=True, data_only=True)
+    out['state_sheets'] = {}
+    for name in wb2.sheetnames:
+        rows = [[c for c in x] for x in wb2[name].iter_rows(values_only=True)]
+        out['state_sheets'][name] = rows[:80]
+        print('state sheet', name, rows[:4])
+    return out
+
+
 if __name__ == '__main__':
     which = sys.argv[1]
     import os
@@ -205,6 +242,8 @@ if __name__ == '__main__':
         json.dump(electricity(), open('data/electricity.json', 'w'), separators=(',', ':'))
     elif which == 'naic':
         json.dump(naic(), open('data/naic_raw.json', 'w'), separators=(',', ':'))
+    elif which == 'childcare':
+        json.dump(childcare(), open('data/childcare_raw.json', 'w'), separators=(',', ':'), default=str)
     elif which == 'fmr':
         json.dump(fmr(int(sys.argv[2]) if len(sys.argv) > 2 else 2027), open('data/fmr.json', 'w'), separators=(',', ':'))
     elif which == 'rpp':
