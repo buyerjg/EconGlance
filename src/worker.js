@@ -43,6 +43,7 @@ import * as emailUnsub from '../functions/email/unsubscribe.js';
 import * as mortgageRates from '../functions/mortgage-rates.js';
 import * as mortgageAmt from '../functions/mortgage/[amount].js';
 import * as treasury from '../functions/treasury-yields.js';
+import * as etfCompare from '../functions/etf-compare.js';
 import * as inflationRate from '../functions/inflation-rate.js';
 import { processOutbox } from '../functions/_email.js';
 import { kitReady, kitSend13f, kitSendWeekly } from '../functions/_kit.js';
@@ -54,7 +55,7 @@ const ROUTES = [
   ['/indicators', indicators], ['/indicator/:p', indicator, 'id'], ['/compare', compare],
   ['/calculators', calculators], ['/calculators/:p', calculator, 'name'],
   ['/companies', companies], ['/company/:p', company, 'ticker'], ['/rankings/:p', rankings, 'metric'],
-  ['/etfs', etfs], ['/etf/:p', etf, 'ticker'],
+  ['/etfs', etfs], ['/compare-etfs', etfCompare], ['/compare-etfs/:p', etfCompare, 'pair'], ['/etf/:p', etf, 'ticker'],
   ['/investors', investors], ['/investor/:p', investor, 'slug'],
   ['/playbooks', playbooks], ['/playbooks/:p', playbook, 'name'],
   ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate],

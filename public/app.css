@@ -252,3 +252,6 @@ details.more[open] summary::after { content: " ▴"; }
 tr.changed { background: color-mix(in srgb, var(--accent) 10%, transparent); font-weight: 600; }
 .faq h3 { font-size: 17px; margin: 18px 0 4px; }
 .faq p { margin: 0 0 8px; max-width: 70ch; }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+th[scope="row"] { white-space: nowrap; text-align: left; }
