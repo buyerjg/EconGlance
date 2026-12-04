@@ -40,6 +40,9 @@
   }
 
   if (kind === 'mortgage') {
+    const q = new URLSearchParams(location.search);
+    if (+q.get('amount') > 0) { $('mtg-price').value = +q.get('amount'); $('mtg-down').value = 0; }
+    if (+q.get('rate') > 0 && +q.get('rate') < 30) $('mtg-rate').value = +q.get('rate');
     const run = () => {
       const price = +$('mtg-price').value || 0, down = +$('mtg-down').value || 0;
       const P = Math.max(price - down, 0), years = +$('mtg-term').value, n = years * 12;

@@ -244,3 +244,11 @@ details.more summary { cursor: pointer; color: var(--accent); font-size: 14px; f
 details.more summary::-webkit-details-marker { display: none; }
 details.more summary::after { content: " ▾"; }
 details.more[open] summary::after { content: " ▴"; }
+
+/* ---------- server-drawn charts, FAQ ---------- */
+.svg-chart { width: 100%; height: auto; display: block; }
+.svg-chart .grid { stroke: var(--line); }
+.svg-chart .axis { fill: var(--muted); font-size: 12px; font-family: var(--sans); }
+tr.changed { background: color-mix(in srgb, var(--accent) 10%, transparent); font-weight: 600; }
+.faq h3 { font-size: 17px; margin: 18px 0 4px; }
+.faq p { margin: 0 0 8px; max-width: 70ch; }

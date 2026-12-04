@@ -10,11 +10,13 @@ const SECTION = {
   etfs: ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
   investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
+  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'],
 };
 
 const NAV = [
   ['/', 'Today'],
   ['/indicators', 'Economy'],
+  ['/mortgage-rates', 'Rates'],
   ['/companies', 'Companies'],
   ['/etfs', 'ETFs'],
   ['/investors', 'Investors'],
@@ -112,6 +114,8 @@ ${body}
     <nav aria-label="Explore">
       <a href="/indicators">Economic indicators</a>
       <a href="/compare">Compare indicators</a>
+      <a href="/mortgage-rates">Mortgage rates today</a>
+      <a href="/treasury-yields">Treasury yields</a>
       <a href="/calculators">Calculators</a>
       <a href="/rankings/revenue">Company rankings</a>
       <a href="/playbooks/buffett-indicator">Buffett Indicator</a>

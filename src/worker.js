@@ -40,6 +40,9 @@ import * as emailSubscribe from '../functions/email/subscribe.js';
 import * as emailConfirm from '../functions/email/confirm.js';
 import * as emailManage from '../functions/email/manage.js';
 import * as emailUnsub from '../functions/email/unsubscribe.js';
+import * as mortgageRates from '../functions/mortgage-rates.js';
+import * as mortgageAmt from '../functions/mortgage/[amount].js';
+import * as treasury from '../functions/treasury-yields.js';
 import { processOutbox } from '../functions/_email.js';
 import { kitReady, kitSend13f, kitSendWeekly } from '../functions/_kit.js';
 
@@ -53,6 +56,7 @@ const ROUTES = [
   ['/etfs', etfs], ['/etf/:p', etf, 'ticker'],
   ['/investors', investors], ['/investor/:p', investor, 'slug'],
   ['/playbooks', playbooks], ['/playbooks/:p', playbook, 'name'],
+  ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury],
   ['/13f', f13], ['/13f/:p', f13q, 'quarter'],
   ['/email/subscribe', emailSubscribe], ['/email/confirm', emailConfirm], ['/email/manage', emailManage], ['/email/unsubscribe', emailUnsub],
   ['/api/subscribe', apiSubscribe],
