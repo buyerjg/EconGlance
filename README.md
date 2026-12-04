@@ -54,6 +54,22 @@ what America searched (Google Trends), and "this day in markets" 1–10 years ag
 - `briefing.mgr_positions` compares the two quarters (new / added / reduced / sold).
 - Pages: `/investors`, `/investor/:slug` (top 25 public, all signed in), and "Famous investors who own …" on company pages.
 
+## Mortgage rates, Treasury yields, inflation
+
+Freddie Mac's weekly survey (MORTGAGE30US, MORTGAGE15US; publishing allowed with attribution) and the full Treasury curve come from FRED with the other series. `/mortgage-rates`, `/mortgage/<amount>` (50 loan sizes), `/treasury-yields`, `/inflation-rate`; the mortgage, affordability and refinance calculators start at this week's rate (`tt_rates`).
+
+## ETF comparisons
+
+`briefing.refresh_etf_pairs()` (Sundays) stores the overlap between every two ETFs' top-50 holdings. `/compare-etfs/<a>-vs-<b>` shows a range: the low end counts only the stored top 50, the high end assumes the rest overlaps as much as it could.
+
+## Insider trading (SEC Form 4)
+
+`insider_discover` reads EDGAR's latest-filings feed every 5 minutes, `insider_discover_day` adds anything missed from the daily index, and `insider_process` fetches each filing (newest first, ~90 a minute, under SEC's 10 requests/second). Only open-market purchases (P) and sales (S) are kept. Pages: `/insider-trading`, `/insider-trading/<ticker>`, and a section on each company page.
+
+## Congress trades (STOCK Act)
+
+A GitHub Actions job (`.github/workflows/congress.yml`, twice a day) reads the House Clerk's yearly index and PDFs and the Senate eFD site, then saves through `tt_congress_load`. **It needs one repository secret:** GitHub → Settings → Secrets and variables → Actions → New repository secret, name `SUPABASE_SECRET_KEY`, value = the same Supabase secret key as in Cloudflare. Until it is set, runs are dry runs that only print what they found. To backfill, run the workflow by hand with *dry run* off (and e.g. years `2025,2026`). Pages: `/congress-trades`, `/congress-trades/<member>`, `/congress-trades/stock/<ticker>`.
+
 ## Email
 
 - Sign-ups are stored in Supabase (`briefing.subscribers`, `sub_follows`) and, when Kit is set up, sent to **Kit** (kit.com), which is free for up to 10,000 subscribers with unlimited sends.
