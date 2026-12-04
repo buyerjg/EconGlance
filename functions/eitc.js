@@ -5,7 +5,7 @@ import { EITC, eitc } from './tax-refund.js';
 
 const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
 const KIDS = ['No children', '1 child', '2 children', '3 or more children'];
-const limit = (st, k) => Math.floor(EITC.th[st][k] + EITC.max[k] / (EITC.po[k] / 100));
+const limit = (st, k) => Math.round(EITC.th[st][k] + EITC.max[k] / (EITC.po[k] / 100));
 
 // GET /eitc-calculator
 export async function onRequestGet({ request }) {
@@ -41,7 +41,7 @@ export async function onRequestGet({ request }) {
   function run() {
     var st = $('ei-st').value === 'mfj' ? 'mfj' : 'single', k = +$('ei-k').value, w = Math.max(0, +$('ei-w').value || 0), agi = w + Math.max(0, +$('ei-o').value || 0);
     var up = Math.min(w * E.rate[k] / 100, E.max[k]), c = w > 0 ? Math.max(0, Math.round(up - Math.max(0, Math.max(w, agi) - E.th[st][k]) * E.po[k] / 100)) : 0;
-    var lim = Math.floor(E.th[st][k] + E.max[k] / (E.po[k] / 100));
+    var lim = Math.round(E.th[st][k] + E.max[k] / (E.po[k] / 100));
     $('ei-result').textContent = c > 0 ? 'Estimated EITC: ' + usd(c) : 'No EITC at this income';
     $('ei-detail').textContent = (w < E.earn[k] ? 'The credit is still growing: it rises ' + E.rate[k] + ' cents per dollar earned up to ' + usd(E.earn[k]) + '. ' : Math.max(w, agi) > E.th[st][k] ? 'The credit is phasing out: it falls ' + E.po[k] + ' cents for each dollar of income above ' + usd(E.th[st][k]) + '. ' : 'You get the maximum credit for your family size. ') + 'Income limit for you: ' + usd(lim) + '.' + (k === 0 ? ' Without a qualifying child you must be 25 to 64.' : '');
   }

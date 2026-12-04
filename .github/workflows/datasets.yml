@@ -35,7 +35,7 @@ jobs:
           if [ -z "$W" ] || [ "$W" = "property" ]; then python scripts/datasets.py property "${{ inputs.year || '2024' }}"; fi
           if [ -z "$W" ] || [ "$W" = "rpp" ]; then python scripts/datasets.py rpp; fi
           if [ -z "$W" ] || [ "$W" = "scf" ]; then python scripts/datasets.py scf 2025; fi
-          if [ -z "$W" ] || [ "$W" = "fmr" ]; then python scripts/datasets.py fmr 2027; fi
+          if [ "$W" = "fmr" ]; then python scripts/datasets.py fmr 2027; fi
           python scripts/build_data.py
       - name: Commit changed data
         run: |

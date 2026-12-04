@@ -49,6 +49,10 @@ import * as propertyTax from '../functions/property-tax.js';
 import * as costOfLiving from '../functions/cost-of-living.js';
 import * as netWorth from '../functions/net-worth.js';
 import * as taxRefund from '../functions/tax-refund.js';
+import * as eitcPage from '../functions/eitc.js';
+import * as salesTax from '../functions/sales-tax.js';
+import * as retirementCalc from '../functions/retirement.js';
+import * as rent from '../functions/rent.js';
 import * as homePrices from '../functions/home-prices.js';
 import * as loanRates from '../functions/loan-rates.js';
 import * as socialSecurity from '../functions/social-security.js';
@@ -73,7 +77,7 @@ const ROUTES = [
   ['/etfs', etfs], ['/compare-etfs', etfCompare], ['/compare-etfs/:p', etfCompare, 'pair'], ['/etf/:p', etf, 'ticker'],
   ['/investors', investors], ['/investor/:p', investor, 'slug'],
   ['/playbooks', playbooks], ['/playbooks/:p', playbook, 'name'],
-  ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate], ['/cd-rates', deposits], ['/earnings-calendar', earnings], ['/dividends', dividends], ['/tax-brackets', taxBrackets], ['/social-security-cola', socialSecurity], ['/credit-card-interest-rates', loanRates], ['/home-prices', homePrices], ['/health-insurance', health], ['/paycheck-calculator', paycheck], ['/property-tax', propertyTax], ['/property-tax/:p', { onRequestGet: propertyTax.state }, 'state'], ['/cost-of-living', costOfLiving], ['/cost-of-living/:p', { onRequestGet: costOfLiving.metro }, 'metro'], ['/net-worth-by-age', netWorth], ['/retirement-savings-by-age', { onRequestGet: netWorth.retirement }], ['/tax-refund-calculator', taxRefund], ['/tax-refund-schedule', { onRequestGet: taxRefund.schedule }], ['/paycheck-calculator/:p', { onRequestGet: paycheck.state }, 'state'], ['/salary/:p', { onRequestGet: paycheck.salary }, 'amount'], ['/health-insurance/:p', { onRequestGet: health.state }, 'state'], ['/home-prices/:p', { onRequestGet: homePrices.state }, 'state'], ['/personal-loan-rates', { onRequestGet: loanRates.personal }], ['/auto-loan-rates', { onRequestGet: loanRates.auto }], ['/dividend/:p', { onRequestGet: dividends.company }, 'ticker'], ['/savings-rates', { onRequestGet: deposits.savings }],
+  ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate], ['/cd-rates', deposits], ['/earnings-calendar', earnings], ['/dividends', dividends], ['/tax-brackets', taxBrackets], ['/social-security-cola', socialSecurity], ['/credit-card-interest-rates', loanRates], ['/home-prices', homePrices], ['/health-insurance', health], ['/paycheck-calculator', paycheck], ['/property-tax', propertyTax], ['/property-tax/:p', { onRequestGet: propertyTax.state }, 'state'], ['/property-tax/:p/:p', { onRequestGet: propertyTax.county }, ['state', 'county']], ['/eitc-calculator', eitcPage], ['/sales-tax-calculator', salesTax], ['/car-sales-tax-calculator', { onRequestGet: salesTax.car }], ['/retirement-calculator', retirementCalc], ['/rent-prices', rent], ['/rent-prices/:p', { onRequestGet: rent.state }, 'state'], ['/cost-of-living', costOfLiving], ['/cost-of-living/:p', { onRequestGet: costOfLiving.metro }, 'metro'], ['/net-worth-by-age', netWorth], ['/retirement-savings-by-age', { onRequestGet: netWorth.retirement }], ['/tax-refund-calculator', taxRefund], ['/tax-refund-schedule', { onRequestGet: taxRefund.schedule }], ['/paycheck-calculator/:p', { onRequestGet: paycheck.state }, 'state'], ['/salary/:p', { onRequestGet: paycheck.salary }, 'amount'], ['/health-insurance/:p', { onRequestGet: health.state }, 'state'], ['/home-prices/:p', { onRequestGet: homePrices.state }, 'state'], ['/personal-loan-rates', { onRequestGet: loanRates.personal }], ['/auto-loan-rates', { onRequestGet: loanRates.auto }], ['/dividend/:p', { onRequestGet: dividends.company }, 'ticker'], ['/savings-rates', { onRequestGet: deposits.savings }],
   ['/insider-trading', insider], ['/insider-trading/:p', { onRequestGet: insider.company }, 'ticker'],
   ['/congress-trades', congress], ['/congress-trades/:p', { onRequestGet: congress.member }, 'slug'], ['/congress-trades/stock/:p', { onRequestGet: congress.stock }, 'ticker'],
   ['/13f', f13], ['/13f/:p', f13q, 'quarter'],
@@ -99,7 +103,13 @@ function match(pathname) {
         try { value = decodeURIComponent(segs[i]); } catch (err) { ok = false; break; }
       } else if (r.parts[i] !== segs[i]) { ok = false; break; }
     }
-    if (ok) return { mod: r.mod, params: r.param ? { [r.param]: value } : {} };
+    if (ok) {
+      if (Array.isArray(r.param)) {
+        const vals = segs.filter((_, i) => r.parts[i] === ':p').map((v) => { try { return decodeURIComponent(v); } catch (err) { return v; } });
+        return { mod: r.mod, params: Object.fromEntries(r.param.map((n, i) => [n, vals[i]])) };
+      }
+      return { mod: r.mod, params: r.param ? { [r.param]: value } : {} };
+    }
   }
   return null;
 }
