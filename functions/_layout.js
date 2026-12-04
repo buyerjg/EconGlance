@@ -10,7 +10,7 @@ const SECTION = {
   etfs: ['ETFs', '/etfs'], 'compare-etfs': ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
   investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'], 'insider-trading': ['Investors', '/investors'], 'congress-trades': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
-  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'],
+  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'savings-rates': ['Rates', '/mortgage-rates'],
 };
 
 const NAV = [
@@ -116,6 +116,8 @@ ${body}
       <a href="/compare">Compare indicators</a>
       <a href="/mortgage-rates">Mortgage rates today</a>
       <a href="/treasury-yields">Treasury yields</a>
+      <a href="/cd-rates">CD rates</a>
+      <a href="/savings-rates">Savings rates</a>
       <a href="/inflation-rate">Inflation rate</a>
       <a href="/calculators">Calculators</a>
       <a href="/rankings/revenue">Company rankings</a>

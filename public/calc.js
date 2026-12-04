@@ -126,6 +126,16 @@
     });
   }
 
+  if (kind === 'cd') {
+    bind(['cd-amt', 'cd-apy', 'cd-term', 'cd-tax'], () => {
+      const P = num('cd-amt'), y = num('cd-term') / 12, avg = +$('cd-apy').dataset.avg || 0;
+      const int = P * Math.pow(1 + num('cd-apy') / 100, y) - P, intAvg = P * Math.pow(1 + avg / 100, y) - P;
+      const net = int * (1 - num('cd-tax') / 100);
+      $('cd-result').textContent = `${usd(P + int)} at maturity`;
+      $('cd-detail').textContent = `Interest ${usd(int)}${num('cd-tax') ? ` (${usd(net)} after tax)` : ''}. At the national average rate of ${avg.toFixed(2)}% it would be ${usd(intAvg)}.`;
+    });
+  }
+
   if (kind === 'savings-goal') {
     bind(['sg-goal', 'sg-have', 'sg-years', 'sg-rate'], () => {
       const n = Math.max(1, Math.round(num('sg-years') * 12)), r = num('sg-rate') / 100 / 12;

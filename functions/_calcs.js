@@ -125,6 +125,23 @@ export const CALCS = {
   <p class="note" id="rt-detail"></p>`,
     about: '<p>Contributions are made monthly and grow at the annual return you enter. Your own contribution is capped at the IRS limit for employees under 50 ($24,500 for 2026; catch-up contributions are not modeled). The inflation default is the market’s 10-year breakeven inflation rate ({INF}%), used to show the result in today’s dollars. A rough rule is that a balance supports withdrawals of about 4% a year. Not investment advice.</p>',
   },
+  cd: {
+    h1: 'CD calculator',
+    title: 'CD calculator: interest earned on a certificate of deposit',
+    blurb: 'What a CD earns by maturity, compared with the national average rate.',
+    description: 'Calculate the interest and ending balance of a certificate of deposit from its APY and term, compared with the FDIC national average CD rate.',
+    live: true,
+    form: `
+  <div class="controls">
+    <label>Deposit ($)<input id="cd-amt" type="number" min="0" step="500" value="10000"></label>
+    <label>APY (%)<input id="cd-apy" type="number" min="0" step="0.01" value="{T1}" data-avg="{CD12}"></label>
+    <label>Term (months)<select id="cd-term"><option>3</option><option>6</option><option selected>12</option><option>18</option><option>24</option><option>36</option><option>48</option><option>60</option></select></label>
+    <label>Federal + state tax rate (%)<input id="cd-tax" type="number" min="0" max="60" step="1" value="0"></label>
+  </div>
+  <div class="calc-result" id="cd-result">—</div>
+  <p class="note" id="cd-detail"></p>`,
+    about: '<p>APY already includes compounding, so the balance after t years is deposit × (1 + APY)^t. The starting APY is this week’s 1-year Treasury yield ({T1}%), roughly what competitive banks pay; the FDIC national average for a 12-month CD is {CD12}%. Interest is taxed as ordinary income in the year it is credited. See <a href="/cd-rates">CD rates today</a>.</p>',
+  },
   'savings-goal': {
     h1: 'Savings goal calculator',
     title: 'Savings goal calculator: how much to save each month',

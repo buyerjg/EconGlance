@@ -43,6 +43,7 @@ import * as emailUnsub from '../functions/email/unsubscribe.js';
 import * as mortgageRates from '../functions/mortgage-rates.js';
 import * as mortgageAmt from '../functions/mortgage/[amount].js';
 import * as treasury from '../functions/treasury-yields.js';
+import * as deposits from '../functions/deposit-rates.js';
 import * as congress from '../functions/congress.js';
 import * as insider from '../functions/insider-trading.js';
 import * as etfCompare from '../functions/etf-compare.js';
@@ -60,7 +61,7 @@ const ROUTES = [
   ['/etfs', etfs], ['/compare-etfs', etfCompare], ['/compare-etfs/:p', etfCompare, 'pair'], ['/etf/:p', etf, 'ticker'],
   ['/investors', investors], ['/investor/:p', investor, 'slug'],
   ['/playbooks', playbooks], ['/playbooks/:p', playbook, 'name'],
-  ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate],
+  ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate], ['/cd-rates', deposits], ['/savings-rates', { onRequestGet: deposits.savings }],
   ['/insider-trading', insider], ['/insider-trading/:p', { onRequestGet: insider.company }, 'ticker'],
   ['/congress-trades', congress], ['/congress-trades/:p', { onRequestGet: congress.member }, 'slug'], ['/congress-trades/stock/:p', { onRequestGet: congress.stock }, 'ticker'],
   ['/13f', f13], ['/13f/:p', f13q, 'quarter'],
