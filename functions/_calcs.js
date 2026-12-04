@@ -196,6 +196,25 @@ export const CALCS = {
   <div class="table-wrap"><table class="narrow-table"><thead><tr><th>Year</th><th>Age</th><th class="num">Divisor</th><th class="num">RMD</th></tr></thead><tbody id="rmd-rows"></tbody></table></div>`,
     about: '<p>Under the SECURE 2.0 Act, RMDs start at age 73 for people born 1951 to 1959 and at 75 for those born in 1960 or later. Each year’s RMD is the previous December 31 balance divided by the IRS Uniform Lifetime Table factor for your age that year. If your spouse is the sole beneficiary and more than ten years younger, the Joint Life table gives a smaller RMD. Roth IRAs have no RMDs for the owner. Missing an RMD costs a 25% excise tax (10% if corrected in time). Not tax advice.</p>',
   },
+  'social-security': {
+    h1: 'Social Security benefit calculator',
+    title: 'Social Security benefit calculator: estimate your monthly benefit by claiming age',
+    blurb: 'Estimate your monthly Social Security retirement benefit at 62, full retirement age and 70.',
+    description: 'Estimate your Social Security retirement benefit from your salary and years of work, using the 2027 benefit formula, and compare claiming at 62, full retirement age or 70.',
+    form: `
+  <script type="application/json" id="ss-data">{SSJSON}</script>
+  <div class="controls">
+    <label>Birth year<input id="ss-born" type="number" min="1940" max="2008" value="1970"></label>
+    <label>Annual earnings today ($)<input id="ss-sal" type="number" min="0" step="1000" value="75000"></label>
+    <label>Years worked so far<input id="ss-yrs" type="number" min="0" max="50" value="25"></label>
+    <label>Stop working at age<input id="ss-stop" type="number" min="40" max="75" value="65"></label>
+    <label>Claim at age<select id="ss-claim"><option>62</option><option>63</option><option>64</option><option>65</option><option>66</option><option selected>67</option><option>68</option><option>69</option><option>70</option></select></label>
+  </div>
+  <div class="calc-result" id="ss-result">—</div>
+  <p class="note" id="ss-detail"></p>
+  <div class="table-wrap"><table class="narrow-table"><thead><tr><th>Claim at</th><th class="num">Monthly benefit</th><th class="num">Per year</th></tr></thead><tbody id="ss-rows"></tbody></table></div>`,
+    about: '<p>A rough estimate in today’s dollars. It assumes you earned the same amount, adjusted for wage growth, in every year you worked, up to the taxable maximum ({SSBASE}). Your benefit is based on your highest 35 years: average monthly indexed earnings (AIME) run through the 2027 formula, 90% of the first ${SSB1}, 32% up to ${SSB2} and 15% above. Claiming before full retirement age cuts the benefit by 5/9 of 1% a month for the first 36 months and 5/12 of 1% after that; waiting past it adds 2/3 of 1% a month up to age 70. Your real earnings record is on your statement at ssa.gov/myaccount. See the <a href="/social-security-cola">Social Security COLA</a>.</p>',
+  },
   'savings-goal': {
     h1: 'Savings goal calculator',
     title: 'Savings goal calculator: how much to save each month',

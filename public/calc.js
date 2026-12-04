@@ -196,6 +196,29 @@
     });
   }
 
+  if (kind === 'social-security') {
+    const S = JSON.parse(($('ss-data') || {}).textContent || '{}');
+    bind(['ss-born', 'ss-sal', 'ss-yrs', 'ss-stop', 'ss-claim'], () => {
+      const born = num('ss-born'), age = new Date().getFullYear() - born;
+      const fraMonths = born >= 1960 ? 804 : born >= 1955 ? 792 + (born - 1954) * 2 : 792; // 67y or 66y + 2 months per year
+      const years = Math.min(35, num('ss-yrs') + Math.max(0, num('ss-stop') - Math.max(age, 0)));
+      const aime = Math.min(num('ss-sal'), S.base) * years / 35 / 12;
+      const [b1, b2] = S.bend;
+      const pia = Math.floor(0.9 * Math.min(aime, b1) + 0.32 * Math.max(0, Math.min(aime, b2) - b1) + 0.15 * Math.max(0, aime - b2));
+      const at = (claimAge) => {
+        const d = claimAge * 12 - fraMonths;
+        const f = d < 0 ? 1 - (Math.min(-d, 36) * 5 / 9 + Math.max(-d - 36, 0) * 5 / 12) / 100 : 1 + Math.min(d, 840 - fraMonths) * 2 / 3 / 100;
+        return pia * f;
+      };
+      let rows = '';
+      [62, 65, 67, 70].forEach((a) => { rows += `<tr><td>${a}</td><td class="num">${usd(at(a), 0)}</td><td class="num">${usd(at(a) * 12, 0)}</td></tr>`; });
+      $('ss-rows').innerHTML = rows;
+      const fy = Math.floor(fraMonths / 12), fm = fraMonths % 12;
+      $('ss-result').textContent = `About ${usd(at(num('ss-claim')), 0)} a month at ${num('ss-claim')}`;
+      $('ss-detail').textContent = `In today’s dollars. Full retirement age ${fy}${fm ? ` and ${fm} months` : ''}: ${usd(pia, 0)} a month. Based on ${years} years of earnings (AIME ${usd(aime, 0)}).${years < 35 ? ` Years with no earnings count as zero; working ${35 - years} more year${35 - years === 1 ? '' : 's'} would raise it.` : ''}`;
+    });
+  }
+
   if (kind === 'savings-goal') {
     bind(['sg-goal', 'sg-have', 'sg-years', 'sg-rate'], () => {
       const n = Math.max(1, Math.round(num('sg-years') * 12)), r = num('sg-rate') / 100 / 12;
