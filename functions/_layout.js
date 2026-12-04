@@ -10,7 +10,7 @@ const SECTION = {
   etfs: ['ETFs', '/etfs'], 'compare-etfs': ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
   investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'], 'insider-trading': ['Investors', '/investors'], 'congress-trades': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
-  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], dividends: ['Companies', '/companies'], 'tax-brackets': ['Rates', '/mortgage-rates'], 'social-security-cola': ['Economy', '/indicators'], 'credit-card-interest-rates': ['Rates', '/mortgage-rates'], 'personal-loan-rates': ['Rates', '/mortgage-rates'], 'auto-loan-rates': ['Rates', '/mortgage-rates'], dividend: ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
+  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], dividends: ['Companies', '/companies'], 'tax-brackets': ['Rates', '/mortgage-rates'], 'social-security-cola': ['Economy', '/indicators'], 'credit-card-interest-rates': ['Rates', '/mortgage-rates'], 'home-prices': ['Economy', '/indicators'], 'personal-loan-rates': ['Rates', '/mortgage-rates'], 'auto-loan-rates': ['Rates', '/mortgage-rates'], dividend: ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
 };
 
 const NAV = [
@@ -115,6 +115,7 @@ ${body}
       <a href="/indicators">Economic indicators</a>
       <a href="/compare">Compare indicators</a>
       <a href="/mortgage-rates">Mortgage rates today</a>
+      <a href="/home-prices">Home prices by state</a>
       <a href="/treasury-yields">Treasury yields</a>
       <a href="/cd-rates">CD rates</a>
       <a href="/credit-card-interest-rates">Credit card rates</a>

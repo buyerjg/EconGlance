@@ -251,6 +251,29 @@ export const CALCS = {
   <p class="note" id="pl-detail"></p>`,
     about: '<p>When a lender deducts an origination fee, you must borrow more to receive the amount you need, and the APR (which counts the fee) is higher than the interest rate. The starting rate is the Federal Reserve’s average for a 24-month personal loan at banks ({PL}%). See <a href="/personal-loan-rates">personal loan rates</a>.</p>',
   },
+  'home-equity': {
+    h1: 'Home equity and HELOC calculator',
+    title: 'Home equity calculator: how much equity do I have and how much can I borrow?',
+    blurb: 'Your home’s estimated value and equity from state price data, and what a HELOC or home equity loan would cost.',
+    description: 'Estimate your home’s current value from the FHFA price index for your state, your equity, how much you could borrow with a HELOC or home equity loan, and the monthly payments.',
+    live: true,
+    form: `
+  <script type="application/json" id="hpi-data">{HPIJSON}</script>
+  <div class="controls">
+    <label>State<select id="he-st">{STATEOPTIONS}</select></label>
+    <label>Year you bought<input id="he-year" type="number" min="1975" max="2026" value="2018"></label>
+    <label>Purchase price ($)<input id="he-price" type="number" min="0" step="5000" value="350000"></label>
+    <label>Current value ($, blank = estimate)<input id="he-value" type="number" min="0" step="5000" placeholder="estimate"></label>
+    <label>Mortgage balance ($)<input id="he-bal" type="number" min="0" step="5000" value="220000"></label>
+    <label>Lender limit (combined LTV)<select id="he-ltv"><option value="80">80%</option><option value="85" selected>85%</option><option value="90">90%</option></select></label>
+    <label>HELOC rate (%)<input id="he-rate" type="number" min="0" step="0.05" value="{HELOC}"></label>
+    <label>Home equity loan rate (%)<input id="he-hel" type="number" min="0" step="0.05" value="{HEL}"></label>
+  </div>
+  <div class="calc-result" id="he-result">—</div>
+  <p class="note" id="he-detail"></p>
+  <div class="table-wrap"><table class="narrow-table"><thead><tr><th>If you borrow the maximum</th><th class="num">Monthly payment</th></tr></thead><tbody id="he-rows"></tbody></table></div>`,
+    about: '<p>The value estimate moves your purchase price by the change in the FHFA house price index for your state since the year you bought; an appraisal of your own home can differ a lot. Lenders usually let your mortgage plus the new loan reach 80% to 90% of the home’s value. HELOCs are variable and priced off the prime rate ({PRIME}% now); the default HELOC rate is prime plus 0.5 points and the default home equity loan rate is the 30-year mortgage average plus 1.5 points, both rough starting points. A HELOC usually allows interest-only payments for a 10-year draw period, then repayment over 20 years. See <a href="/home-prices">home prices by state</a>.</p>',
+  },
   'savings-goal': {
     h1: 'Savings goal calculator',
     title: 'Savings goal calculator: how much to save each month',

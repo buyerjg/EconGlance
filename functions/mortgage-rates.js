@@ -69,7 +69,7 @@ ${chart}
 <p class="note">Monthly averages of Freddie Mac’s weekly survey. The 15-year series starts in 1991.</p>
 <h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
-<p class="note">Source: Freddie Mac Primary Mortgage Market Survey®, via FRED; Treasury yields from the U.S. Treasury. Rates are national averages for well-qualified borrowers, not offers. See also <a href="/treasury-yields">Treasury yields today</a>, <a href="/cd-rates">CD rates</a> and <a href="/indicator/MORTGAGE30US">the full 30-year series</a>.</p>`;
+<p class="note">Source: Freddie Mac Primary Mortgage Market Survey®, via FRED; Treasury yields from the U.S. Treasury. Rates are national averages for well-qualified borrowers, not offers. See also <a href="/treasury-yields">Treasury yields today</a>, <a href="/cd-rates">CD rates</a>, <a href="/home-prices">home prices by state</a>, <a href="/calculators/home-equity">home equity calculator</a> and <a href="/indicator/MORTGAGE30US">the full 30-year series</a>.</p>`;
 
   return html(page({
     title: `Mortgage Rates Today: 30-Year ${pctTxt(m30.value)}, 15-Year ${pctTxt(m15.value)} (${weekText(m30.date)}) | ${SITE_NAME}`,

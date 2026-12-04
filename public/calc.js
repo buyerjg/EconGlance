@@ -245,6 +245,26 @@
     });
   }
 
+  if (kind === 'home-equity') {
+    const H = JSON.parse(($('hpi-data') || {}).textContent || '{}');
+    bind(['he-st', 'he-year', 'he-price', 'he-value', 'he-bal', 'he-ltv', 'he-rate', 'he-hel'], () => {
+      const st = $('he-st').value, a = (H.annual || {})[st] || {}, now = (H.latest || {})[st];
+      const base = a[String(num('he-year'))];
+      const est = base && now ? num('he-price') * now / base : null;
+      const value = num('he-value') || est || num('he-price');
+      const equity = value - num('he-bal');
+      const max = Math.max(0, value * num('he-ltv') / 100 - num('he-bal'));
+      $('he-result').textContent = `${usd(equity, 0)} in equity · up to ${usd(max, 0)} to borrow`;
+      $('he-detail').textContent = (num('he-value') ? `Using your value of ${usd(value, 0)}.` : est ? `Estimated value ${usd(value, 0)}: prices in this state are ${((now / base - 1) * 100).toFixed(0)}% higher than the ${num('he-year')} average (FHFA index).` : 'No index data for that year; using the purchase price.') + ` Equity is ${(100 * equity / value).toFixed(0)}% of the value; a combined limit of ${num('he-ltv')}% leaves ${usd(max, 0)}.`;
+      const hel = (y) => pmt(max, num('he-hel'), y * 12);
+      $('he-rows').innerHTML = max > 0 ? [
+        ['HELOC, interest-only draw period', max * num('he-rate') / 100 / 12],
+        ['HELOC, 20-year repayment', pmt(max, num('he-rate'), 240)],
+        ['Home equity loan, 10 years', hel(10)], ['Home equity loan, 15 years', hel(15)], ['Home equity loan, 20 years', hel(20)],
+      ].map(([l, v]) => `<tr><td>${l}</td><td class="num">${usd(v, 0)}</td></tr>`).join('') : '<tr><td colspan="2">Not enough equity under this limit.</td></tr>';
+    });
+  }
+
   if (kind === 'savings-goal') {
     bind(['sg-goal', 'sg-have', 'sg-years', 'sg-rate'], () => {
       const n = Math.max(1, Math.round(num('sg-years') * 12)), r = num('sg-rate') / 100 / 12;
