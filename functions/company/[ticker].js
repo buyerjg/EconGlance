@@ -154,5 +154,5 @@ function earningsBlock(x, name) {
   const past = (x.history || []).slice(0, 4).map((h) => `<a href="${e(filingUrl(x.cik, h.accn))}" rel="nofollow noopener">${e(fmt(h.filed))}</a>`).join(' · ');
   return `<h2 id="earnings">Earnings dates</h2>
 <p>${e(name)} last reported results on ${e(fmt(x.last))}.${x.next ? ` Based on its past schedule, the next report is expected around <strong>${e(fmt(x.next))}</strong>.` : ''}</p>
-<p class="note">Earlier reports: ${past}. <a href="/earnings-calendar">Earnings calendar</a></p>`;
+<p class="note">Earlier reports: ${past}. <a href="/earnings-calendar">Earnings calendar</a>${x.dividend && x.ticker ? ` · <a href="/dividend/${encodeURIComponent(x.ticker)}">Dividend history</a>` : ''}</p>`;
 }
