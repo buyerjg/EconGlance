@@ -30,14 +30,18 @@ export function moveItem(m) {
   return `<li><span>${stockCell(m.name || m.issuer, m.ticker, m.has_page !== false)} <span class="${cls} small">${e((VERB[m.change] || '') + pct)}</span></span><span class="${cls}">${money(m.flow, { sign: true })}</span></li>`;
 }
 
-export function moveLists(buys, sells, { buyTitle = 'Biggest buys', sellTitle = 'Biggest sells' } = {}) {
-  const b = (buys || []).map(moveItem).join('');
-  const s = (sells || []).map(moveItem).join('');
-  if (!b && !s) return '';
-  return `<div class="two-col">
-<div><h3>${e(buyTitle)}</h3>${b ? `<ul class="mini">${b}</ul>` : '<p class="note">None this quarter.</p>'}</div>
-<div><h3>${e(sellTitle)}</h3>${s ? `<ul class="mini">${s}</ul>` : '<p class="note">None this quarter.</p>'}</div>
-</div>`;
+// Buys and sells side by side. With `show`, the first `show` of each are listed and the rest open on click.
+export function moveLists(buys, sells, { buyTitle = 'Bought', sellTitle = 'Sold', show = 0, more = '' } = {}) {
+  const col = (list, title, none) => {
+    const items = (list || []).map(moveItem);
+    if (!items.length) return `<div><h3>${e(title)}</h3><p class="note">${none}</p></div>`;
+    const head = show ? items.slice(0, show) : items;
+    const rest = show ? items.slice(show) : [];
+    return `<div><h3>${e(title)} <span class="muted small">${items.length}</span></h3><ul class="mini">${head.join('')}</ul>${
+      rest.length ? `<details class="more"><summary>Show all ${items.length}</summary><ul class="mini">${rest.join('')}</ul></details>` : ''}</div>`;
+  };
+  if (!(buys || []).length && !(sells || []).length) return '';
+  return `<div class="two-col">${col(buys, buyTitle, 'No buys this quarter.')}${col(sells, sellTitle, 'No sales this quarter.')}</div>${more}`;
 }
 
 export const FLOW_NOTE = 'Dollar amounts are estimates: the change in shares valued at the quarter-end price (for sales out of a position, its value the quarter before).';

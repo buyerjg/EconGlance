@@ -240,3 +240,7 @@ a.btn { display: inline-block; color: var(--accent-ink); text-decoration: none; 
 .prefs .check, .checks .check { display: block; padding: 6px 0; }
 .checks { columns: 2 260px; column-gap: 24px; }
 .checks .check { break-inside: avoid; }
+details.more summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 500; padding: 8px 0; list-style: none; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary::after { content: " ▾"; }
+details.more[open] summary::after { content: " ▴"; }

@@ -72,9 +72,9 @@ ${btn(`${site}/email/confirm?t=${item.token}`, 'Confirm my email')}
     subject = `${who} filed a new 13F: ${q} buys and sells`;
     preheader = `${d.name} reported ${moneyWords(d.total_value)} in ${d.n_positions} positions.`;
     body = `<p><strong>${e(d.name)}</strong>${d.person ? ` (${e(d.person)})` : ''} filed its ${e(q)} 13F on ${e(dateText(d.filed))}, reporting ${e(moneyWords(d.total_value))} in ${d.n_positions} US-listed positions.${d.prev_period ? ` Since ${e(quarterName(d.prev_period))} it opened ${c.new || 0} new positions, added to ${c.added || 0}, cut ${c.reduced || 0} and sold out of ${c.sold || 0}.` : ''}</p>
-${h2('Biggest buys')}${moveRowsHtml((d.buys || []).slice(0, 5), site)}
-${h2('Biggest sells')}${moveRowsHtml((d.sells || []).slice(0, 5), site)}
-${btn(`${site}/investor/${d.slug}`, `See ${who}’s full portfolio`)}
+${h2('Biggest buys')}${moveRowsHtml((d.buys || []).slice(0, 10), site)}
+${h2('Biggest sells')}${moveRowsHtml((d.sells || []).slice(0, 10), site)}
+${btn(`${site}/investor/${d.slug}#moves`, `See all ${(c.new || 0) + (c.added || 0)} buys and ${(c.reduced || 0) + (c.sold || 0)} sales`)}
 <p style="color:#58696a;font-size:12px">Dollar amounts are estimates: the change in shares at the quarter-end price. 13F reports are filed up to 45 days after the quarter ends and leave out shorts, cash and non-US holdings.</p>`;
   } else if (item.kind === 'weekly') {
     const [today, feed] = await Promise.all([rpc(env, 'tt_today'), rpc(env, 'tt_13f_feed', { p_limit: 40 }).catch(() => [])]);

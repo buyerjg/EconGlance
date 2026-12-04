@@ -25,7 +25,7 @@ export async function onRequestGet(context) {
     const meta = `${e(quarterName(m.period))} 13F, filed ${e(dateText(m.filed))} · ${e(money(m.total_value))} in ${m.n_positions} positions`;
     const counts = m.prev_period ? `<p class="small muted">${c.new || 0} new, ${c.added || 0} added, ${c.reduced || 0} cut, ${c.sold || 0} sold out</p>` : '';
     const note = m.note ? `<p class="small note">${e(m.note)}</p>` : '';
-    return `<article class="filing"><header><div>${head}</div><div class="small muted">${meta}</div></header>${note}${counts}${moveLists(m.buys, m.sells)}</article>`;
+    return `<article class="filing"><header><div>${head}</div><div class="small muted">${meta}</div></header>${note}${counts}${moveLists(m.buys, m.sells, { buyTitle: 'Biggest buys', sellTitle: 'Biggest sells', more: m.prev_period ? `<p class="small"><a href="${investorLink(m.slug)}#moves">See all ${(c.new || 0) + (c.added || 0)} buys and ${(c.reduced || 0) + (c.sold || 0)} sales</a></p>` : '' })}</article>`;
   }).join('');
 
   const body = `<h1>Latest 13F filings: what famous investors bought and sold</h1>
