@@ -244,10 +244,21 @@ def homeowners():
 
 
 def scorecard():
-    page = get('https://collegescorecard.ed.gov/data/').text
-    links = re.findall(r'https?://[^"\']+Most-Recent-Cohorts-Institution[^"\']*\.zip', page)
+    # The download page blocks automated requests; the data.gov catalog lists the same official files.
+    meta = get('https://catalog.data.gov/api/3/action/package_show?id=college-scorecard').json()
+    links = [r['url'] for r in meta['result']['resources'] if 'Most-Recent-Cohorts-Institution' in (r.get('url') or '')]
+    for d in ('06102026', '11172025'):
+        links.insert(0, f'https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_{d}.zip')
     print('links', links)
-    z = zipfile.ZipFile(io.BytesIO(get(links[0]).content))
+    content = None
+    for u in links:
+        try:
+            content = get(u).content
+            links = [u]
+            break
+        except Exception as ex:
+            print('miss', u, ex)
+    z = zipfile.ZipFile(io.BytesIO(content))
     name = next(n for n in z.namelist() if n.lower().endswith('.csv'))
     rd = csv.DictReader(io.StringIO(z.read(name).decode('utf-8', 'replace')))
     keep = ['UNITID', 'INSTNM', 'CITY', 'STABBR', 'CONTROL', 'PREDDEG', 'HIGHDEG', 'UGDS', 'ADM_RATE', 'TUITIONFEE_IN', 'TUITIONFEE_OUT', 'COSTT4_A', 'NPT4_PUB', 'NPT4_PRIV',
