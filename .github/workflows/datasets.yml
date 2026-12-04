@@ -2,7 +2,7 @@ name: Datasets
 
 on:
   schedule:
-    - cron: '41 15 20 * *'   # monthly check for new releases
+    - cron: '41 15 27 * *'   # monthly check for new releases
   workflow_dispatch:
     inputs:
       which:

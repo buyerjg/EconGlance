@@ -10,7 +10,7 @@ const SECTION = {
   etfs: ['ETFs', '/etfs'], 'compare-etfs': ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
   investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'], 'insider-trading': ['Investors', '/investors'], 'congress-trades': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
-  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], dividends: ['Companies', '/companies'], 'tax-brackets': ['Rates', '/mortgage-rates'], 'social-security-cola': ['Economy', '/indicators'], 'credit-card-interest-rates': ['Rates', '/mortgage-rates'], 'home-prices': ['Economy', '/indicators'], 'health-insurance': ['Rates', '/mortgage-rates'], 'property-tax': ['Economy', '/indicators'], 'cost-of-living': ['Economy', '/indicators'], 'net-worth-by-age': ['Economy', '/indicators'], 'retirement-savings-by-age': ['Economy', '/indicators'], 'tax-refund-calculator': ['Rates', '/mortgage-rates'], 'eitc-calculator': ['Rates', '/mortgage-rates'], 'sales-tax-calculator': ['Rates', '/mortgage-rates'], 'car-sales-tax-calculator': ['Rates', '/mortgage-rates'], 'retirement-calculator': ['Rates', '/mortgage-rates'], 'rent-prices': ['Economy', '/indicators'], 'paycheck-calculator': ['Rates', '/mortgage-rates'], salary: ['Rates', '/mortgage-rates'], 'personal-loan-rates': ['Rates', '/mortgage-rates'], 'auto-loan-rates': ['Rates', '/mortgage-rates'], dividend: ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
+  'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], dividends: ['Companies', '/companies'], 'tax-brackets': ['Rates', '/mortgage-rates'], 'social-security-cola': ['Economy', '/indicators'], 'credit-card-interest-rates': ['Rates', '/mortgage-rates'], 'home-prices': ['Economy', '/indicators'], 'health-insurance': ['Rates', '/mortgage-rates'], 'property-tax': ['Economy', '/indicators'], 'cost-of-living': ['Economy', '/indicators'], 'net-worth-by-age': ['Economy', '/indicators'], 'retirement-savings-by-age': ['Economy', '/indicators'], 'tax-refund-calculator': ['Rates', '/mortgage-rates'], 'eitc-calculator': ['Rates', '/mortgage-rates'], 'sales-tax-calculator': ['Rates', '/mortgage-rates'], 'car-sales-tax-calculator': ['Rates', '/mortgage-rates'], 'retirement-calculator': ['Rates', '/mortgage-rates'], 'rent-prices': ['Economy', '/indicators'], 'gas-prices': ['Economy', '/indicators'], 'electricity-rates': ['Economy', '/indicators'], 'medicare-costs': ['Rates', '/mortgage-rates'], 'minimum-wage': ['Economy', '/indicators'], 'student-loan-calculator': ['Rates', '/mortgage-rates'], 'paycheck-calculator': ['Rates', '/mortgage-rates'], salary: ['Rates', '/mortgage-rates'], 'personal-loan-rates': ['Rates', '/mortgage-rates'], 'auto-loan-rates': ['Rates', '/mortgage-rates'], dividend: ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
 };
 
 const NAV = [
@@ -132,6 +132,11 @@ ${body}
       <a href="/sales-tax-calculator">Sales tax by state</a>
       <a href="/car-sales-tax-calculator">Car sales tax calculator</a>
       <a href="/rent-prices">Rent by state</a>
+      <a href="/gas-prices">Gas prices today</a>
+      <a href="/electricity-rates">Electricity rates by state</a>
+      <a href="/medicare-costs">Medicare costs 2027</a>
+      <a href="/minimum-wage">Minimum wage by state</a>
+      <a href="/student-loan-calculator">Student loan calculator</a>
       <a href="/property-tax">Property taxes by state</a>
       <a href="/cost-of-living">Cost of living by city</a>
       <a href="/net-worth-by-age">Net worth by age</a>
