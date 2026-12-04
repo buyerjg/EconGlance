@@ -139,6 +139,6 @@ if __name__ == '__main__':
         d = property_tax(int(sys.argv[2]) if len(sys.argv) > 2 else 2024)
         json.dump(d, open('data/property_tax.json', 'w'), separators=(',', ':'))
     elif which == 'scf':
-        json.dump(scf(int(sys.argv[2]) if len(sys.argv) > 2 else 2022), open('data/scf.json', 'w'), separators=(',', ':'))
+        json.dump(scf(int(sys.argv[2]) if len(sys.argv) > 2 else 2025), open('data/scf.json', 'w'), separators=(',', ':'))
     elif which == 'rpp':
         json.dump(rpp(), open('data/rpp.json', 'w'), separators=(',', ':'))
