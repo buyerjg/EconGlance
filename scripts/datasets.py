@@ -245,9 +245,8 @@ def homeowners():
 
 def scorecard():
     # The download page blocks automated requests; the data.gov catalog lists the same official files.
-    meta = get('https://catalog.data.gov/api/3/action/package_show?id=college-scorecard').json()
-    links = [r['url'] for r in meta['result']['resources'] if 'Most-Recent-Cohorts-Institution' in (r.get('url') or '')]
-    for d in ('06102026', '11172025'):
+    links = ['https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_05192025.zip']
+    for d in ('06102026', '06092026', '06112026', '11172025'):
         links.insert(0, f'https://ed-public-download.scorecard.network/downloads/Most-Recent-Cohorts-Institution_{d}.zip')
     print('links', links)
     content = None
