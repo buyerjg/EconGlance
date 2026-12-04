@@ -108,7 +108,13 @@ def parse_house_pdf(data):
         for r in rows[:25]:
             print('   ', r)
     trades = []
+    ONE = re.compile(r'^(?:(SP|JT|DC)\s+)?(.*?\[[A-Z]{2}\])\s+(P|S \(partial\)|S|E)\s+(\d{2}/\d{2}/\d{4})\s+(\d{2}/\d{2}/\d{4})\s+(\$[\d,]+\s*-\s*\$[\d,]+|Over \$[\d,]+|\$[\d,]+\s*\+?)')
     for r in rows:
+        joined = clean(' '.join(c for c in r if c))
+        m1 = ONE.match(joined)
+        if m1 and not any(c in TYPES for c in r):
+            # the whole row came out in one cell
+            r = [m1.group(1) or '', m1.group(2), m1.group(3), m1.group(4), m1.group(5), m1.group(6)]
         # find the transaction-type cell followed by two dates
         for i in range(len(r) - 2):
             ty = r[i]
@@ -130,6 +136,11 @@ def parse_house_pdf(data):
                     'tdate': iso(r[i + 1]), 'notified': iso(r[i + 2]), 'amt_lo': lo, 'amt_hi': hi,
                 })
                 break
+    if not trades and os.environ.get('CONGRESS_DEBUG'):
+        print('----- UNPARSED -----')
+        for r in rows[:6]:
+            print('   ', r)
+        print('    text:', clean(text)[:600])
     return trades, (None if trades else 'no transactions parsed')
 
 
