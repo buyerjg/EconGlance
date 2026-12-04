@@ -1,0 +1,268 @@
+"""Collect stock trades disclosed by members of Congress (STOCK Act periodic transaction reports).
+
+House: the Clerk's yearly ZIP index lists every filing; electronic PTRs are text PDFs we parse.
+Senate: eFD search returns PTRs; electronic ones are HTML tables.
+Hand-written (scanned) reports are recorded with a note and no trades.
+
+Env: SUPABASE_URL, SUPABASE_SECRET_KEY. Run with --dry-run to print instead of writing.
+"""
+import argparse, datetime as dt, io, json, os, re, sys, time, zipfile
+import xml.etree.ElementTree as ET
+
+import requests
+
+UA = {'User-Agent': 'EconGlance research econglance@outlook.com'}
+HOUSE_ZIP = 'https://disclosures-clerk.house.gov/public_disc/financial-pdfs/{y}FD.zip'
+HOUSE_PDF = 'https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/{y}/{doc}.pdf'
+SENATE = 'https://efdsearch.senate.gov'
+LEGIS = 'https://unitedstates.github.io/congress-legislators/legislators-current.json'
+
+AMT = re.compile(r'\$([\d,]+)\s*-\s*\$([\d,]+)|Over\s+\$([\d,]+)|\$([\d,]+)\s*\+', re.I)
+
+
+def num(s):
+    return float(s.replace(',', '')) if s else None
+
+
+def amount(text):
+    m = AMT.search(text or '')
+    if not m:
+        return None, None
+    if m.group(1):
+        return num(m.group(1)), num(m.group(2))
+    v = num(m.group(3) or m.group(4))
+    return v, None
+
+
+def iso(mdy):
+    try:
+        return dt.datetime.strptime(mdy.strip(), '%m/%d/%Y').date().isoformat()
+    except Exception:
+        return None
+
+
+def slugify(s):
+    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
+
+
+# ---------- members (party, state) ----------
+class Members:
+    def __init__(self):
+        self.rows = []
+        try:
+            for p in requests.get(LEGIS, headers=UA, timeout=60).json():
+                t = p['terms'][-1]
+                self.rows.append({
+                    'last': p['name']['last'].lower(), 'first': p['name'].get('first', '').lower(),
+                    'nick': p['name'].get('nickname', '').lower(), 'official': p['name'].get('official_full') or f"{p['name']['first']} {p['name']['last']}",
+                    'chamber': 'H' if t['type'] == 'rep' else 'S', 'state': t['state'], 'district': str(t.get('district', '')),
+                    'party': (t.get('party') or '')[:1], 'bioguide': p['id']['bioguide'],
+                })
+        except Exception as e:
+            print('legislators file not loaded:', e, file=sys.stderr)
+
+    def find(self, chamber, first, last, state=None):
+        last_l = last.lower().strip()
+        c = [r for r in self.rows if r['chamber'] == chamber and (r['last'] == last_l or r['last'].replace(' ', '') == last_l.replace(' ', '') or r['last'].split()[-1] == last_l.split()[-1])]
+        if state:
+            c = [r for r in c if r['state'] == state] or c
+        if len(c) > 1 and first:
+            f = first.lower().split()[0].strip('.')
+            c = [r for r in c if r['first'].startswith(f) or r['nick'].startswith(f) or f.startswith(r['first'][:3])] or c
+        return c[0] if len(c) == 1 else None
+
+
+def member_fields(m, chamber, first, last, state=None, district=None):
+    name = m['official'] if m else f'{first} {last}'.strip()
+    return {
+        'member': name, 'slug': slugify(name), 'party': m['party'] if m else None,
+        'state': (m['state'] if m else state), 'district': (m['district'] if m and chamber == 'H' else district),
+        'bioguide': m['bioguide'] if m else None, 'chamber': chamber,
+    }
+
+
+# ---------- House ----------
+HOUSE_ROW = re.compile(
+    r'(?:^|\s)(?P<owner>SP|JT|DC)?\s*(?P<asset>[^\n]*?\((?P<tk>[A-Z][A-Z0-9.\-/]{0,7})\)\s*\[(?P<kind>[A-Z]{2})\]|[^\n]*?\[(?P<kind2>[A-Z]{2})\])'
+    r'\s*(?P<type>P|S \(partial\)|S|E)\s+(?P<d1>\d{2}/\d{2}/\d{4})\s*(?P<d2>\d{2}/\d{2}/\d{4})\s*(?P<amt>\$[\d,]+\s*-\s*\$[\d,]+|Over \$[\d,]+|\$[\d,]+\s*\+)', re.S)
+
+
+def parse_house_pdf(data):
+    import pdfplumber
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        text = '\n'.join((p.extract_text() or '') for p in pdf.pages)
+    if len(text.strip()) < 40:
+        return None, 'scanned paper filing'
+    if os.environ.get('CONGRESS_DEBUG') and not getattr(parse_house_pdf, 'shown', 0):
+        parse_house_pdf.shown = 1
+        print('----- RAW PDF TEXT -----\n' + text[:3000] + '\n----- END -----')
+    # rows wrap across lines; join everything, then split on the transaction pattern
+    flat = re.sub(r'[ \t]*\n[ \t]*', ' ', text)
+    flat = re.sub(r'\$([\d,]+)\s*-\s*\$\s*([\d,]+)', r'$\1 - $\2', flat)
+    flat = re.sub(r'(F\s*S|S\s*O|L\s*S|C\s*M|D\s*O|F\s*i\s*l\s*i\s*n\s*g\s*S\s*t\s*a\s*t\s*u\s*s)\s*:.*?(?=(?:SP|JT|DC)?\s*[A-Z][^()\[\]]{2,}?\([A-Z]|$)', ' ', flat)
+    trades = []
+    for m in HOUSE_ROW.finditer(flat):
+        asset = m.group('asset').strip()
+        asset = re.sub(r'^(ID Owner Asset Transaction Type Date Notification Date Amount Cap\. Gains > \$200\?\s*)', '', asset)
+        asset = re.sub(r'\s*\((?:[A-Z][A-Z0-9.\-/]{0,7})\)\s*\[[A-Z]{2}\]\s*$|\s*\[[A-Z]{2}\]\s*$', '', asset).strip(' -')
+        lo, hi = amount(m.group('amt'))
+        trades.append({
+            'owner': {'SP': 'Spouse', 'JT': 'Joint', 'DC': 'Child'}.get(m.group('owner') or '', 'Self'),
+            'asset': asset[-160:], 'ticker': (m.group('tk') or '').replace('/', '.') or None, 'asset_type': m.group('kind') or m.group('kind2'),
+            'type': {'P': 'Purchase', 'S': 'Sale', 'S (partial)': 'Sale (partial)', 'E': 'Exchange'}[m.group('type')],
+            'tdate': iso(m.group('d1')), 'notified': iso(m.group('d2')), 'amt_lo': lo, 'amt_hi': hi,
+        })
+    return trades, (None if trades else 'no transactions parsed')
+
+
+def house(year, known, members, limit, sess):
+    r = sess.get(HOUSE_ZIP.format(y=year), timeout=120)
+    if r.status_code != 200:
+        print('house index', year, r.status_code, file=sys.stderr)
+        return []
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    xmlname = next(n for n in z.namelist() if n.endswith('.xml'))
+    root = ET.fromstring(z.read(xmlname))
+    out = []
+    rows = [m for m in root.iter('Member') if (m.findtext('FilingType') or '') == 'P']
+    rows.sort(key=lambda m: m.findtext('FilingDate') or '', reverse=True)
+    for m in rows:
+        doc = m.findtext('DocID')
+        fid = f'H:{doc}'
+        if fid in known:
+            continue
+        if len(out) >= limit:
+            break
+        first, last = (m.findtext('First') or '').strip(), (m.findtext('Last') or '').strip()
+        sd = (m.findtext('StateDst') or '').strip()
+        mem = members.find('H', first, last, sd[:2] or None)
+        url = HOUSE_PDF.format(y=year, doc=doc)
+        rec = {'id': fid, 'filed': iso(m.findtext('FilingDate') or ''), 'url': url, **member_fields(mem, 'H', first, last, sd[:2], sd[2:])}
+        if not doc.startswith('2'):  # 8xxxxxxx DocIDs are scanned paper filings
+            rec.update(trades=[], note='scanned paper filing')
+        else:
+            p = sess.get(url, timeout=60)
+            if p.status_code != 200:
+                print('pdf', doc, p.status_code, file=sys.stderr)
+                continue
+            try:
+                trades, note = parse_house_pdf(p.content)
+            except Exception as e:
+                trades, note = [], f'parse error: {e}'[:200]
+            rec.update(trades=trades or [], note=note)
+            time.sleep(0.3)
+        out.append(rec)
+    return out
+
+
+# ---------- Senate ----------
+def senate(known, members, limit, sess, days):
+    home = sess.get(f'{SENATE}/search/home/', timeout=60)
+    tok = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', home.text)
+    if not tok:
+        print('senate: no csrf token', home.status_code, file=sys.stderr)
+        return []
+    sess.post(f'{SENATE}/search/home/', data={'prohibition_agreement': '1', 'csrfmiddlewaretoken': tok.group(1)}, headers={'Referer': f'{SENATE}/search/home/'}, timeout=60)
+    csrf = sess.cookies.get('csrftoken')
+    start = (dt.date.today() - dt.timedelta(days=days)).strftime('%m/%d/%Y 00:00:00')
+    out, offset = [], 0
+    while len(out) < limit:
+        r = sess.post(f'{SENATE}/search/report/data/', data={
+            'start': offset, 'length': 100, 'report_types': '[11]', 'filer_types': '[1]', 'submitted_start_date': start,
+            'submitted_end_date': '', 'candidate_state': '', 'senator_state': '', 'office_id': '', 'first_name': '', 'last_name': '',
+            'csrfmiddlewaretoken': csrf}, headers={'Referer': f'{SENATE}/search/', 'X-CSRFToken': csrf}, timeout=60)
+        if r.status_code != 200:
+            print('senate search', r.status_code, file=sys.stderr)
+            break
+        data = r.json().get('data', [])
+        if not data:
+            break
+        for first, last, _full, link, filed in data:
+            href = re.search(r'href="([^"]+)"', link).group(1)
+            fid = 'S:' + href.rstrip('/').split('/')[-1]
+            if fid in known or len(out) >= limit:
+                continue
+            mem = members.find('S', first, last)
+            rec = {'id': fid, 'filed': iso(filed), 'url': SENATE + href, **member_fields(mem, 'S', first.title(), last.title())}
+            if '/paper/' in href:
+                rec.update(trades=[], note='scanned paper filing')
+            else:
+                p = sess.get(SENATE + href, timeout=60)
+                rec.update(trades=parse_senate(p.text), note=None)
+                if not rec['trades']:
+                    rec['note'] = 'no transactions parsed'
+                time.sleep(0.3)
+            out.append(rec)
+        offset += 100
+    return out
+
+
+def strip(h):
+    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', h)).replace('&amp;', '&').replace('&#x27;', "'").replace('&#39;', "'").strip()
+
+
+def parse_senate(page):
+    body = re.search(r'<tbody>(.*?)</tbody>', page, re.S)
+    if not body:
+        return []
+    trades = []
+    for row in re.findall(r'<tr[^>]*>(.*?)</tr>', body.group(1), re.S):
+        c = [strip(x) for x in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)]
+        if len(c) < 8:
+            continue
+        # #, date, owner, ticker, asset, asset type, type, amount, comment
+        lo, hi = amount(c[7])
+        tk = c[3] if re.fullmatch(r'[A-Z][A-Z0-9.\-]{0,7}', c[3] or '') else None
+        trades.append({'tdate': iso(c[1]), 'notified': None, 'owner': c[2], 'ticker': tk, 'asset': c[4][:160], 'asset_type': c[5],
+                       'type': c[6], 'amt_lo': lo, 'amt_hi': hi})
+    return trades
+
+
+# ---------- Supabase ----------
+def rpc(fn, payload):
+    url = os.environ['SUPABASE_URL'].rstrip('/') + f'/rest/v1/rpc/{fn}'
+    key = os.environ['SUPABASE_SECRET_KEY']
+    r = requests.post(url, json=payload, headers={'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}, timeout=120)
+    r.raise_for_status()
+    return r.json()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--limit', type=int, default=300, help='new filings per chamber per run')
+    ap.add_argument('--days', type=int, default=30, help='Senate look-back')
+    ap.add_argument('--years', default='', help='House years, e.g. 2025,2026')
+    a = ap.parse_args()
+    known = set() if a.dry_run else set(rpc('tt_congress_known', {}))
+    members = Members()
+    sess = requests.Session()
+    sess.headers.update(UA)
+    today = dt.date.today()
+    years = [int(y) for y in a.years.split(',') if y] or ([today.year - 1, today.year] if today.month == 1 else [today.year])
+    recs = []
+    for y in years:
+        recs += house(y, known, members, a.limit, sess)
+    try:
+        recs += senate(known, members, a.limit, sess, a.days)
+    except Exception as e:
+        print('senate failed:', e, file=sys.stderr)
+    n_tx = sum(len(r['trades']) for r in recs)
+    print(f'{len(recs)} new filings, {n_tx} transactions; unmatched members: {sorted({r["member"] for r in recs if not r["bioguide"]})[:20]}')
+    if a.dry_run:
+        for r in recs[:12]:
+            print(json.dumps({k: v for k, v in r.items() if k != 'trades'}), 'trades:', len(r['trades']))
+            for t in r['trades'][:4]:
+                print('   ', json.dumps(t))
+        notes = {}
+        for r in recs:
+            notes[r['note']] = notes.get(r['note'], 0) + 1
+        print('notes:', notes)
+        return
+    for i in range(0, len(recs), 50):
+        rpc('tt_congress_load', {'p_filings': recs[i:i + 50]})
+    print('loaded')
+
+
+if __name__ == '__main__':
+    main()

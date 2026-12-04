@@ -1,0 +1,47 @@
+name: Congress trades
+
+on:
+  schedule:
+    - cron: '17 12,23 * * *'   # twice a day (UTC)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print results instead of saving'
+        type: boolean
+        default: true
+      years:
+        description: 'House years to scan, e.g. 2025,2026 (blank = current year)'
+        default: ''
+  push:
+    branches: [main]
+    paths: ['scripts/congress.py', '.github/workflows/congress.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: congress
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests==2.32.3 pdfplumber==0.11.4
+      - name: Collect
+        env:
+          SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          CONGRESS_DEBUG: ${{ github.event_name == 'push' && '1' || '' }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.dry_run }}" = "true" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            [ -z "$SUPABASE_SECRET_KEY" ] && echo "::notice::SUPABASE_SECRET_KEY secret is not set; running as a dry run."
+            python scripts/congress.py --dry-run --limit 25 --years "${{ inputs.years }}"
+          else
+            python scripts/congress.py --limit 400 --years "${{ inputs.years }}"
+          fi
