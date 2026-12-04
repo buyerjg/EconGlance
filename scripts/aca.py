@@ -38,10 +38,24 @@ def main():
     print('download', r.status_code, len(r.content))
     r.raise_for_status()
     z = zipfile.ZipFile(io.BytesIO(r.content))
-    name = next(n for n in z.namelist() if n.lower().endswith(('.csv', '.txt')))
-    raw = z.read(name).decode('utf-8-sig', errors='replace')
-    rd = csv.DictReader(io.StringIO(raw))
-    cols = rd.fieldnames
+    print('zip contents:', z.namelist())
+    name = next((n for n in z.namelist() if n.lower().endswith(('.csv', '.txt'))), None)
+    if name:
+        rd = csv.DictReader(io.StringIO(z.read(name).decode('utf-8-sig', errors='replace')))
+        cols = rd.fieldnames
+    else:
+        import openpyxl
+        name = next(n for n in z.namelist() if n.lower().endswith(('.xlsx', '.xlsm')))
+        wb = openpyxl.load_workbook(io.BytesIO(z.read(name)), read_only=True, data_only=True)
+        ws = wb.worksheets[0]
+        it = ws.iter_rows(values_only=True)
+        hdr = None
+        for row in it:  # the header row is the first row whose cells include 'State Code'
+            if row and any(str(v or '').strip() == 'State Code' for v in row):
+                hdr = [str(v or '').strip() for v in row]
+                break
+        cols = hdr
+        rd = ({h: ('' if v is None else str(v)) for h, v in zip(hdr, row)} for row in it)
     print('columns:', cols)
     c_state = find(cols, r'^State Code$', r'State')
     c_fips = find(cols, r'FIPS County Code', r'FIPS')
