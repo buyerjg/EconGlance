@@ -229,6 +229,62 @@ def childcare():
     return out
 
 
+def homeowners():
+    import pdfplumber
+    r = get('https://content.naic.org/sites/default/files/publication-hmr-zu-homeowners-report.pdf')
+    out = {'text': []}
+    with pdfplumber.open(io.BytesIO(r.content)) as pdf:
+        print('pages', len(pdf.pages))
+        for i, pg in enumerate(pdf.pages[:40]):
+            t = pg.extract_text() or ''
+            out['text'].append(t)
+            print('page', i + 1, ' / '.join(t.split('\n')[:4])[:200])
+    return out
+
+
+def scorecard():
+    page = get('https://collegescorecard.ed.gov/data/').text
+    links = re.findall(r'https?://[^"\']+Most-Recent-Cohorts-Institution[^"\']*\.zip', page)
+    print('links', links)
+    z = zipfile.ZipFile(io.BytesIO(get(links[0]).content))
+    name = next(n for n in z.namelist() if n.lower().endswith('.csv'))
+    rd = csv.DictReader(io.StringIO(z.read(name).decode('utf-8', 'replace')))
+    keep = ['UNITID', 'INSTNM', 'CITY', 'STABBR', 'CONTROL', 'PREDDEG', 'HIGHDEG', 'UGDS', 'ADM_RATE', 'TUITIONFEE_IN', 'TUITIONFEE_OUT', 'COSTT4_A', 'NPT4_PUB', 'NPT4_PRIV',
+            'NPT41_PUB', 'NPT41_PRIV', 'NPT45_PUB', 'NPT45_PRIV', 'MD_EARN_WNE_P10', 'MD_EARN_WNE_1YR', 'GRAD_DEBT_MDN', 'C150_4', 'C150_L4', 'RET_FT4', 'PCTPELL', 'CURROPER', 'INSTURL']
+    rows = []
+    for r in rd:
+        if r.get('CURROPER') == '0' or r.get('PREDDEG') not in ('2', '3'):
+            continue
+        rows.append({k: r.get(k) for k in keep})
+    print(len(rows), 'institutions', rows[:1])
+    return {'source': links[0], 'rows': rows}
+
+
+def oews(yy):
+    out = {}
+    for kind in ('nat', 'st'):
+        z = zipfile.ZipFile(io.BytesIO(get(f'https://www.bls.gov/oes/special-requests/oesm{yy}{kind}.zip').content))
+        name = next(n for n in z.namelist() if n.lower().endswith('.xlsx'))
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(z.read(name)), read_only=True, data_only=True)
+        ws = wb[wb.sheetnames[0]]
+        it = ws.iter_rows(values_only=True)
+        hdr = [str(h).strip().upper() if h else '' for h in next(it)]
+        print(kind, name, hdr)
+        ix = {h: i for i, h in enumerate(hdr)}
+        rows = []
+        for r in it:
+            if (r[ix['O_GROUP']] or '').lower() not in ('detailed', 'major', 'total') and 'O_GROUP' in ix:
+                continue
+            if 'I_GROUP' in ix and str(r[ix['I_GROUP']]).lower() != 'cross-industry':
+                continue
+            rows.append([r[ix['PRIM_STATE']] if 'PRIM_STATE' in ix else r[ix.get('AREA_TITLE', 0)], r[ix['OCC_CODE']], r[ix['OCC_TITLE']], r[ix['O_GROUP']],
+                         r[ix['TOT_EMP']], r[ix['A_MEAN']], r[ix['A_PCT10']], r[ix['A_PCT25']], r[ix['A_MEDIAN']], r[ix['A_PCT75']], r[ix['A_PCT90']], r[ix['H_MEDIAN']]])
+        print(kind, len(rows), rows[:2])
+        out[kind] = rows
+    return out
+
+
 if __name__ == '__main__':
     which = sys.argv[1]
     import os
@@ -244,6 +300,12 @@ if __name__ == '__main__':
         json.dump(naic(), open('data/naic_raw.json', 'w'), separators=(',', ':'))
     elif which == 'childcare':
         json.dump(childcare(), open('data/childcare_raw.json', 'w'), separators=(',', ':'), default=str)
+    elif which == 'homeowners':
+        json.dump(homeowners(), open('data/homeowners_raw.json', 'w'), separators=(',', ':'))
+    elif which == 'scorecard':
+        json.dump(scorecard(), open('data/scorecard.json', 'w'), separators=(',', ':'))
+    elif which == 'oews':
+        json.dump(oews(sys.argv[2] if len(sys.argv) > 2 else '25'), open('data/oews.json', 'w'), separators=(',', ':'), default=str)
     elif which == 'fmr':
         json.dump(fmr(int(sys.argv[2]) if len(sys.argv) > 2 else 2027), open('data/fmr.json', 'w'), separators=(',', ':'))
     elif which == 'rpp':

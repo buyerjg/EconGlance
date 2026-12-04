@@ -37,6 +37,9 @@ jobs:
           if [ -z "$W" ] || [ "$W" = "scf" ]; then python scripts/datasets.py scf 2025; fi
           if [ -z "$W" ] || [ "$W" = "eia" ]; then python scripts/datasets.py eia; fi
           if [ "$W" = "childcare" ]; then python scripts/datasets.py childcare; fi
+          if [ "$W" = "homeowners" ]; then python scripts/datasets.py homeowners; fi
+          if [ "$W" = "scorecard" ]; then python scripts/datasets.py scorecard; fi
+          if [ "$W" = "oews" ]; then python scripts/datasets.py oews 25; fi
           if [ "$W" = "naic" ]; then python scripts/datasets.py naic; fi
           if [ "$W" = "fmr" ]; then python scripts/datasets.py fmr 2027; fi
           python scripts/build_data.py
