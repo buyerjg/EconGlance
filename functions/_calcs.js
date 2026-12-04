@@ -23,12 +23,12 @@ export const CALCS = {
   <div class="controls">
     <label>Home price ($)<input id="mtg-price" type="number" min="0" step="1000" value="400000"></label>
     <label>Down payment ($)<input id="mtg-down" type="number" min="0" step="1000" value="80000"></label>
-    <label>Interest rate (%)<input id="mtg-rate" type="number" min="0" step="0.01" value="6.5"></label>
+    <label>Interest rate (%)<input id="mtg-rate" type="number" min="0" step="0.01" value="{M30}"></label>
     <label>Term (years)<select id="mtg-term"><option>30</option><option>20</option><option>15</option><option>10</option></select></label>
   </div>
   <div class="calc-result" id="mtg-result">—</div>
   <p class="note" id="mtg-detail"></p>`,
-    about: '<p>Uses the standard amortization formula for a fixed-rate loan: payment = P·r / (1 − (1 + r)<sup>−n</sup>), where r is the monthly rate and n the number of payments. Taxes, insurance and PMI are not included.</p>',
+    about: '<p>Uses the standard amortization formula for a fixed-rate loan: payment = P·r / (1 − (1 + r)<sup>−n</sup>), where r is the monthly rate and n the number of payments. Taxes, insurance and PMI are not included. The rate starts at this week’s average 30-year fixed rate from Freddie Mac’s survey ({M30}%); see <a href="/mortgage-rates">mortgage rates today</a>.</p>',
   },
   'compound-interest': {
     h1: 'Compound interest calculator',
@@ -45,5 +45,115 @@ export const CALCS = {
   <div class="calc-result" id="ci-result">—</div>
   <p class="note" id="ci-detail"></p>`,
     about: '<p>Interest compounds monthly and contributions are added at the end of each month. Returns are not guaranteed; this is an illustration, not investment advice.</p>',
+  },
+  'home-affordability': {
+    h1: 'How much house can I afford?',
+    title: 'Home affordability calculator: how much house can I afford?',
+    blurb: 'The home price your income supports under the 28/36 rule, at today’s mortgage rate.',
+    description: 'Estimate how much house you can afford from your income, debts and down payment, using the 28/36 rule and this week’s average mortgage rate.',
+    live: true,
+    form: `
+  <div class="controls">
+    <label>Annual income ($)<input id="ha-income" type="number" min="0" step="1000" value="100000"></label>
+    <label>Monthly debt payments ($)<input id="ha-debts" type="number" min="0" step="50" value="500"></label>
+    <label>Down payment ($)<input id="ha-down" type="number" min="0" step="1000" value="60000"></label>
+    <label>Interest rate (%)<input id="ha-rate" type="number" min="0" step="0.01" value="{M30}"></label>
+    <label>Term (years)<select id="ha-term"><option>30</option><option>15</option></select></label>
+    <label>Tax + insurance (% of price/yr)<input id="ha-tax" type="number" min="0" step="0.1" value="1.5"></label>
+  </div>
+  <div class="calc-result" id="ha-result">—</div>
+  <p class="note" id="ha-detail"></p>`,
+    about: '<p>Lenders commonly cap housing costs (principal, interest, property tax and insurance) at 28% of gross monthly income, and all debt payments at 36%. The calculator finds the highest price that fits both limits. Lenders may allow more or less depending on credit score and loan type; PMI is not included.</p>',
+  },
+  refinance: {
+    h1: 'Refinance calculator',
+    title: 'Mortgage refinance calculator: monthly savings and break-even',
+    blurb: 'Whether refinancing pays off: new payment, monthly savings and months to break even.',
+    description: 'Compare your current mortgage with a refinance at today’s average rate: new payment, monthly savings, break-even point and lifetime interest.',
+    live: true,
+    form: `
+  <div class="controls">
+    <label>Loan balance ($)<input id="rf-bal" type="number" min="0" step="1000" value="300000"></label>
+    <label>Current rate (%)<input id="rf-old" type="number" min="0" step="0.01" value="7.75"></label>
+    <label>Years left<input id="rf-left" type="number" min="1" max="40" step="1" value="27"></label>
+    <label>New rate (%)<input id="rf-new" type="number" min="0" step="0.01" value="{M30}"></label>
+    <label>New term (years)<select id="rf-term"><option>30</option><option>20</option><option>15</option></select></label>
+    <label>Closing costs ($)<input id="rf-cost" type="number" min="0" step="100" value="6000"></label>
+  </div>
+  <div class="calc-result" id="rf-result">—</div>
+  <p class="note" id="rf-detail"></p>`,
+    about: '<p>Compares the payment on your remaining balance and term with a new loan of the same balance. Break-even is closing costs divided by the monthly saving. Lifetime interest compares what you would still pay on the old loan with the total interest on the new one, so a longer new term can cost more overall even when the payment drops.</p>',
+  },
+  'auto-loan': {
+    h1: 'Auto loan calculator',
+    title: 'Auto loan calculator: monthly car payment',
+    blurb: 'Monthly car payment with down payment, trade-in and sales tax.',
+    description: 'Calculate your monthly car payment, total interest and total cost, including down payment, trade-in value and sales tax.',
+    form: `
+  <div class="controls">
+    <label>Car price ($)<input id="al-price" type="number" min="0" step="500" value="35000"></label>
+    <label>Down payment ($)<input id="al-down" type="number" min="0" step="500" value="5000"></label>
+    <label>Trade-in ($)<input id="al-trade" type="number" min="0" step="500" value="0"></label>
+    <label>Sales tax (%)<input id="al-tax" type="number" min="0" step="0.1" value="6"></label>
+    <label>APR (%)<input id="al-rate" type="number" min="0" step="0.01" value="7.5"></label>
+    <label>Term<select id="al-term"><option value="36">36 months</option><option value="48">48 months</option><option value="60" selected>60 months</option><option value="72">72 months</option><option value="84">84 months</option></select></label>
+  </div>
+  <div class="calc-result" id="al-result">—</div>
+  <p class="note" id="al-detail"></p>`,
+    about: '<p>Sales tax is charged on the price minus the trade-in (as in most states) and is rolled into the loan. Fees, registration and dealer add-ons are not included.</p>',
+  },
+  retirement: {
+    h1: '401(k) and retirement calculator',
+    title: '401(k) retirement calculator with employer match',
+    blurb: 'What your 401(k) could grow to by retirement, with employer match, in today’s dollars.',
+    description: 'Project your 401(k) or retirement savings with salary growth, your contribution, employer match and investment return, shown in future and today’s dollars.',
+    live: true,
+    form: `
+  <div class="controls">
+    <label>Current age<input id="rt-age" type="number" min="16" max="80" value="35"></label>
+    <label>Retirement age<input id="rt-ret" type="number" min="40" max="85" value="65"></label>
+    <label>Current balance ($)<input id="rt-bal" type="number" min="0" step="1000" value="50000"></label>
+    <label>Salary ($)<input id="rt-sal" type="number" min="0" step="1000" value="80000"></label>
+    <label>You contribute (% of salary)<input id="rt-pct" type="number" min="0" max="100" step="0.5" value="8"></label>
+    <label>Employer match (% of your contribution)<input id="rt-match" type="number" min="0" max="200" step="5" value="50"></label>
+    <label>Match up to (% of salary)<input id="rt-cap" type="number" min="0" max="100" step="0.5" value="6"></label>
+    <label>Annual return (%)<input id="rt-ret-rate" type="number" step="0.1" value="6"></label>
+    <label>Salary growth (%/yr)<input id="rt-grow" type="number" step="0.1" value="3"></label>
+    <label>Inflation (%/yr)<input id="rt-inf" type="number" step="0.1" value="{INF}"></label>
+  </div>
+  <div class="calc-result" id="rt-result">—</div>
+  <p class="note" id="rt-detail"></p>`,
+    about: '<p>Contributions are made monthly and grow at the annual return you enter. Your own contribution is capped at the IRS limit for employees under 50 ($24,500 for 2026; catch-up contributions are not modeled). The inflation default is the market’s 10-year breakeven inflation rate ({INF}%), used to show the result in today’s dollars. A rough rule is that a balance supports withdrawals of about 4% a year. Not investment advice.</p>',
+  },
+  'savings-goal': {
+    h1: 'Savings goal calculator',
+    title: 'Savings goal calculator: how much to save each month',
+    blurb: 'How much to save each month to reach a goal by a date.',
+    description: 'Find how much you need to save each month to reach a savings goal, given what you have now and the interest rate you earn.',
+    form: `
+  <div class="controls">
+    <label>Goal ($)<input id="sg-goal" type="number" min="0" step="500" value="50000"></label>
+    <label>Already saved ($)<input id="sg-have" type="number" min="0" step="500" value="5000"></label>
+    <label>Years<input id="sg-years" type="number" min="0.25" max="60" step="0.25" value="5"></label>
+    <label>Interest rate (%)<input id="sg-rate" type="number" min="0" step="0.05" value="4"></label>
+  </div>
+  <div class="calc-result" id="sg-result">—</div>
+  <p class="note" id="sg-detail"></p>`,
+    about: '<p>Assumes deposits at the end of each month and interest compounded monthly. High-yield savings and money-market rates track the Fed’s policy rate, so they change over time.</p>',
+  },
+  'credit-card-payoff': {
+    h1: 'Credit card payoff calculator',
+    title: 'Credit card payoff calculator: months to pay off and interest',
+    blurb: 'How long a balance takes to pay off and what it costs in interest.',
+    description: 'See how many months it takes to pay off a credit card balance at a fixed monthly payment, and how much interest you will pay.',
+    form: `
+  <div class="controls">
+    <label>Balance ($)<input id="cc-bal" type="number" min="0" step="100" value="6000"></label>
+    <label>APR (%)<input id="cc-apr" type="number" min="0" step="0.1" value="22"></label>
+    <label>Monthly payment ($)<input id="cc-pay" type="number" min="0" step="10" value="200"></label>
+  </div>
+  <div class="calc-result" id="cc-result">—</div>
+  <p class="note" id="cc-detail"></p>`,
+    about: '<p>Interest accrues monthly at APR ÷ 12 and no new purchases are added. If the payment does not cover the monthly interest, the balance never falls.</p>',
   },
 };

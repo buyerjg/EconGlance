@@ -7,7 +7,7 @@ export async function onRequestGet({ request }) {
 <div class="cards-link">${Object.entries(CALCS).map(([slug, c]) => `<a href="/calculators/${slug}"><strong>${c.h1}</strong><span>${c.blurb}</span></a>`).join('')}</div>`;
   return html(page({
     title: `Money calculators | ${SITE_NAME}`,
-    description: 'Inflation, mortgage and compound interest calculators using official US data.',
+    description: 'Free money calculators: mortgage, home affordability, refinance, auto loan, 401(k), savings goal, credit card payoff, inflation and compound interest.',
     canonical: `${new URL(request.url).origin}/calculators`,
     body,
   }), { maxAge: 86400 });

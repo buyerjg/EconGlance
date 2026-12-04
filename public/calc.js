@@ -69,4 +69,85 @@
     ['ci-start', 'ci-monthly', 'ci-rate', 'ci-years'].forEach((id) => $(id).addEventListener('input', run));
     run();
   }
+
+  const pmt = (P, ratePct, n) => { const r = ratePct / 100 / 12; return r ? (P * r) / (1 - Math.pow(1 + r, -n)) : P / n; };
+  const num = (id) => +$(id).value || 0;
+  const bind = (ids, run) => { ids.forEach((id) => $(id).addEventListener('input', run)); run(); };
+
+  if (kind === 'home-affordability') {
+    bind(['ha-income', 'ha-debts', 'ha-down', 'ha-rate', 'ha-term', 'ha-tax'], () => {
+      const m = num('ha-income') / 12, down = num('ha-down'), n = num('ha-term') * 12, tax = num('ha-tax') / 100 / 12;
+      const housing = Math.max(0, Math.min(m * 0.28, m * 0.36 - num('ha-debts')));
+      const perDollarLoan = pmt(1, num('ha-rate'), n);
+      // price = loan + down; housing = loan*perDollarLoan + price*tax
+      const loan = Math.max(0, (housing - down * tax) / (perDollarLoan + tax));
+      const price = loan + down;
+      $('ha-result').textContent = housing > 0 ? `About ${usd(price, 0)}` : 'Debts already exceed 36% of income';
+      $('ha-detail').textContent = `Loan ${usd(loan, 0)} · monthly housing cost ${usd(housing, 0)} (principal and interest ${usd(loan * perDollarLoan, 0)}, tax and insurance ${usd(price * tax, 0)}) · the ${m * 0.28 <= m * 0.36 - num('ha-debts') ? '28% housing' : '36% total-debt'} limit is the one that binds.`;
+    });
+  }
+
+  if (kind === 'refinance') {
+    bind(['rf-bal', 'rf-old', 'rf-left', 'rf-new', 'rf-term', 'rf-cost'], () => {
+      const P = num('rf-bal'), nOld = Math.round(num('rf-left') * 12), nNew = num('rf-term') * 12;
+      const a = pmt(P, num('rf-old'), nOld), b = pmt(P, num('rf-new'), nNew), save = a - b;
+      const intOld = a * nOld - P, intNew = b * nNew - P, cost = num('rf-cost');
+      $('rf-result').textContent = save > 0 ? `Save ${usd(save, 0)} a month` : `Payment rises ${usd(-save, 0)} a month`;
+      $('rf-detail').textContent = `Payment ${usd(a, 0)} → ${usd(b, 0)}. ` + (save > 0 ? `Closing costs are recovered in ${Math.ceil(cost / save)} months. ` : '') + `Remaining interest ${usd(intOld, 0)} on the current loan vs ${usd(intNew, 0)} on the new one (${intNew + cost < intOld ? 'saves ' + usd(intOld - intNew - cost, 0) : 'costs ' + usd(intNew + cost - intOld, 0) + ' more'} over the life of the loans, including closing costs).`;
+    });
+  }
+
+  if (kind === 'auto-loan') {
+    bind(['al-price', 'al-down', 'al-trade', 'al-tax', 'al-rate', 'al-term'], () => {
+      const price = num('al-price'), trade = num('al-trade'), n = num('al-term');
+      const tax = Math.max(0, price - trade) * num('al-tax') / 100;
+      const P = Math.max(0, price + tax - trade - num('al-down'));
+      const pay = pmt(P, num('al-rate'), n);
+      $('al-result').textContent = `${usd(pay)} per month`;
+      $('al-detail').textContent = `Amount financed ${usd(P, 0)} (includes ${usd(tax, 0)} sales tax) · total interest ${usd(pay * n - P, 0)} · total paid ${usd(pay * n + num('al-down'), 0)}`;
+    });
+  }
+
+  if (kind === 'retirement') {
+    bind(['rt-age', 'rt-ret', 'rt-bal', 'rt-sal', 'rt-pct', 'rt-match', 'rt-cap', 'rt-ret-rate', 'rt-grow', 'rt-inf'], () => {
+      const years = Math.max(0, Math.min(70, num('rt-ret') - num('rt-age')));
+      const r = num('rt-ret-rate') / 100 / 12, LIMIT = 24500;
+      let bal = num('rt-bal'), sal = num('rt-sal'), you = 0, emp = 0;
+      for (let y = 0; y < years; y++) {
+        const mine = Math.min(sal * num('rt-pct') / 100, LIMIT);
+        const match = Math.min(mine, sal * num('rt-cap') / 100) * num('rt-match') / 100;
+        you += mine; emp += match;
+        for (let m = 0; m < 12; m++) bal = bal * (1 + r) + (mine + match) / 12;
+        sal *= 1 + num('rt-grow') / 100;
+      }
+      const real = bal / Math.pow(1 + num('rt-inf') / 100, years);
+      $('rt-result').textContent = `${usd(bal, 0)} at age ${num('rt-ret')}`;
+      $('rt-detail').textContent = `About ${usd(real, 0)} in today’s dollars, enough for roughly ${usd(real * 0.04 / 12, 0)} a month at a 4% withdrawal rate. You contribute ${usd(you, 0)}, your employer ${usd(emp, 0)}; growth adds ${usd(bal - you - emp - num('rt-bal'), 0)}.`;
+    });
+  }
+
+  if (kind === 'savings-goal') {
+    bind(['sg-goal', 'sg-have', 'sg-years', 'sg-rate'], () => {
+      const n = Math.max(1, Math.round(num('sg-years') * 12)), r = num('sg-rate') / 100 / 12;
+      const fvHave = num('sg-have') * Math.pow(1 + r, n);
+      const need = Math.max(0, num('sg-goal') - fvHave);
+      const monthly = r ? need * r / (Math.pow(1 + r, n) - 1) : need / n;
+      $('sg-result').textContent = need > 0 ? `${usd(monthly)} per month` : 'You will reach the goal with what you have';
+      $('sg-detail').textContent = `Over ${n} months you deposit ${usd(monthly * n, 0)}; interest adds ${usd(Math.max(0, num('sg-goal') - num('sg-have') - monthly * n), 0)}.`;
+    });
+  }
+
+  if (kind === 'credit-card-payoff') {
+    bind(['cc-bal', 'cc-apr', 'cc-pay'], () => {
+      let bal = num('cc-bal'); const r = num('cc-apr') / 100 / 12, pay = num('cc-pay');
+      if (pay <= bal * r) { $('cc-result').textContent = 'The payment does not cover the interest'; $('cc-detail').textContent = `Pay more than ${usd(bal * r)} a month to start reducing the balance.`; return; }
+      let months = 0, interest = 0;
+      while (bal > 0.005 && months < 1200) { const i = bal * r; interest += i; bal = bal + i - pay; months++; }
+      let b2 = num('cc-bal'), m2 = 0, i2 = 0; const p2 = Math.ceil(pay * 1.5 / 10) * 10;
+      while (b2 > 0.005 && m2 < 1200) { const i = b2 * r; i2 += i; b2 = b2 + i - p2; m2++; }
+      const y = Math.floor(months / 12), mo = months % 12;
+      $('cc-result').textContent = `Paid off in ${y ? `${y} yr ` : ''}${mo ? `${mo} mo` : ''}`.trim();
+      $('cc-detail').textContent = `Total interest ${usd(interest, 0)} · total paid ${usd(num('cc-bal') + interest, 0)}. Paying ${usd(p2, 0)} a month instead: ${m2} months and ${usd(i2, 0)} in interest.`;
+    });
+  }
 })();
