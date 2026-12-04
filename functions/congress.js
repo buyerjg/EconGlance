@@ -9,6 +9,7 @@ const d = (iso) => (iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US
 const who = (r) => `${r.chamber === 'S' ? 'Sen.' : 'Rep.'} ${r.member}`;
 const tag = (r) => `${r.party || '?'}-${r.state || ''}${r.chamber === 'H' && r.district && r.district !== '0' ? `-${+r.district || r.district}` : ''}`;
 const typeCls = (t) => (t === 'Purchase' ? 'up' : /^Sale/.test(t || '') ? 'down' : '');
+const assetName = (a) => companyName(String(a || '').replace(/\s*-?\s*(Class [A-C] )?(Common Stock|Ordinary Shares|Common Shares|American Depositary Shares)\s*$/i, ''));
 const assetCell = (r) => (r.ticker
   ? `<a href="/congress-trades/stock/${encodeURIComponent(r.ticker)}"><strong>${e(r.ticker)}</strong></a> <span class="muted">${e(companyName(r.asset || ''))}</span>`
   : `<span>${e(r.asset || '')}</span>${r.asset_type ? ` <span class="muted small">${e(r.asset_type)}</span>` : ''}`);
@@ -48,7 +49,7 @@ export async function onRequestGet({ env, request }) {
   const body = `<h1>Congress stock trades</h1>
 <p class="lede">${e(lede)}</p>
 ${top.length ? `<h2 id="popular">Most traded stocks, past 30 days</h2>
-<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Stock</th><th class="num">Members</th><th class="num">Buys</th><th class="num">Sales</th></tr></thead><tbody>${top.map((t) => `<tr><td><a href="/congress-trades/stock/${encodeURIComponent(t.ticker)}"><strong>${e(t.ticker)}</strong></a> <span class="muted">${e(companyName(t.asset || ''))}</span></td><td class="num">${t.n}</td><td class="num">${t.buys}</td><td class="num">${t.sells}</td></tr>`).join('')}</tbody></table></div>` : ''}
+<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Stock</th><th class="num">Members</th><th class="num">Buys</th><th class="num">Sales</th></tr></thead><tbody>${top.map((t) => `<tr><td><a href="/congress-trades/stock/${encodeURIComponent(t.ticker)}"><strong>${e(t.ticker)}</strong></a> <span class="muted">${e(assetName(t.asset))}</span></td><td class="num">${t.n}</td><td class="num">${t.buys}</td><td class="num">${t.sells}</td></tr>`).join('')}</tbody></table></div>` : ''}
 <h2 id="latest">Latest disclosed trades</h2>
 ${table(x.trades || [])}
 ${(x.active || []).length ? `<h2 id="active">Most active traders, past 30 days</h2><p>${x.active.map((m) => `<a href="/congress-trades/${e(m.slug)}">${e(who(m))}</a> <span class="muted small">${e(tag(m))} · ${m.n}</span>`).join(' · ')}</p>` : ''}
@@ -122,7 +123,7 @@ export async function stock({ env, params, request }) {
   }
   if (!x) return notFound();
   const t = x.trades || [];
-  const name = companyName(x.asset || T);
+  const name = assetName(x.asset) || T;
   const nm = new Set(t.map((r) => r.slug)).size;
   const buys = t.filter((r) => r.type === 'Purchase').length, sells = t.filter((r) => /^Sale/.test(r.type || '')).length;
   const body = `<p class="crumbs"><a href="/congress-trades">Congress trades</a></p>
