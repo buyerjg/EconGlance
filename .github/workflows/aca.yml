@@ -30,6 +30,7 @@ jobs:
         env:
           SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          ACA_EMIT: ${{ inputs.dry_run && '1' || '' }}
         run: |
           YEAR="${{ inputs.year }}"; [ -z "$YEAR" ] && YEAR=$(( $(date +%Y) + 1 ))
           if [ "${{ inputs.dry_run }}" = "true" ]; then python scripts/aca.py --year "$YEAR" --dry-run; else python scripts/aca.py --year "$YEAR"; fi

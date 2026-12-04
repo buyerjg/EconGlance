@@ -108,6 +108,9 @@ def main():
     json.dump({'year': a.year, 'counties': out}, open('aca_counties.json', 'w'))
     key = os.environ.get('SUPABASE_SECRET_KEY')
     if a.dry_run or not key:
+        if os.environ.get('ACA_EMIT'):  # one compact line per county, for loading by hand from the job log
+            for x in out:
+                print('ACA|' + json.dumps(x, separators=(',', ':')))
         print('dry run: not loading')
         return
     url = os.environ['SUPABASE_URL'].rstrip('/') + '/rest/v1/rpc/tt_aca_load'
