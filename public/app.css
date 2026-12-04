@@ -255,3 +255,8 @@ tr.changed { background: color-mix(in srgb, var(--accent) 10%, transparent); fon
 ul.plain { list-style: none; padding: 0; margin: 0; }
 ul.plain li { padding: 5px 0; border-bottom: 1px solid var(--line); }
 th[scope="row"] { white-space: nowrap; text-align: left; }
+.tabs { display: flex; gap: 6px; margin: 6px 0 14px; }
+.tabs a { padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--fg); }
+.tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.small { font-size: 13px; }
+table.insider td { vertical-align: top; }

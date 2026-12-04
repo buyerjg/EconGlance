@@ -8,7 +8,7 @@ const SECTION = {
   indicators: ['Economy', '/indicators'], indicator: ['Economy', '/indicators'], compare: ['Economy', '/indicators'], calculators: ['Economy', '/indicators'],
   companies: ['Companies', '/companies'], company: ['Companies', '/companies'], rankings: ['Companies', '/companies'],
   etfs: ['ETFs', '/etfs'], 'compare-etfs': ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
-  investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'],
+  investors: ['Investors', '/investors'], investor: ['Investors', '/investors'], '13f': ['Investors', '/investors'], 'insider-trading': ['Investors', '/investors'],
   playbooks: ['Playbooks', '/playbooks'],
   'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'],
 };
@@ -120,6 +120,7 @@ ${body}
       <a href="/calculators">Calculators</a>
       <a href="/rankings/revenue">Company rankings</a>
       <a href="/playbooks/buffett-indicator">Buffett Indicator</a>
+      <a href="/insider-trading">Insider trading</a>
       <a href="/13f">Latest 13F filings</a>
     </nav>
     <nav aria-label="About">

@@ -43,6 +43,7 @@ import * as emailUnsub from '../functions/email/unsubscribe.js';
 import * as mortgageRates from '../functions/mortgage-rates.js';
 import * as mortgageAmt from '../functions/mortgage/[amount].js';
 import * as treasury from '../functions/treasury-yields.js';
+import * as insider from '../functions/insider-trading.js';
 import * as etfCompare from '../functions/etf-compare.js';
 import * as inflationRate from '../functions/inflation-rate.js';
 import { processOutbox } from '../functions/_email.js';
@@ -59,6 +60,7 @@ const ROUTES = [
   ['/investors', investors], ['/investor/:p', investor, 'slug'],
   ['/playbooks', playbooks], ['/playbooks/:p', playbook, 'name'],
   ['/mortgage-rates', mortgageRates], ['/mortgage/:p', mortgageAmt, 'amount'], ['/treasury-yields', treasury], ['/inflation-rate', inflationRate],
+  ['/insider-trading', insider], ['/insider-trading/:p', { onRequestGet: insider.company }, 'ticker'],
   ['/13f', f13], ['/13f/:p', f13q, 'quarter'],
   ['/email/subscribe', emailSubscribe], ['/email/confirm', emailConfirm], ['/email/manage', emailManage], ['/email/unsubscribe', emailUnsub],
   ['/api/subscribe', apiSubscribe],
