@@ -90,6 +90,33 @@ def clean(s):
     return re.sub(r'\s+', ' ', (s or '').replace('\x00', '')).strip()
 
 
+ONE_TD = re.compile(r'(?:^|\s)(P|S \(partial\)|S|E)\s+(\d{2}/\d{2}/\d{4})\s+(\d{2}/\d{2}/\d{4})(?=\s|$)')
+
+
+def one_cell(t):
+    """A row the PDF table flattened into one cell: the asset name wraps around the type, dates and amount."""
+    t = re.split(r'\s+(?:F\s?S|S\s?O|D|C)\s?:\s', ' ' + t + ' ')[0].strip()
+    m = ONE_TD.search(t)
+    if not m or '[' not in t:
+        return None
+    before, rest = t[:m.start()].strip(), t[m.end():].strip()
+    owner = ''
+    om = re.match(r'^(SP|JT|DC)\s+(.*)$', before)
+    if om:
+        owner, before = om.group(1), om.group(2)
+    amt = ''
+    am = re.search(r'\$([\d,]+)\s*-\s*(.*?)\$([\d,]+)', rest)
+    if am:
+        amt = f'${am.group(1)} - ${am.group(3)}'
+        rest = (rest[:am.start()] + ' ' + am.group(2) + ' ' + rest[am.end():]).strip()
+    else:
+        am = re.search(r'Over \$[\d,]+|\$[\d,]+\s*\+', rest)
+        if am:
+            amt = am.group(0)
+            rest = (rest[:am.start()] + ' ' + rest[am.end():]).strip()
+    return [owner, clean(before + ' ' + rest), m.group(1), m.group(2), m.group(3), amt]
+
+
 def parse_house_pdf(data):
     """House PTRs are a table: ID | Owner | Asset | Type | Date | Notification date | Amount | Cap. gains.
     Each trade row may be followed by detail rows (filing status, subholding, description) we skip."""
@@ -108,13 +135,11 @@ def parse_house_pdf(data):
         for r in rows[:25]:
             print('   ', r)
     trades = []
-    ONE = re.compile(r'^(?:(SP|JT|DC)\s+)?(.*?\[[A-Z]{2}\])\s+(P|S \(partial\)|S|E)\s+(\d{2}/\d{2}/\d{4})\s+(\d{2}/\d{2}/\d{4})\s+(\$[\d,]+\s*-\s*\$[\d,]+|Over \$[\d,]+|\$[\d,]+\s*\+?)')
     for r in rows:
-        joined = clean(' '.join(c for c in r if c))
-        m1 = ONE.match(joined)
-        if m1 and not any(c in TYPES for c in r):
-            # the whole row came out in one cell
-            r = [m1.group(1) or '', m1.group(2), m1.group(3), m1.group(4), m1.group(5), m1.group(6)]
+        if not any(c in TYPES for c in r):
+            one = one_cell(clean(' '.join(c for c in r if c)))
+            if one:
+                r = one
         # find the transaction-type cell followed by two dates
         for i in range(len(r) - 2):
             ty = r[i]

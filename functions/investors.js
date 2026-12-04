@@ -14,7 +14,7 @@ export async function onRequestGet(context) {
   }).join('');
   const body = `<h1>What famous investors own</h1>
 <p class="lede">The latest stock portfolios of Warren Buffett, Stanley Druckenmiller, Bill Ackman, David Tepper and other well-known investors, from the 13F reports their firms file with the SEC every quarter.</p>
-<p class="note"><a href="/13f">See the latest 13F filings and what these investors bought and sold this quarter</a>. For trades by company executives, see <a href="/insider-trading">insider buying and selling</a>.</p>
+<p class="note"><a href="/13f">See the latest 13F filings and what these investors bought and sold this quarter</a>. For trades by company executives, see <a href="/insider-trading">insider buying and selling</a>; for politicians, <a href="/congress-trades">Congress stock trades</a>.</p>
 <div class="table-wrap"><table><thead><tr><th>Investor</th><th class="num">Portfolio</th><th class="num">Positions</th><th>Largest holding</th><th class="num">Quarter</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="note">Data is loading. Please check back shortly.</td></tr>'}</tbody></table></div>
 <p class="note">13F reports cover US-listed stocks, ETFs and options at quarter-end and are filed up to 45 days later. They leave out short positions, cash, bonds and non-US holdings. The people named are not affiliated with and do not endorse EconGlance. Not investment advice.</p>`;
   return html(page({
