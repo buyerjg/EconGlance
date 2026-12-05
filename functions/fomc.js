@@ -16,7 +16,7 @@ const mon = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { 
 const p2 = (v) => (v == null ? '—' : `${(+v).toFixed(2)}%`);
 const rng = (lo, hi) => (lo == null || hi == null ? '—' : `${(+lo).toFixed(2)}–${p2(hi)}`);
 const bp = (a, b) => (a == null || b == null ? '—' : `${b - a > 0 ? '+' : b - a < 0 ? '−' : ''}${Math.round(Math.abs(b - a) * 100)} bp`);
-const mv = (a, b) => (a == null || b == null ? 'was unavailable' : b === a ? 'was unchanged' : `${b > a ? 'rose' : 'fell'} ${Math.round(Math.abs(b - a) * 100)} basis points`);
+const mv = (a, b) => (a == null || b == null ? 'was unavailable' : b === a ? 'was unchanged' : `${b > a ? 'rose' : 'fell'} ${Math.round(Math.abs(b - a) * 100)} basis point${Math.round(Math.abs(b - a) * 100) === 1 ? "" : "s"}`);
 const statementUrl = (d) => `https://www.federalreserve.gov/newsevents/pressreleases/monetary${d.replace(/-/g, '')}a.htm`;
 const today = () => new Date().toISOString().slice(0, 10);
 function outcome(x) {
