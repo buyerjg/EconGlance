@@ -260,3 +260,10 @@ th[scope="row"] { white-space: nowrap; text-align: left; }
 .tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .small { font-size: 13px; }
 table.insider td { vertical-align: top; }
+
+/* Topic hub on the home page */
+.hub { margin-top: 32px; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 28px; }
+.hub-col h3 { font-size: 0.95rem; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.hub-col ul { list-style: none; margin: 0; padding: 0; }
+.hub-col li { padding: 3px 0; font-size: 0.92rem; }

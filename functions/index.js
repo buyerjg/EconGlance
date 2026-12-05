@@ -2,6 +2,7 @@ import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, num, signed, dir, asOf, officialValue, slug, sourceLink, SITE_NAME } from './_layout.js';
 import { money, companyName, quarterName } from './_fin.js';
 import { buffettSeries, quarterLabel } from './_playbooks.js';
+import { hubHtml } from './_hub.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
 export async function onRequestGet(context) {
@@ -17,7 +18,7 @@ export async function onRequestGet(context) {
   try {
     data = await rpc(env, 'tt_today');
   } catch (err) {
-    return html(page({ title: SITE_NAME, description: 'Daily market brief', canonical: `${new URL(request.url).origin}/`, body: '<h1>Today’s brief is updating</h1><p class="note">Try again in a few minutes, or explore <a href="/indicators">economic indicators</a>, <a href="/companies">companies</a> and <a href="/investors">investor portfolios</a>.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: 'Daily market brief', canonical: `${new URL(request.url).origin}/`, body: '<h1>Today’s brief is updating</h1><p class="note">Try again in a few minutes, or explore <a href="/indicators">economic indicators</a>, <a href="/companies">companies</a> and <a href="/investors">investor portfolios</a>.</p>' + hubHtml(e) }), { maxAge: 60 });
   }
   const b = (data && data.brief) || {};
   const mood = data && data.mood && data.mood.score !== undefined ? data.mood : null;
@@ -66,6 +67,7 @@ export async function onRequestGet(context) {
   <p class="lede">${e(b.summary || '')}</p>
 </section>
 ${explore}
+${hubHtml(e)}
 
 <div class="top-row">
   ${mood ? `<section class="panel" id="mood">

@@ -1,0 +1,67 @@
+import { rpc, escapeHtml as e } from './_lib.js';
+import { page, html, SITE_NAME } from './_layout.js';
+import { DECISIONS } from './fomc.js';
+
+// Official release schedules (all 8:30 a.m. ET). BLS schedules: bls.gov/schedule/news_release (CPI, Employment Situation);
+// BEA 2027 schedule: bea.gov/news/schedule/next-year.  [reference period, release date]
+export const CPI_RELEASES = [['2026-10', '2026-11-10'], ['2026-11', '2026-12-10'], ['2026-12', '2027-01-13'], ['2027-01', '2027-02-11'], ['2027-02', '2027-03-10'], ['2027-03', '2027-04-13'], ['2027-04', '2027-05-12'], ['2027-05', '2027-06-10'], ['2027-06', '2027-07-14'], ['2027-07', '2027-08-11'], ['2027-08', '2027-09-14'], ['2027-09', '2027-10-14'], ['2027-10', '2027-11-10'], ['2027-11', '2027-12-10']];
+const JOBS = [['2026-10', '2026-11-06'], ['2026-11', '2026-12-04'], ['2026-12', '2027-01-08'], ['2027-01', '2027-02-05'], ['2027-02', '2027-03-05'], ['2027-03', '2027-04-02'], ['2027-04', '2027-05-07'], ['2027-05', '2027-06-04'], ['2027-06', '2027-07-02'], ['2027-07', '2027-08-06'], ['2027-08', '2027-09-03'], ['2027-09', '2027-10-08'], ['2027-10', '2027-11-05'], ['2027-11', '2027-12-03']];
+const GDP = [['2026Q4', '2027-01-28', 'Advance'], ['2026Q4', '2027-02-25', 'Second'], ['2026Q4', '2027-03-31', 'Third'], ['2027Q1', '2027-04-29', 'Advance'], ['2027Q1', '2027-05-27', 'Second'], ['2027Q1', '2027-06-25', 'Third'], ['2027Q2', '2027-07-29', 'Advance'], ['2027Q2', '2027-08-25', 'Second'], ['2027Q2', '2027-09-30', 'Third'], ['2027Q3', '2027-10-28', 'Advance'], ['2027Q3', '2027-11-24', 'Second'], ['2027Q3', '2027-12-22', 'Third']];
+const PCE = [['2026-12', '2027-01-28'], ['2027-01', '2027-02-25'], ['2027-02', '2027-03-31'], ['2027-03', '2027-04-29'], ['2027-04', '2027-05-27'], ['2027-05', '2027-06-25'], ['2027-06', '2027-07-29'], ['2027-07', '2027-08-25'], ['2027-08', '2027-09-30'], ['2027-09', '2027-10-28'], ['2027-10', '2027-11-24'], ['2027-11', '2027-12-22']];
+
+const mon = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayLong = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const qLabel = (q) => `Q${q.slice(5)} ${q.slice(0, 4)}`;
+const qDate = (q) => `${q.slice(0, 4)}-${String((+q.slice(5) - 1) * 3 + 1).padStart(2, '0')}-01`;
+const f1 = (v) => (v == null || !isFinite(v) ? null : `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
+
+function results(S) {
+  const get = (id, d) => { const p = (S[id] || []).find((x) => x[0] === d); return p ? +p[1] : null; };
+  const back = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() - n); return t.toISOString().slice(0, 10); };
+  return {
+    cpi: (ym) => { const d = `${ym}-01`, v = get('CPIAUCSL', d), y = get('CPIAUCSL', back(d, 12)), c = get('CPILFESL', d), cy = get('CPILFESL', back(d, 12)), m1 = get('CPIAUCSL', back(d, 1)); if (v == null) return null; return y ? `CPI ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}` : `CPI ${f1((v / m1 - 1) * 100)} m/m`; },
+    jobs: (ym) => { const d = `${ym}-01`, p = get('PAYEMS', d), p1 = get('PAYEMS', back(d, 1)), u = get('UNRATE', d); if (p == null) return null; return `${p1 != null ? `${p - p1 >= 0 ? '+' : '−'}${Math.abs(Math.round(p - p1)).toLocaleString('en-US')}K jobs, ` : ''}unemployment ${u != null ? u.toFixed(1) + '%' : '—'}`; },
+    gdp: (q) => { const v = get('A191RL1Q225SBEA', qDate(q)); return v == null ? null : `${f1(v)} annualized (latest estimate)`; },
+    pce: (ym) => { const d = `${ym}-01`, v = get('PCEPI', d), y = get('PCEPI', back(d, 12)), c = get('PCEPILFE', d), cy = get('PCEPILFE', back(d, 12)); if (v == null || !y) return null; return `PCE ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}`; },
+  };
+}
+
+function events() {
+  return [
+    ...CPI_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `Consumer Price Index (CPI), ${mon(r)}`, link: `/cpi/${r}`, res: (R) => R.cpi(r) })),
+    ...JOBS.map(([r, d]) => ({ d, kind: 'Jobs', name: `Jobs report (Employment Situation), ${mon(r)}`, link: '/unemployment-rate-by-state', res: (R) => R.jobs(r) })),
+    ...GDP.map(([q, d, est]) => ({ d, kind: 'Growth', name: `GDP, ${qLabel(q)} (${est.toLowerCase()} estimate)`, link: '/indicator/A191RL1Q225SBEA', res: (R) => R.gdp(q) })),
+    ...PCE.map(([r, d]) => ({ d, kind: 'Inflation', name: `PCE prices and personal income, ${mon(r)}`, link: '/inflation-rate', res: (R) => R.pce(r) })),
+    ...DECISIONS.filter((d) => d >= '2026-11-01').map((d) => ({ d, kind: 'Fed', name: 'FOMC interest rate decision (2 p.m. ET)', link: `/fomc/${d.slice(0, 7)}`, res: () => null })),
+  ].sort((a, b) => a.d.localeCompare(b.d));
+}
+
+// GET /economic-calendar
+export async function onRequestGet({ env, request }) {
+  const url = new URL(request.url);
+  let S = {};
+  try { S = await rpc(env, 'tt_macro_recent', { p_months: 30 }); } catch (err) { /* results column stays empty */ }
+  const R = results(S);
+  const today = new Date().toISOString().slice(0, 10);
+  const all = events();
+  const past = all.filter((x) => x.d < today).slice(-8).reverse();
+  const upcoming = all.filter((x) => x.d >= today);
+  const next = upcoming.slice(0, 5);
+  const row = (x, showRes) => { const r = showRes ? x.res(R) : null; return `<tr><td>${dayLong(x.d)}</td><td>${x.kind}</td><td><a href="${x.link}">${e(x.name)}</a></td><td>${r ? e(r) : showRes ? 'Data pending' : ''}</td></tr>`; };
+  const byMonth = {};
+  for (const x of upcoming) (byMonth[x.d.slice(0, 7)] ||= []).push(x);
+  const lede = next.length ? `Next up: ${next.slice(0, 3).map((x) => `${x.name.split(',')[0].replace(/ \(.*\)/, '')} on ${dayLong(x.d)}`).join('; ')}. Data releases come out at 8:30 a.m. Eastern; Fed decisions at 2 p.m.` : '';
+  const body = `<h1>US economic calendar: CPI, jobs report, GDP and Fed dates</h1>
+<p class="lede">${e(lede)} Results appear here automatically after each release.</p>
+<h2 id="recent">Recent releases</h2>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Release</th><th>Result</th></tr></thead><tbody>${past.map((x) => row(x, true)).join('')}</tbody></table></div>
+<h2 id="upcoming">Upcoming releases</h2>
+${Object.entries(byMonth).map(([m, xs]) => `<h3>${mon(m)}</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Release</th><th></th></tr></thead><tbody>${xs.map((x) => row(x, false)).join('')}</tbody></table></div>`).join('')}
+<p>Related: <a href="/cpi">latest CPI report</a> · <a href="/fomc">FOMC meetings</a> · <a href="/recession-indicators">recession indicators</a> · <a href="/indicators">all indicators</a></p>
+<p class="note">Sources: release schedules published by the Bureau of Labor Statistics (CPI and Employment Situation), the Bureau of Economic Analysis (GDP and personal income and outlays) and the Federal Reserve (FOMC). Results come from the released data via FRED; GDP shows the latest estimate for the quarter, which may differ from the estimate first published that day. Agencies can change dates, for example during a government shutdown.</p>`;
+  return html(page({
+    title: `US Economic Calendar: CPI, Jobs Report, GDP and Fed Meeting Dates | ${SITE_NAME}`,
+    description: 'When the CPI, jobs report, GDP, PCE inflation and Fed decisions come out in 2026 and 2027, with results filled in after each release.',
+    canonical: `${url.origin}/economic-calendar`, path: '/economic-calendar', body,
+  }), { maxAge: 1800 });
+}
