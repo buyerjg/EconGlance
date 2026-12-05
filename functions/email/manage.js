@@ -13,7 +13,7 @@ function form(t, sub, invs, saved) {
 <p>Settings for <strong>${e(sub.email)}</strong>${sub.status === 'unsubscribed' ? ' (unsubscribed: saving turns emails back on)' : sub.status === 'pending' ? ' (not confirmed yet: check your inbox)' : ''}.</p>
 ${saved ? '<p class="notice">Saved.</p>' : ''}
 <form method="post" action="/email/manage?t=${e(t)}" class="prefs">
-<label class="check"><input type="checkbox" name="weekly" value="1"${sub.weekly ? ' checked' : ''}> <strong>Weekly brief</strong> <span class="muted small">the week in markets and new 13F filings, Saturdays</span></label>
+<label class="check"><input type="checkbox" name="weekly" value="1"${sub.weekly ? ' checked' : ''}> <strong>Weekly brief</strong> <span class="muted small">the week’s economic calendar, last week’s data and new 13F filings, Mondays</span></label>
 <label class="check"><input type="checkbox" name="all_13f" value="1"${sub.all_13f ? ' checked' : ''}> <strong>Every new 13F</strong> <span class="muted small">an email each time any investor below files</span></label>
 <h2>Investors to follow</h2>
 <p class="note">Get an email the day they file a new 13F.</p>

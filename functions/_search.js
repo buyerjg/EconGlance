@@ -1,3 +1,5 @@
+import { HPI_METROS } from './_data_fhfa.js';
+import { hpiSlug } from './home-metro.js';
 import { rpc } from './_lib.js';
 import { companyName } from './_fin.js';
 import { PLAYBOOKS } from './_playbooks.js';
@@ -38,6 +40,7 @@ function staticItems() {
   }
   for (const [st, list] of Object.entries(PT_COUNTIES)) if (STATES[st] && list.length > 1) for (const c of list) out.push({ u: `/property-tax/${stateSlug(st)}/${countySlug(c[1])}`, t: `${c[1]}, ${st} property tax`, s: STATES[st], k: 'County', w: norm(`${STATES[st]} county taxes rent income`) });
   for (const o of Object.values(OEWS)) if (o.g === 'detailed') out.push({ u: `/salary-by-occupation/${occSlug(o.t)}`, t: `${o.t} salary`, s: 'Occupation', k: 'Salary', w: 'salary pay wage job career how much make earn' });
+  for (const m of Object.values(HPI_METROS)) out.push({ u: `/home-prices/metro/${hpiSlug(m.n)}`, t: `${m.n.replace(/\s*\(MSAD\)$/, '')} home prices`, s: 'Metro area', k: 'City', w: 'home prices house values real estate' });
   for (const m of Object.values(RPP_METROS)) out.push({ u: `/cost-of-living/${metroSlug(m.n)}`, t: `Cost of living in ${m.n}`, s: 'Metro area', k: 'City', w: 'cost of living city prices expensive' });
   for (const [, [c, n]] of Object.entries(CCY)) {
     out.push({ u: `/exchange-rates/usd-to-${c.toLowerCase()}`, t: `US dollar to ${n} (USD/${c})`, s: 'Exchange rate', k: 'Currency', w: norm(`${c} exchange rate currency convert fx`) });

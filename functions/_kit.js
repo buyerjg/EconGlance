@@ -78,7 +78,7 @@ export async function kitSend13f(env) {
   return { sent, events: (events || []).length };
 }
 
-// Cron (Saturdays): the weekly brief to everyone tagged weekly-brief.
+// Cron (Mondays): the weekly brief to everyone tagged weekly-brief.
 export async function kitSendWeekly(env) {
   const c = await weeklyContent(env);
   await broadcast(env, { ...c, tags: ['weekly-brief'] });

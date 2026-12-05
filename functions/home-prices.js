@@ -1,6 +1,7 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { lineChart } from './_svg.js';
+import { estimator, metrosInState } from './home-metro.js';
 
 export const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
 export const stateSlug = (st) => STATES[st].toLowerCase().replace(/ /g, '-');
@@ -23,7 +24,7 @@ export async function onRequestGet({ env, request }) {
   const rows = states.map((s) => `<tr><td><a href="/home-prices/${stateSlug(s.st)}">${e(STATES[s.st])}</a></td><td class="num${s.chg1 < 0 ? ' down' : ''}">${pct(s.chg1)}</td><td class="num">${pct(s.chg5)}</td><td class="num">${pct(s.chg10)}</td><td class="num">${pct(s.since2000)}</td></tr>`).join('');
   const body = `<h1>Home prices by state: how much values have changed</h1>
 <p class="lede">${e(lede)}</p>
-<p><a class="btn" href="/calculators/home-equity">How much equity do I have?</a></p>
+<p><a class="btn" href="/calculators/home-equity">How much equity do I have?</a> <a href="/home-prices/metro">Home prices by metro area</a> · <a href="/housing-market">Housing starts and new home sales</a></p>
 <div class="table-wrap"><table><thead><tr><th>State</th><th class="num">1 year</th><th class="num">5 years</th><th class="num">10 years</th><th class="num">Since 2000</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">${SOURCE} Latest data: ${date ? qtr(date) : '—'}. See also <a href="/mortgage-rates">mortgage rates</a>.</p>`;
   return html(page({
@@ -48,6 +49,7 @@ export async function state({ env, params, request }) {
   const s = (all.states || []).find((z) => z.st === st) || {};
   const rank = [...(all.states || [])].filter((z) => STATES[z.st]).sort((a, b) => b.chg1 - a.chg1).findIndex((z) => z.st === st) + 1;
   const name = STATES[st];
+  const metros = metrosInState(st);
   const annual = (all.annual || {})[st] || {};
   const yrs = Object.keys(annual).map(Number).sort((a, b) => b - a);
   const nowV = +last[1];
@@ -74,11 +76,15 @@ export async function state({ env, params, request }) {
 <div class="stat"><div class="stat-label">10 years</div><div class="stat-value">${pct(s.chg10)}</div></div>
 <div class="stat"><div class="stat-label">Since 2000</div><div class="stat-value">${pct(s.since2000)}</div></div>
 </div>
+${estimator({ id: 'hv', name, annual: Object.fromEntries(yrs.filter((y) => y >= 1991).map((y) => [y, annual[y]])), latest: nowV, latestLabel: qtr(last[0]) })}
 <h2 id="trend">${e(name)} vs. US home prices since 2000</h2>
 ${chart}
 <h2 id="by-year">What a home bought in each year is worth now</h2>
 <p class="note">Change in the ${e(name)} index from the year’s average to ${qtr(last[0])}, and what a $300,000 purchase would be worth if it followed the index.</p>
 <div class="table-wrap"><table class="narrow-table"><thead><tr><th>Bought in</th><th class="num">Change</th><th class="num">$300K home today</th></tr></thead><tbody>${buyRows}</tbody></table></div>
+<h2 id="quarters">Recent quarters</h2>
+<div class="table-wrap"><table class="narrow-table"><thead><tr><th>Quarter</th><th class="num">vs. prior quarter</th><th class="num">vs. a year earlier</th></tr></thead><tbody>${pts.slice(-9).reverse().map(([dd, v], i, arr) => { const ya = pts[pts.length - 1 - i - 4]; return `<tr><td>${qtr(dd)}</td><td class="num">${arr[i + 1] ? pct((+v / +arr[i + 1][1] - 1) * 100) : '—'}</td><td class="num">${ya ? pct((+v / +ya[1] - 1) * 100) : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+${metros.length ? `<h2 id="metros">Home prices in ${e(name)} metro areas</h2><div class="table-wrap"><table class="narrow-table"><thead><tr><th>Metro area</th><th class="num">1 year</th><th class="num">5 years</th></tr></thead><tbody>${metros.map((z) => `<tr><td><a href="/home-prices/metro/${z.slug}">${e(z.name)}</a></td><td class="num">${pct(z.chg1)}</td><td class="num">${pct(z.chg5)}</td></tr>`).join('')}</tbody></table></div>` : ''}
 <p><a class="btn" href="/calculators/home-equity?state=${st}">Estimate your home equity in ${e(name)}</a></p>
 <h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>

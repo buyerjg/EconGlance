@@ -12,6 +12,8 @@ export const PCE_RELEASES = [['2026-10', '2026-11-25'], ['2026-11', '2026-12-23'
 // Census: census.gov/retail/release_schedule.html and census.gov/construction/soc/schedule.html (8:30 a.m. ET)
 export const RETAIL_RELEASES = [['2026-10', '2026-11-17'], ['2026-11', '2026-12-16'], ['2026-12', '2027-01-15'], ['2027-01', '2027-02-17'], ['2027-02', '2027-03-16'], ['2027-03', '2027-04-16'], ['2027-04', '2027-05-14'], ['2027-05', '2027-06-16'], ['2027-06', '2027-07-16'], ['2027-07', '2027-08-16'], ['2027-08', '2027-09-16'], ['2027-09', '2027-10-15'], ['2027-10', '2027-11-16'], ['2027-11', '2027-12-15']];
 export const HOUSING_RELEASES = [['2026-11', '2026-12-17'], ['2026-12', '2027-01-20'], ['2027-01', '2027-02-18'], ['2027-02', '2027-03-17'], ['2027-03', '2027-04-20'], ['2027-04', '2027-05-18'], ['2027-05', '2027-06-17'], ['2027-06', '2027-07-20'], ['2027-07', '2027-08-17'], ['2027-08', '2027-09-21'], ['2027-09', '2027-10-19'], ['2027-10', '2027-11-17'], ['2027-11', '2027-12-16']];
+// BEA: bea.gov/news/schedule (U.S. International Trade in Goods and Services, 8:30 a.m. ET)
+export const TRADE_RELEASES = [['2026-10', '2026-12-08'], ['2026-11', '2027-01-07'], ['2026-12', '2027-02-04'], ['2027-01', '2027-03-09'], ['2027-02', '2027-04-06'], ['2027-03', '2027-05-05'], ['2027-04', '2027-06-09'], ['2027-05', '2027-07-07'], ['2027-06', '2027-08-05'], ['2027-07', '2027-09-08'], ['2027-08', '2027-10-06'], ['2027-09', '2027-11-04'], ['2027-10', '2027-12-07']];
 export const NEW_HOME_SALES = [['2026-11', '2026-12-23'], ['2026-12', '2027-01-27'], ['2027-01', '2027-02-24'], ['2027-02', '2027-03-23'], ['2027-03', '2027-04-23'], ['2027-04', '2027-05-25'], ['2027-05', '2027-06-24'], ['2027-06', '2027-07-26'], ['2027-07', '2027-08-24'], ['2027-08', '2027-09-24'], ['2027-09', '2027-10-26'], ['2027-10', '2027-11-24'], ['2027-11', '2027-12-22']];
 
 const mon = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -20,26 +22,28 @@ const qLabel = (q) => `Q${q.slice(5)} ${q.slice(0, 4)}`;
 const qDate = (q) => `${q.slice(0, 4)}-${String((+q.slice(5) - 1) * 3 + 1).padStart(2, '0')}-01`;
 const f1 = (v) => (v == null || !isFinite(v) ? null : `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
 
-function results(S) {
+export function results(S) {
   const get = (id, d) => { const p = (S[id] || []).find((x) => x[0] === d); return p ? +p[1] : null; };
   const back = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() - n); return t.toISOString().slice(0, 10); };
   return {
     cpi: (ym) => { const d = `${ym}-01`, v = get('CPIAUCSL', d), y = get('CPIAUCSL', back(d, 12)), c = get('CPILFESL', d), cy = get('CPILFESL', back(d, 12)), m1 = get('CPIAUCSL', back(d, 1)); if (v == null) return null; return y ? `CPI ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}` : `CPI ${f1((v / m1 - 1) * 100)} m/m`; },
     jobs: (ym) => { const d = `${ym}-01`, p = get('PAYEMS', d), p1 = get('PAYEMS', back(d, 1)), u = get('UNRATE', d); if (p == null) return null; return `${p1 != null ? `${p - p1 >= 0 ? '+' : '−'}${Math.abs(Math.round(p - p1)).toLocaleString('en-US')}K jobs, ` : ''}unemployment ${u != null ? u.toFixed(1) + '%' : '—'}`; },
     gdp: (q) => { const v = get('A191RL1Q225SBEA', qDate(q)); return v == null ? null : `${f1(v)} annualized (latest estimate)`; },
+    trade: (ym) => { const v = get('BOPGSTB', `${ym}-01`); return v == null ? null : `${v < 0 ? 'Deficit' : 'Surplus'} $${Math.abs(v / 1000).toFixed(1)} billion`; },
     retail: (ym) => { const d = `${ym}-01`, v = get('RSAFS', d), m1 = get('RSAFS', back(d, 1)); return v == null || m1 == null ? null : `Retail sales ${f1((v / m1 - 1) * 100)} m/m`; },
     starts: (ym) => { const d = `${ym}-01`, v = get('HOUST', d), p = get('PERMIT', d); return v == null ? null : `Starts ${Math.round(v).toLocaleString('en-US')}K, permits ${p != null ? Math.round(p).toLocaleString('en-US') + 'K' : '—'} (annual rate)`; },
     pce: (ym) => { const d = `${ym}-01`, v = get('PCEPI', d), y = get('PCEPI', back(d, 12)), c = get('PCEPILFE', d), cy = get('PCEPILFE', back(d, 12)); if (v == null || !y) return null; return `PCE ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}`; },
   };
 }
 
-function events() {
+export function events() {
   return [
     ...CPI_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `Consumer Price Index (CPI), ${mon(r)}`, link: `/cpi/${r}`, res: (R) => R.cpi(r) })),
     ...JOBS_RELEASES.map(([r, d]) => ({ d, kind: 'Jobs', name: `Jobs report (Employment Situation), ${mon(r)}`, link: `/jobs-report/${r}`, res: (R) => R.jobs(r) })),
     ...GDP_RELEASES.map(([q, d, est]) => ({ d, kind: 'Growth', name: `GDP, ${qLabel(q)} (${est.toLowerCase()} estimate)`, link: `/gdp/${q.slice(0, 4)}-q${q.slice(5)}`, res: (R) => R.gdp(q) })),
     ...PCE_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `PCE prices and personal income, ${mon(r)}`, link: `/pce/${r}`, res: (R) => R.pce(r) })),
     ...RETAIL_RELEASES.map(([r, d]) => ({ d, kind: 'Spending', name: `Retail sales, ${mon(r)}`, link: `/retail-sales/${r}`, res: (R) => R.retail(r) })),
+    ...TRADE_RELEASES.map(([r, d]) => ({ d, kind: 'Trade', name: `Trade balance (international trade in goods and services), ${mon(r)}`, link: `/trade-deficit/${r}`, res: (R) => R.trade(r) })),
     ...HOUSING_RELEASES.map(([r, d]) => ({ d, kind: 'Housing', name: `Housing starts and building permits, ${mon(r)}`, link: `/housing-market/${r}`, res: (R) => R.starts(r) })),
     ...DECISIONS.filter((d) => d >= '2026-11-01').map((d) => ({ d, kind: 'Fed', name: 'FOMC interest rate decision (2 p.m. ET)', link: `/fomc/${d.slice(0, 7)}`, res: () => null })),
   ].sort((a, b) => a.d.localeCompare(b.d));
