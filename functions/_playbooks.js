@@ -67,7 +67,7 @@ export const PLAYBOOKS = {
     defaultVs: '2026-01-15',
     source: { url: 'https://www.youtube.com/watch?v=6r3D-CMJkuI', label: 'Watch the November 2026 interview on YouTube' },
     portfolio: 'duquesne-family-office',
-    series: ['GDP', 'DFF', 'DFEDTARU', 'PPIACO', 'WPU102502', 'GZSPREAD', 'DRTSCILM', 'NFCICREDIT', 'STLFSI4', 'A191RL1Q225SBEA', 'UNRATE', 'PCEPILFE', 'DTWEXBGS'],
+    series: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'GDP', 'DFF', 'DFEDTARU', 'PPIACO', 'WPU102502', 'GZSPREAD', 'DRTSCILM', 'NFCICREDIT', 'STLFSI4', 'A191RL1Q225SBEA', 'UNRATE', 'PCEPILFE', 'DTWEXBGS'],
     intro: [
       'In a public conversation in November 2026, Druckenmiller compared the conditions he saw in January 2026 with those at the time. In January, he said, policy looked very loose: the federal funds rate was about 3.5% while nominal growth was around 6%, with more rate cuts expected. Commodities, copper included, were breaking out, market breadth was making new highs and credit spreads were tight, so a recession within a year looked very unlikely to him.',
       'By November he described almost all of that as reversed: the Fed tightening rather than cutting, commodities and copper rolling over, breadth peaking months before the indexes, credit spreads widening and defensive stocks leading cyclicals. With less clarity than at almost any time in his career, he said he had stepped back from big positions.',
@@ -78,6 +78,9 @@ export const PLAYBOOKS = {
       { key: 'policy', label: 'Monetary policy: nominal growth minus the Fed funds rate', series: ['GDP', 'DFF'], why: 'When the economy grows much faster in dollar terms than the policy rate, money is loose.',
         calc: (D, date) => { const g = D.yoy('GDP', date), r = D.at('DFF', date); if (!g || !r) return null; const gap = g.v - r.v;
           return { value: `${sg(gap)} pts`, text: `Nominal GDP ${f1(g.v)}% y/y vs. Fed funds ${f2(r.v)}%`, label: gap >= 1 ? 'Loose' : gap <= -0.5 ? 'Tight' : 'Neutral', tone: gap >= 1 ? 'on' : gap <= -0.5 ? 'off' : 'neutral', d: g.d }; } },
+      { key: 'liq', label: 'Fed net liquidity (balance sheet minus Treasury cash and reverse repos, 3-month change)', series: ['WALCL', 'WTREGEN', 'RRPONTSYD'], why: '“It’s liquidity that moves markets.” Money the Fed has put into the system that is not parked at the Treasury or in its reverse-repo facility.',
+        calc: (D, date) => { const n = netLiq(D, date); if (!n) return null; const p = netLiq(D, addMonths(isoDate(n.t), -3)); if (!p) return null; const c = n.v - p.v;
+          return { value: `$${f2(n.v)}T`, text: `${c >= 0 ? '+' : '−'}$${Math.round(Math.abs(c) * 1000)}B in 3 months`, label: c > 0.1 ? 'Rising' : c < -0.1 ? 'Draining' : 'Flat', tone: c > 0.1 ? 'on' : c < -0.1 ? 'off' : 'neutral', d: n.d }; } },
       { key: 'fed', label: 'Fed direction (target rate, last 6 months)', series: ['DFEDTARU'], why: 'Cutting supports markets; hiking drains liquidity.',
         calc: (D, date) => { const p = D.at('DFEDTARU', date), c = D.chg('DFEDTARU', date, 6); if (!p || !c) return null;
           return { value: `${f2(p.v)}%`, text: `${sg(c.v)} pts in 6 months`, label: c.v < 0 ? 'Cutting' : c.v > 0 ? 'Hiking' : 'On hold', tone: c.v < 0 ? 'on' : c.v > 0 ? 'off' : 'neutral', d: p.d }; } },
@@ -118,7 +121,7 @@ export const PLAYBOOKS = {
     seoTitle: 'Ray Dalio debt cycle indicators: where the US stands today',
     blurb: 'Ray Dalio’s big-debt-cycle framework in numbers: government debt and deficits, the cost of servicing that debt, interest rates against growth, and household debt burdens.',
     defaultVs: null,
-    series: ['GFDEGDQ188S', 'A091RC1Q027SBEA', 'GDP', 'FYFSGDA188S', 'DGS10', 'DFII10', 'TDSP', 'WALCL', 'PCEPILFE'],
+    series: ['GFDEGDQ188S', 'A091RC1Q027SBEA', 'FGRECPT', 'GDP', 'FYFSGDA188S', 'DGS10', 'DGS2', 'DFII10', 'THREEFYTP10', 'DTWEXBGS', 'TDSP', 'WALCL', 'PCEPILFE'],
     intro: [
       'In his books on debt crises — including Principles for Navigating Big Debt Crises (2018) and How Countries Go Broke (2025) — Dalio argues that long-term debt cycles end badly when debt and its interest cost grow faster than the income needed to pay them, forcing a choice between painful cuts, higher taxes, default or printing money.',
       'The measures below follow the warning signs he has described: how big the debt is relative to the economy, how much of the economy goes to interest, whether borrowing keeps rising, and whether interest rates are above or below the economy’s growth rate.',
@@ -132,12 +135,22 @@ export const PLAYBOOKS = {
         calc: (D, date) => { const i = D.at('A091RC1Q027SBEA', date), g = D.at('GDP', date); if (!i || !g) return null; const v = (i.v / g.v) * 100;
           const i0 = D.at('A091RC1Q027SBEA', addMonths(isoDate(i.t), -12)), g0 = D.at('GDP', addMonths(isoDate(i.t), -12)); const v0 = i0 && g0 ? (i0.v / g0.v) * 100 : null;
           return { value: `${f2(v)}%`, text: v0 != null ? `${sg(v - v0)} pts in a year · ${quarterLabel(i.d)}` : quarterLabel(i.d), label: v >= 3 ? 'Heavy' : v >= 2 ? 'Rising burden' : 'Manageable', tone: v >= 3 ? 'off' : 'neutral', d: i.d }; } },
+      { key: 'revenue', label: 'Federal interest payments as % of federal revenue', series: ['A091RC1Q027SBEA', 'FGRECPT'], why: 'Dalio’s key squeeze: how much of what the government takes in goes straight to interest before anything else gets paid for.',
+        calc: (D, date) => { const i = D.at('A091RC1Q027SBEA', date), r = D.at('FGRECPT', date); if (!i || !r) return null; const v = (i.v / r.v) * 100;
+          const i0 = D.at('A091RC1Q027SBEA', addMonths(isoDate(i.t), -12)), r0 = D.at('FGRECPT', addMonths(isoDate(i.t), -12)); const v0 = i0 && r0 ? (i0.v / r0.v) * 100 : null;
+          return { value: `${f1(v)}%`, text: v0 != null ? `${sg(v - v0, 1)} pts in a year · ${quarterLabel(i.d)}` : quarterLabel(i.d), label: v >= 20 ? 'Squeezing' : v >= 12 ? 'Elevated' : 'Manageable', tone: v >= 20 ? 'off' : 'neutral', d: i.d }; } },
       { key: 'deficit', label: 'Federal budget balance as % of GDP (fiscal year)', series: ['FYFSGDA188S'], why: 'Persistent large deficits mean the debt keeps growing faster than the economy.',
         calc: (D, date) => { const p = D.at('FYFSGDA188S', date); if (!p) return null;
           return { value: `${f1(p.v)}%`, text: `Fiscal ${p.d.slice(0, 4)}`, label: p.v <= -5 ? 'Large deficit' : p.v < -3 ? 'Deficit' : p.v < 0 ? 'Small deficit' : 'Surplus', tone: p.v <= -5 ? 'off' : 'neutral', d: p.d }; } },
       { key: 'rg', label: 'Interest rate vs. growth (10-year yield minus nominal GDP growth)', series: ['DGS10', 'GDP'], why: 'When rates exceed growth, the debt burden rises on its own, even with balanced budgets.',
         calc: (D, date) => { const r = D.at('DGS10', date), g = D.yoy('GDP', date); if (!r || !g) return null; const x = r.v - g.v;
           return { value: `${sg(x)} pts`, text: `10-year ${f2(r.v)}% vs. nominal growth ${f1(g.v)}%`, label: x > 0 ? 'Rates above growth' : 'Growth above rates', tone: x > 0 ? 'off' : 'on', d: r.d }; } },
+      { key: 'tp', label: '10-year term premium (Kim-Wright, Federal Reserve Board)', series: ['THREEFYTP10'], why: 'The extra yield bond buyers demand to hold long-term Treasuries. A rising premium is the “bad supply/demand picture for the bonds” Dalio warns about.',
+        calc: (D, date) => { const p = D.at('THREEFYTP10', date), c = D.chg('THREEFYTP10', date, 12); if (!p) return null;
+          return { value: `${f2(p.v)}%`, text: c ? `${sg(c.v)} pts in a year · ${monthLabel(p.d)}` : monthLabel(p.d), label: p.v >= 1 ? 'High' : p.v >= 0.3 ? 'Positive' : p.v < 0 ? 'Negative' : 'Low', tone: c && c.v > 0.3 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'stress', label: 'Late-cycle bond pattern: long rates up, dollar down (6 months)', series: ['DGS10', 'DGS2', 'DTWEXBGS'], why: 'Dalio says the final stage shows up as long-term rates rising faster than short rates while the currency weakens at the same time.',
+        calc: (D, date) => { const l = D.chg('DGS10', date, 6), sh = D.chg('DGS2', date, 6), u = D.pctChg('DTWEXBGS', date, 6); if (!l || !sh || !u) return null; const steep = l.v - sh.v, hit = l.v > 0 && steep > 0 && u.v < 0;
+          return { value: hit ? 'Present' : 'Absent', text: `10-yr ${sg(l.v)} pts vs. 2-yr ${sg(sh.v)} pts; dollar ${sg(u.v, 1)}%`, label: hit ? 'Warning' : l.v > 0 && steep > 0 ? 'Partly' : 'Not seen', tone: hit ? 'off' : 'neutral', d: l.d }; } },
       { key: 'real', label: 'Real 10-year interest rate (TIPS)', series: ['DFII10'], why: 'High real rates make debt expensive; deeply negative real rates are a sign of money printing.',
         calc: (D, date) => { const p = D.at('DFII10', date); if (!p) return null;
           return { value: `${f2(p.v)}%`, text: monthLabel(p.d), label: p.v >= 2 ? 'Restrictive' : p.v < 0 ? 'Negative' : 'Moderate', tone: 'neutral', d: p.d }; } },
@@ -153,6 +166,13 @@ export const PLAYBOOKS = {
     ],
   },
 };
+
+// Fed net liquidity in $ trillions: WALCL ($T) − TGA (WTREGEN, $M) − reverse repos (RRPONTSYD, $B).
+export function netLiq(D, date) {
+  const b = D.at('WALCL', date), t = D.at('WTREGEN', date), r = D.at('RRPONTSYD', date);
+  if (!b || !t || !r) return null;
+  return { v: b.v - t.v / 1e6 - r.v / 1e3, t: b.t, d: b.d };
+}
 
 // Buffett indicator: market value of US nonfinancial corporate equities / nominal GDP (both quarterly)
 export function buffettSeries(obs) {

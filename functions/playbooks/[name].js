@@ -1,6 +1,7 @@
 import { rpc, escapeHtml as e } from '../_lib.js';
 import { page, html, SITE_NAME } from '../_layout.js';
 import { PLAYBOOKS, makeData, buffettSeries, addMonths, isoDate, monthLabel, quarterLabel } from '../_playbooks.js';
+import { lineChart } from '../_svg.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
@@ -11,6 +12,7 @@ export async function onRequestGet(context) {
   const name = String(params.name || '');
   const url = new URL(request.url);
   if (name === 'buffett-indicator') return buffett(env, url);
+  if (name === 'fed-liquidity') return liquidity(env, url);
   const pb = PLAYBOOKS[name];
   if (!pb) return html(page({ title: `Not found | ${SITE_NAME}`, description: '', body: '<h1>Playbook not found</h1><p><a href="/playbooks">All playbooks</a></p>' }), { maxAge: 300 });
 
@@ -100,5 +102,60 @@ ${marks.length ? `<h2>Past turning points</h2><ul class="mini">${marks.map(([l, 
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
     scripts: '<script src="/playbook.js" defer></script>',
+  }), { maxAge: 3600 });
+}
+
+// GET /playbooks/fed-liquidity — Druckenmiller-style "net liquidity": Fed balance sheet minus the
+// Treasury's cash account and the Fed's overnight reverse repos, weekly.
+export function netLiquiditySeries(obs) {
+  const pick = (id) => (obs[id] || []).map(([d, v]) => [d, +v]);
+  const bs = pick('WALCL'), tga = pick('WTREGEN'), rrp = pick('RRPONTSYD');
+  const asOf = (arr, d) => { let lo = 0, hi = arr.length - 1, a = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m][0] <= d) { a = m; lo = m + 1; } else hi = m - 1; } return a < 0 ? null : arr[a][1]; };
+  return bs.map(([d, b]) => { const t = asOf(tga, d), r = asOf(rrp, d); return t == null || r == null ? null : { d, bs: b, tga: t / 1e6, rrp: r / 1e3, net: b - t / 1e6 - r / 1e3 }; }).filter(Boolean);
+}
+
+async function liquidity(env, url) {
+  let obs = {};
+  try { obs = await rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'WRESBAL'], p_start: '2015-01-01', p_monthly: false }); } catch (err) { obs = {}; }
+  const S = netLiquiditySeries(obs);
+  if (S.length < 60) return html(page({ title: `Fed net liquidity | ${SITE_NAME}`, description: '', body: '<h1>Fed net liquidity</h1><p class="note">Data is temporarily unavailable.</p>' }), { maxAge: 60 });
+  const last = S[S.length - 1];
+  const back = (w) => S[Math.max(0, S.length - 1 - w)];
+  const ch = (w) => last.net - back(w).net;
+  const peak = S.reduce((a, b) => (b.net > a.net ? b : a));
+  const res = (obs.WRESBAL || []).slice(-1)[0];
+  const T = (v) => `$${v.toFixed(2)}T`, B = (v) => `${v >= 0 ? '+' : '−'}$${Math.round(Math.abs(v) * 1000).toLocaleString('en-US')}B`;
+  const day = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const dir = ch(13) > 0.1 ? 'rising' : ch(13) < -0.1 ? 'draining' : 'roughly flat';
+  const lede = `Net liquidity — the Federal Reserve’s balance sheet minus the cash the Treasury keeps at the Fed and money parked in the Fed’s overnight reverse-repo facility — was ${T(last.net)} in the week of ${day(last.d)}. It has been ${dir} over the past three months (${B(ch(13))}) and is ${B(ch(52))} from a year earlier. The peak was ${T(peak.net)} in ${monthLabel(peak.d)}.`;
+  const rows = [['Fed balance sheet (total assets)', 'bs'], ['minus Treasury General Account', 'tga'], ['minus overnight reverse repos', 'rrp'], ['= Net liquidity', 'net']]
+    .map(([n, k]) => `<tr${k === 'net' ? ' class="changed"' : ''}><td>${e(n)}</td><td class="num"><strong>${T(last[k])}</strong></td><td class="num">${B(last[k] - back(4)[k])}</td><td class="num">${B(last[k] - back(13)[k])}</td><td class="num">${B(last[k] - back(52)[k])}</td></tr>`).join('');
+  const chart = lineChart([{ name: 'Net liquidity', points: S.map((x) => [x.d, +x.net.toFixed(3)]) }, { name: 'Fed balance sheet', points: S.map((x) => [x.d, +x.bs.toFixed(3)]) }], { unit: '', decimals: 1, label: 'Fed net liquidity and total assets, trillions of dollars, weekly since 2015' });
+  const faq = [['What is net liquidity?', 'A rough gauge of how much central-bank money is circulating in financial markets. The Fed’s balance sheet adds money when it buys bonds; money the Treasury holds in its account at the Fed, and money funds park in the Fed’s reverse-repo facility, is taken out of circulation. Many macro investors subtract those two from the balance sheet.'],
+    ['Why do investors watch it?', 'Stanley Druckenmiller has said that earnings don’t move the overall market; the Federal Reserve does, and that it is liquidity that moves markets. Changes in net liquidity have at times lined up with swings in stock prices, though the relationship is loose and not a timing tool.'],
+    ['How often does it update?', 'Weekly. The Fed publishes its balance sheet and the Treasury account (H.4.1 release) on Thursday afternoons for the week through Wednesday; reverse-repo totals are published daily by the New York Fed.']];
+  const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+  const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Stanley Druckenmiller</p>
+<h1>Fed net liquidity today: ${T(last.net)} (${B(ch(13))} in 3 months)</h1>
+<p class="lede">${e(lede)}</p>
+<div class="stat-row">
+<div class="stat"><div class="stat-label">Net liquidity</div><div class="stat-value">${T(last.net)}</div><div class="stat-sub">week of ${e(day(last.d))}</div></div>
+<div class="stat"><div class="stat-label">3 months</div><div class="stat-value">${B(ch(13))}</div></div>
+<div class="stat"><div class="stat-label">1 year</div><div class="stat-value">${B(ch(52))}</div></div>
+<div class="stat"><div class="stat-label">Bank reserves</div><div class="stat-value">${res ? T(+res[1] / 1e6) : '—'}</div></div>
+</div>
+<h2 id="components">How it adds up</h2>
+<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th></th><th class="num">Latest</th><th class="num">4 weeks</th><th class="num">3 months</th><th class="num">1 year</th></tr></thead><tbody>${rows}</tbody></table></div>
+<h2 id="trend">Net liquidity since 2015 ($ trillions)</h2>
+${chart}
+<p><a href="/playbooks/druckenmiller-checklist">The Druckenmiller checklist</a> · <a href="/fed-rate">Fed funds rate</a> · <a href="/fomc">FOMC meetings</a> · <a href="/treasury-yields">Treasury yields</a></p>
+<h2 id="faq">Questions</h2>
+<div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
+<p class="note">Sources: Board of Governors of the Federal Reserve System, H.4.1 (total assets WALCL, Treasury General Account WTREGEN, reserve balances WRESBAL); Federal Reserve Bank of New York, overnight reverse repurchase agreements (RRPONTSYD); via FRED. Net liquidity is a market convention, not an official Fed measure. Stanley Druckenmiller is not affiliated with EconGlance. Not investment advice.</p>`;
+  return html(page({
+    title: `Fed Net Liquidity Today: ${T(last.net)} (${monthLabel(last.d)}) | ${SITE_NAME}`,
+    description: `Federal Reserve net liquidity (balance sheet minus the Treasury General Account and reverse repos) is ${T(last.net)}, ${B(ch(13))} over three months. Weekly chart since 2015.`,
+    canonical: `${url.origin}/playbooks/fed-liquidity`, body, jsonld: ld,
+    crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], ['Fed net liquidity', '/playbooks/fed-liquidity']],
   }), { maxAge: 3600 });
 }
