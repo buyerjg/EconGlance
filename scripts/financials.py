@@ -279,20 +279,20 @@ def main():
         report['dividend_stats'] = cur.fetchone()[0]
         cur.execute('select count(*) from fin_raw')
         report['raw_after'] = cur.fetchone()[0]
+        cur.execute('insert into fv select * from fin_values')
+        cur.execute('analyze fv')
     conn.commit()
     log('rebuilt', report)
 
     small = {k: table_json(conn, k) for k in ('company_latest', 'dividend_years', 'dividend_stats', 'fin_bad')}
-    with conn.cursor() as cur:
-        cur.execute('select cik, kind from company_latest')
-        ciks = cur.fetchall()
     hist, manifest = {}, {}
-    for cik, kind in ciks:
-        with conn.cursor() as cur:
-            cur.execute('select company_history(%s, %s)', (cik, kind))
-            body = json.dumps(cur.fetchone()[0], separators=(',', ':'), default=str).encode()
-        hist[cik] = body
-        manifest[str(cik)] = hashlib.md5(body).hexdigest()
+    with conn.cursor() as cur:
+        cur.execute('select cik, company_history(cik, kind) from company_latest')
+        for cik, h in cur:
+            body = json.dumps(h, separators=(',', ':'), default=str).encode()
+            hist[cik] = body
+            manifest[str(cik)] = hashlib.md5(body).hexdigest()
+    log('histories', len(hist))
     raw_gz = dump_raw_csv(conn)
     report['raw_csv_gz_bytes'] = len(raw_gz)
     report['history_files'] = len(hist)

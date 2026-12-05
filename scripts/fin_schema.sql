@@ -191,22 +191,26 @@ begin
   return n;
 end $function$;
 
+-- fin_values materialized once per run (the view is too slow to query per company).
+create table fv (cik int, metric text, period text, start_date date, end_date date, val numeric, accn text, tag text);
+create index on fv (cik, period);
+
 -- Full history for one company, same shape as tt_company(p_full := true) minus the summary/peers,
 -- which the site still reads from Supabase (company_latest).
 create function company_history(p_cik int, p_kind text) returns jsonb language sql as $$
   select jsonb_build_object(
-    'years_available', (select count(distinct period) from fin_values where cik = p_cik and period ~ '^CY\d{4}$'),
+    'years_available', (select count(distinct period) from fv where cik = p_cik and period ~ '^CY\d{4}$'),
     'annual', (select coalesce(jsonb_agg(row_to_json(a) order by a.period desc), '[]') from (
         select period, max(end_date) filter (where metric in ('revenue','net_income')) end_date, jsonb_object_agg(metric, val) vals
-        from fin_values where cik = p_cik and period ~ '^CY\d{4}$' group by period order by period desc limit 50) a),
+        from fv where cik = p_cik and period ~ '^CY\d{4}$' group by period order by period desc limit 50) a),
     'balance', (select coalesce(jsonb_agg(row_to_json(b) order by b.period desc), '[]') from (
         select period, max(end_date) end_date, jsonb_object_agg(metric, val) vals
-        from fin_values where cik = p_cik and period ~ '^CY\d{4}Q4I$' group by period order by period desc limit 50) b),
+        from fv where cik = p_cik and period ~ '^CY\d{4}Q4I$' group by period order by period desc limit 50) b),
     'holdings', case when p_kind = 'fund' then (select coalesce(jsonb_agg(row_to_json(h) order by h.end_date desc), '[]') from (
         select period, max(end_date) end_date, jsonb_object_agg(metric, val) vals
-        from fin_values where cik = p_cik and period ~ 'I$' group by period order by max(end_date) desc limit 80) h) end,
+        from fv where cik = p_cik and period ~ 'I$' group by period order by max(end_date) desc limit 80) h) end,
     'quarterly', (select coalesce(jsonb_agg(row_to_json(q) order by q.period desc), '[]') from (
         select period, max(start_date) start_date, max(end_date) end_date, jsonb_object_agg(metric, val) vals
-        from fin_values where cik = p_cik and period ~ '^CY\d{4}Q\d$' group by period order by period desc limit 50) q)
+        from fv where cik = p_cik and period ~ '^CY\d{4}Q\d$' group by period order by period desc limit 50) q)
   )
 $$;
