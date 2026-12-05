@@ -9,11 +9,12 @@ export async function onRequestGet(context) {
   const { env, request } = context;
   let data;
   const since = new Date(Date.now() - 3 * 365 * 864e5).toISOString().slice(0, 10);
-  const [obs, cos, etfs, invs] = await Promise.all([
+  const [obs, cos, etfs, invs, mk] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: since, p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_companies', { p_sort: 'revenue', p_limit: 1 }).catch(() => []),
     rpc(env, 'tt_etfs', { p_limit: 1 }).catch(() => []),
     rpc(env, 'tt_investors').catch(() => []),
+    rpc(env, 'tt_home_markets').catch(() => []),
   ]);
   try {
     data = await rpc(env, 'tt_today');
@@ -25,20 +26,22 @@ export async function onRequestGet(context) {
   const releases = (data && data.releases) || [];
   const origin = new URL(request.url).origin;
 
+  // Market cards use only official or licensed-for-reuse data (Federal Reserve, Freddie Mac, EIA, Cboe VIX with citation).
+  const LINK = { DGS2: '/treasury-yields', DGS10: '/treasury-yields', MORTGAGE30US: '/mortgage-rates', DFF: '/fed-rate', VIXCLS: '/vix', DTWEXBGS: '/exchange-rates', DEXUSEU: '/exchange-rates/usd-to-eur', DEXJPUS: '/exchange-rates/usd-to-jpy', DCOILWTICO: '/oil-prices', DCOILBRENTEU: '/oil-prices', DHHNGSP: '/oil-prices', GASREGW: '/gas-prices' };
   const marketGroups = [];
-  (b.markets || []).sort((x, y) => (x.ord || 0) - (y.ord || 0)).forEach((m) => {
+  (mk || []).forEach((m) => {
     let g = marketGroups.find((x) => x.name === m.grp);
     if (!g) marketGroups.push((g = { name: m.grp, rows: [] }));
     g.rows.push(m);
   });
-
   const card = (m) => {
-    const d = dir(m.chg_pct ?? m.chg);
-    const value = `${m.unit === '$' ? '$' : ''}${num(m.value, m.name === 'Bitcoin' ? 0 : 2)}${m.unit === '%' ? '%' : ''}`;
-    const parts = [];
-    if (m.chg !== null && m.chg !== undefined) parts.push(`${signed(m.chg, 2)}${m.unit === '%' ? ' pts' : ''}`);
-    if (m.chg_pct !== null && m.chg_pct !== undefined) parts.push(parts.length ? `(${signed(m.chg_pct, 2)}%)` : `${signed(m.chg_pct, 2)}%`);
-    return `<div class="card"><div class="card-name">${e(m.name)}</div><div class="card-value">${e(value)}</div><div class="card-chg ${d}">${d === 'up' ? '▲' : d === 'down' ? '▼' : ''} ${e(parts.join(' '))}</div><div class="card-src">${sourceLink(m.url, m.source)}</div></div>`;
+    const v = +m.value, p = m.prev != null ? +m.prev : null;
+    const isPct = m.unit === '%';
+    const chg = p == null ? null : v - p;
+    const d = dir(chg);
+    const value = `${m.unit === '$' ? '$' : ''}${num(v, m.id === 'DEXJPUS' || m.id === 'DTWEXBGS' || m.id === 'VIXCLS' ? 2 : m.id === 'DEXUSEU' ? 4 : 2)}${isPct ? '%' : ''}`;
+    const parts = chg == null ? '' : isPct ? `${signed(chg, 2)} pts` : `${signed(chg / p * 100, 2)}%`;
+    return `<a class="card" href="${LINK[m.id] || '/indicators'}"><div class="card-name">${e(m.name)}</div><div class="card-value">${e(value)}</div><div class="card-chg ${d}">${d === 'up' ? '▲' : d === 'down' ? '▼' : ''} ${e(parts)}</div><div class="card-src">${e(m.source)} · ${e(asOf(m.date, 'daily'))}</div></a>`;
   };
 
   const official = data.official || [];
@@ -85,7 +88,8 @@ ${hubHtml(e)}
 </div>
 
 <section id="markets">
-  <h2>Markets at the close</h2>
+  <h2>Rates, dollar and energy</h2>
+  <p class="note">Latest official readings; each card shows the change from the previous reading.</p>
   ${marketGroups.map((g) => `<h3>${e(g.name)}</h3><div class="grid">${g.rows.map(card).join('')}</div>`).join('')}
 </section>
 
@@ -110,13 +114,6 @@ ${(b.econ || []).length ? `<section id="econ">
   <h2>What America searched</h2>
   <p class="note">Top Google Trends searches in the US${b.trend_time ? `, captured ${e(b.trend_time)}` : ''}.</p>
   <ol class="trends">${(b.trends || []).map((t) => `<li><span class="rk">${e(t.rank)}</span><span class="kw">${e(t.keyword)}${t.context ? `<small>${e(t.context)}</small>` : ''}</span>${t.traffic ? `<span class="tr">${e(t.traffic)} searches</span>` : ''}</li>`).join('')}</ol>
-</section>
-
-<section id="history">
-  <h2>This day in markets</h2>
-  <p class="note">The same date 1–10 years ago, or the prior trading day.</p>
-  <div class="table-wrap"><table><thead><tr><th>Years ago</th><th>Date</th><th>S&amp;P 500</th><th>Nasdaq</th><th>Dow</th><th>What happened</th></tr></thead>
-  <tbody>${(b.history || []).map((h) => `<tr><td>${e(h.years_ago)}</td><td class="num">${e(h.date)}</td><td class="num">${num(h.sp500)}</td><td class="num">${num(h.nasdaq)}</td><td class="num">${num(h.dow)}</td><td>${e(h.event)} <span class="src">${sourceLink(h.url, h.source)}</span></td></tr>`).join('')}</tbody></table></div>
 </section>`;
 
   return html(page({

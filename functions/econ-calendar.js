@@ -5,8 +5,8 @@ import { DECISIONS } from './fomc.js';
 // Official release schedules (all 8:30 a.m. ET). BLS schedules: bls.gov/schedule/news_release (CPI, Employment Situation);
 // BEA 2027 schedule: bea.gov/news/schedule/next-year.  [reference period, release date]
 export const CPI_RELEASES = [['2026-10', '2026-11-10'], ['2026-11', '2026-12-10'], ['2026-12', '2027-01-13'], ['2027-01', '2027-02-11'], ['2027-02', '2027-03-10'], ['2027-03', '2027-04-13'], ['2027-04', '2027-05-12'], ['2027-05', '2027-06-10'], ['2027-06', '2027-07-14'], ['2027-07', '2027-08-11'], ['2027-08', '2027-09-14'], ['2027-09', '2027-10-14'], ['2027-10', '2027-11-10'], ['2027-11', '2027-12-10']];
-const JOBS = [['2026-10', '2026-11-06'], ['2026-11', '2026-12-04'], ['2026-12', '2027-01-08'], ['2027-01', '2027-02-05'], ['2027-02', '2027-03-05'], ['2027-03', '2027-04-02'], ['2027-04', '2027-05-07'], ['2027-05', '2027-06-04'], ['2027-06', '2027-07-02'], ['2027-07', '2027-08-06'], ['2027-08', '2027-09-03'], ['2027-09', '2027-10-08'], ['2027-10', '2027-11-05'], ['2027-11', '2027-12-03']];
-const GDP = [['2026Q4', '2027-01-28', 'Advance'], ['2026Q4', '2027-02-25', 'Second'], ['2026Q4', '2027-03-31', 'Third'], ['2027Q1', '2027-04-29', 'Advance'], ['2027Q1', '2027-05-27', 'Second'], ['2027Q1', '2027-06-25', 'Third'], ['2027Q2', '2027-07-29', 'Advance'], ['2027Q2', '2027-08-25', 'Second'], ['2027Q2', '2027-09-30', 'Third'], ['2027Q3', '2027-10-28', 'Advance'], ['2027Q3', '2027-11-24', 'Second'], ['2027Q3', '2027-12-22', 'Third']];
+export const JOBS_RELEASES = [['2026-10', '2026-11-06'], ['2026-11', '2026-12-04'], ['2026-12', '2027-01-08'], ['2027-01', '2027-02-05'], ['2027-02', '2027-03-05'], ['2027-03', '2027-04-02'], ['2027-04', '2027-05-07'], ['2027-05', '2027-06-04'], ['2027-06', '2027-07-02'], ['2027-07', '2027-08-06'], ['2027-08', '2027-09-03'], ['2027-09', '2027-10-08'], ['2027-10', '2027-11-05'], ['2027-11', '2027-12-03']];
+export const GDP_RELEASES = [['2026Q4', '2027-01-28', 'Advance'], ['2026Q4', '2027-02-25', 'Second'], ['2026Q4', '2027-03-31', 'Third'], ['2027Q1', '2027-04-29', 'Advance'], ['2027Q1', '2027-05-27', 'Second'], ['2027Q1', '2027-06-25', 'Third'], ['2027Q2', '2027-07-29', 'Advance'], ['2027Q2', '2027-08-25', 'Second'], ['2027Q2', '2027-09-30', 'Third'], ['2027Q3', '2027-10-28', 'Advance'], ['2027Q3', '2027-11-24', 'Second'], ['2027Q3', '2027-12-22', 'Third']];
 const PCE = [['2026-12', '2027-01-28'], ['2027-01', '2027-02-25'], ['2027-02', '2027-03-31'], ['2027-03', '2027-04-29'], ['2027-04', '2027-05-27'], ['2027-05', '2027-06-25'], ['2027-06', '2027-07-29'], ['2027-07', '2027-08-25'], ['2027-08', '2027-09-30'], ['2027-09', '2027-10-28'], ['2027-10', '2027-11-24'], ['2027-11', '2027-12-22']];
 
 const mon = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -29,8 +29,8 @@ function results(S) {
 function events() {
   return [
     ...CPI_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `Consumer Price Index (CPI), ${mon(r)}`, link: `/cpi/${r}`, res: (R) => R.cpi(r) })),
-    ...JOBS.map(([r, d]) => ({ d, kind: 'Jobs', name: `Jobs report (Employment Situation), ${mon(r)}`, link: '/unemployment-rate-by-state', res: (R) => R.jobs(r) })),
-    ...GDP.map(([q, d, est]) => ({ d, kind: 'Growth', name: `GDP, ${qLabel(q)} (${est.toLowerCase()} estimate)`, link: '/indicator/A191RL1Q225SBEA', res: (R) => R.gdp(q) })),
+    ...JOBS_RELEASES.map(([r, d]) => ({ d, kind: 'Jobs', name: `Jobs report (Employment Situation), ${mon(r)}`, link: `/jobs-report/${r}`, res: (R) => R.jobs(r) })),
+    ...GDP_RELEASES.map(([q, d, est]) => ({ d, kind: 'Growth', name: `GDP, ${qLabel(q)} (${est.toLowerCase()} estimate)`, link: `/gdp/${q.slice(0, 4)}-q${q.slice(5)}`, res: (R) => R.gdp(q) })),
     ...PCE.map(([r, d]) => ({ d, kind: 'Inflation', name: `PCE prices and personal income, ${mon(r)}`, link: '/inflation-rate', res: (R) => R.pce(r) })),
     ...DECISIONS.filter((d) => d >= '2026-11-01').map((d) => ({ d, kind: 'Fed', name: 'FOMC interest rate decision (2 p.m. ET)', link: `/fomc/${d.slice(0, 7)}`, res: () => null })),
   ].sort((a, b) => a.d.localeCompare(b.d));

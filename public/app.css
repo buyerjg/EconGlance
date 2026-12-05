@@ -267,3 +267,6 @@ table.insider td { vertical-align: top; }
 .hub-col h3 { font-size: 0.95rem; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .hub-col ul { list-style: none; margin: 0; padding: 0; }
 .hub-col li { padding: 3px 0; font-size: 0.92rem; }
+
+a.card { display: block; color: inherit; text-decoration: none; }
+a.card:hover { border-color: var(--fg); }

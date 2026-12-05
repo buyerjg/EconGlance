@@ -2,6 +2,16 @@ import { rpc } from './_lib.js';
 import { companyName } from './_fin.js';
 import { PLAYBOOKS } from './_playbooks.js';
 import { CALCS } from './_calcs.js';
+import { HUB } from './_hub.js';
+import { STATES, stateSlug } from './home-prices.js';
+import { OEWS } from './_data_oews.js';
+import { occSlug } from './occupations.js';
+import { RPP_METROS } from './_data_rpp.js';
+import { metroSlug } from './cost-of-living.js';
+import { PT_COUNTIES } from './_data_property.js';
+import { countySlug } from './property-tax.js';
+import { CCY } from './fx.js';
+import { CC_STATES } from './childcare.js';
 
 // Plain-word aliases so "inflation" finds CPI and "jobs" finds payrolls.
 const ALIASES = {
@@ -13,10 +23,28 @@ const ALIASES = {
 
 const norm = (s) => String(s || '').toLowerCase();
 
+let STATIC;
 function staticItems() {
+  if (STATIC) return STATIC;
   const out = [{ u: '/playbooks/buffett-indicator', t: 'Buffett Indicator', s: 'Stock market value vs GDP', k: 'Playbook', w: 'buffett warren valuation market cap gdp' }];
   for (const [slug, p] of Object.entries(PLAYBOOKS)) out.push({ u: `/playbooks/${slug}`, t: p.title, s: p.investor, k: 'Playbook', w: norm(p.investor) });
   for (const [slug, c] of Object.entries(CALCS)) out.push({ u: `/calculators/${slug}`, t: c.h1, s: 'Calculator', k: 'Calculator', w: slug.replace(/-/g, ' ') });
+  for (const [topic, links] of HUB) for (const [u, t] of links) out.push({ u, t, s: topic, k: 'Page', w: norm(`${topic} ${u.replace(/[/-]/g, ' ')}`) });
+  // State pages for every topic that has them.
+  const ST_TOPICS = [['paycheck-calculator', 'paycheck calculator', 'take home pay salary tax'], ['property-tax', 'property taxes', 'property tax rate'], ['home-prices', 'home prices', 'house values'], ['rent-prices', 'rent', 'average rent apartment'], ['unemployment-rate', 'unemployment rate', 'jobs jobless'], ['home-affordability', 'home affordability', 'afford house'], ['health-insurance', 'health insurance', 'aca obamacare marketplace']];
+  for (const [st, n] of Object.entries(STATES)) {
+    for (const [path, label, w] of ST_TOPICS) out.push({ u: `/${path}/${stateSlug(st)}`, t: `${n} ${label}`, s: 'State', k: 'Page', w: norm(`${st} ${w}`) });
+    if (CC_STATES.includes(st)) out.push({ u: `/child-care-costs/${stateSlug(st)}`, t: `${n} child care costs`, s: 'State', k: 'Page', w: norm(`${st} daycare childcare`) });
+  }
+  for (const [st, list] of Object.entries(PT_COUNTIES)) if (STATES[st] && list.length > 1) for (const c of list) out.push({ u: `/property-tax/${stateSlug(st)}/${countySlug(c[1])}`, t: `${c[1]}, ${st} property tax`, s: STATES[st], k: 'County', w: norm(`${STATES[st]} county taxes rent income`) });
+  for (const o of Object.values(OEWS)) if (o.g === 'detailed') out.push({ u: `/salary-by-occupation/${occSlug(o.t)}`, t: `${o.t} salary`, s: 'Occupation', k: 'Salary', w: 'salary pay wage job career how much make earn' });
+  for (const m of Object.values(RPP_METROS)) out.push({ u: `/cost-of-living/${metroSlug(m.n)}`, t: `Cost of living in ${m.n}`, s: 'Metro area', k: 'City', w: 'cost of living city prices expensive' });
+  for (const [, [c, n]] of Object.entries(CCY)) {
+    out.push({ u: `/exchange-rates/usd-to-${c.toLowerCase()}`, t: `US dollar to ${n} (USD/${c})`, s: 'Exchange rate', k: 'Currency', w: norm(`${c} exchange rate currency convert fx`) });
+    out.push({ u: `/send-money-abroad/usd-to-${c.toLowerCase()}`, t: `Send money in ${n}`, s: 'Money transfer', k: 'Currency', w: norm(`${c} remittance transfer wire send`) });
+  }
+  for (let y = 1913; y < new Date().getUTCFullYear(); y++) out.push({ u: `/inflation-calculator/${y}`, t: `$100 in ${y} today`, s: 'Inflation calculator', k: 'Year', w: `${y} inflation dollar value worth` });
+  STATIC = out;
   return out;
 }
 
@@ -44,11 +72,22 @@ export async function siteSearch(env, q, limit = 10) {
     const text = norm(`${o.name} ${o.series_id} ${o.category} ${ALIASES[o.series_id] || ''}`);
     if (hit(text)) (o.series_id === up ? exact : inds).push({ u: `/indicator/${encodeURIComponent(o.series_id)}`, t: o.name, s: o.category, k: 'Indicator' });
   }
-  for (const it of staticItems()) if (hit(norm(`${it.t} ${it.s} ${it.w}`))) pages.push({ u: it.u, t: it.t, s: it.s, k: it.k });
+  // Pages: every word must appear; whole-word matches in the title rank first ("yen" should not match "Cheyenne").
+  const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const res = words.map((w) => new RegExp(`\\b${esc(w)}`));
+  const scored = [];
+  for (const it of staticItems()) {
+    const title = norm(it.t), all = norm(`${it.t} ${it.s} ${it.w}`);
+    if (!res.every((r) => r.test(all))) continue;
+    const sc = res.reduce((a, r) => a + (r.test(title) ? 3 : 1), 0) - title.length / 200;
+    scored.push([sc, it]);
+  }
+  scored.sort((a, b) => b[0] - a[0]);
+  for (const [, it] of scored.slice(0, 40)) pages.push({ u: it.u, t: it.t, s: it.s, k: it.k });
 
   // A short all-letters query is probably a ticker; anything else is probably a name or topic.
   const tickerLike = /^[A-Za-z.\-]{1,5}$/.test(q);
-  const ordered = tickerLike ? [...exact, ...secs, ...people, ...pages, ...inds] : [...exact, ...people, ...inds, ...pages, ...secs];
+  const ordered = tickerLike ? [...exact, ...secs, ...people, ...pages, ...inds] : [...exact, ...people, ...pages, ...inds, ...secs];
   const seen = new Set();
   return ordered.filter((r) => (seen.has(r.u) ? false : seen.add(r.u))).slice(0, limit);
 }
