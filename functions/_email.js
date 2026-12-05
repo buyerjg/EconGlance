@@ -5,6 +5,7 @@
 // required in commercial email under the US CAN-SPAM Act).
 import { rpc, escapeHtml as e } from './_lib.js';
 import { money, moneyWords, companyName, quarterName, dateText } from './_fin.js';
+import { playbookSnapshot } from './_playbooks.js';
 import { weekData, headline, moveText, valueText, dayName, shortDate, fxVal, fxPct } from './this-week.js';
 
 const VERB = { new: 'new position', added: 'added', reduced: 'cut', sold: 'sold out' };
@@ -103,7 +104,7 @@ ${btn(`${site}/investor/${d.slug}#moves`, `See all ${(c.new || 0) + (c.added || 
 // weekly moves in rates, the dollar and energy, and new 13F filings.
 export async function weeklyContent(env) {
   const site = env.SITE_URL;
-  const [d, feed] = await Promise.all([weekData(env), rpc(env, 'tt_13f_feed', { p_limit: 40 }).catch(() => [])]);
+  const [d, feed, snap] = await Promise.all([weekData(env), rpc(env, 'tt_13f_feed', { p_limit: 40 }).catch(() => []), playbookSnapshot(env).catch(() => ({}))]);
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const filings = (feed || []).filter((m) => m.filed && m.filed >= weekAgo);
   const h = headline(d.ahead);
@@ -114,13 +115,22 @@ export async function weeklyContent(env) {
   const mk = d.markets.map((m) => { const mv = moveText(m); const up = /^\+/.test(mv), dn = /^−/.test(mv); return row(e(m.name), e(valueText(m, m.value)), e(mv), up ? '#137a45' : dn ? '#c03a2b' : '#58696a'); }).join('');
   const fx = d.fx.map((r) => row(`<a href="${e(site)}/exchange-rates/usd-to-${r.code.toLowerCase()}" style="color:#142221">${e(r.code)} per dollar</a>`, e(fxVal(r.v)), e(fxPct(r.wk)), r.wk > 0 ? '#137a45' : r.wk < 0 ? '#c03a2b' : '#58696a')).join('');
   const fil = filings.slice(0, 8).map((m) => `<li style="margin:4px 0"><a href="${e(site)}/investor/${e(m.slug)}" style="color:#0b6e69">${e(String(m.person || m.display_name).replace(/\s*\(.*\)$/, ''))}</a>: ${e(quarterName(m.period))}, ${e(money(m.total_value))}${(m.buys || [])[0] ? `, biggest buy ${e(companyName(m.buys[0].name))}` : ''}</li>`).join('');
+  // Flag big weekly or monthly swings in Fed net liquidity (Druckenmiller's favorite gauge).
+  const L = snap && snap.liq, bnT = (v) => `$${Math.round(Math.abs(v) * 1000).toLocaleString('en-US')} billion`;
+  const liqAlert = L && (Math.abs(L.ch1) >= 0.1 || Math.abs(L.ch4) >= 0.2)
+    ? `Fed net liquidity ${(Math.abs(L.ch1) >= 0.1 ? L.ch1 : L.ch4) > 0 ? 'jumped' : 'dropped'} ${bnT(Math.abs(L.ch1) >= 0.1 ? L.ch1 : L.ch4)} ${Math.abs(L.ch1) >= 0.1 ? 'last week' : 'over the past four weeks'}, to $${L.v.toFixed(2)} trillion.` : '';
+  const gauges = [snap && snap.buffett ? row(`<a href="${e(site)}/playbooks/buffett-indicator" style="color:#142221">Buffett Indicator</a>`, e(`${snap.buffett.v.toFixed(0)}%`), e(snap.buffett.q)) : '',
+    L ? row(`<a href="${e(site)}/playbooks/fed-liquidity" style="color:#142221">Fed net liquidity</a>`, e(`$${L.v.toFixed(2)}T`), e(`${L.ch4 >= 0 ? '+' : '−'}${bnT(L.ch4).replace(' billion', 'B')} in 4 wks`), L.ch4 > 0 ? '#137a45' : L.ch4 < 0 ? '#c03a2b' : '#58696a') : '',
+    snap && snap.dalio && snap.dalio.rev ? row(`<a href="${e(site)}/playbooks/dalio-debt-cycle" style="color:#142221">Interest as % of federal revenue</a>`, e(snap.dalio.rev.value), e(snap.dalio.rev.label)) : ''].join('');
   const subject = `The week ahead: ${h.charAt(0).toUpperCase() + h.slice(1)}`;
   const preheader = `US economic data for the week of ${shortDate(d.start)}, last week's numbers and how rates moved.`;
   const body = `<p style="font-size:16px">Coming up for the week of ${e(shortDate(d.start))}: ${e(h)}.</p>
+${liqAlert ? `<p style="padding:10px 12px;background:#fff6e5;border-left:3px solid #c98a00"><strong>Liquidity alert:</strong> ${e(liqAlert)} <a href="${e(site)}/playbooks/fed-liquidity" style="color:#0b6e69">See the chart</a></p>` : ''}
 ${ahead ? `${h2('The week ahead (Eastern time)')}${tbl(ahead)}` : ''}
 ${recent ? `${h2('What last week’s data showed')}${tbl(recent)}` : ''}
 ${mk ? `${h2('Rates, dollar and energy over the past week')}${tbl(mk)}` : ''}
 ${fx ? `${h2('The dollar this week')}${tbl(fx)}` : ''}
+${gauges ? `${h2('What top investors watch')}${tbl(gauges)}` : ''}
 ${fil ? `${h2('New 13F filings this week')}<ul style="padding-left:18px">${fil}</ul>` : ''}
 ${btn(site + '/this-week', 'See the full week')}`;
   return { subject, preheader, body };

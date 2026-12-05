@@ -135,6 +135,7 @@ p { max-width: 42em; }
 .cards-link a:hover { text-decoration: none; border-color: var(--accent); }
 .cards-link a strong { display: block; margin-bottom: 4px; font-family: var(--serif); font-size: 17px; }
 .cards-link a span { color: var(--muted); font-size: 14px; }
+.cards-link a span { display: block; } .cards-link a .x-v { color: var(--fg); font-family: var(--serif); font-size: 24px; font-weight: 700; margin: 2px 0; } .cards-link a .small { margin-bottom: 6px; }
 .cards-link.small { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .cards-link.small a { padding: 10px 12px; border-left-width: 1px; }
 .cards-link.small a strong { font-size: 15px; font-family: var(--sans); }

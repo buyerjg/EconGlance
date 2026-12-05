@@ -1,6 +1,6 @@
 import { rpc, escapeHtml as e } from '../_lib.js';
 import { page, html, SITE_NAME } from '../_layout.js';
-import { PLAYBOOKS, makeData, buffettSeries, addMonths, isoDate, monthLabel, quarterLabel } from '../_playbooks.js';
+import { PLAYBOOKS, makeData, buffettSeries, netLiquiditySeries, addMonths, isoDate, monthLabel, quarterLabel } from '../_playbooks.js';
 import { lineChart } from '../_svg.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -105,15 +105,7 @@ ${marks.length ? `<h2>Past turning points</h2><ul class="mini">${marks.map(([l, 
   }), { maxAge: 3600 });
 }
 
-// GET /playbooks/fed-liquidity — Druckenmiller-style "net liquidity": Fed balance sheet minus the
-// Treasury's cash account and the Fed's overnight reverse repos, weekly.
-export function netLiquiditySeries(obs) {
-  const pick = (id) => (obs[id] || []).map(([d, v]) => [d, +v]);
-  const bs = pick('WALCL'), tga = pick('WTREGEN'), rrp = pick('RRPONTSYD');
-  const asOf = (arr, d) => { let lo = 0, hi = arr.length - 1, a = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m][0] <= d) { a = m; lo = m + 1; } else hi = m - 1; } return a < 0 ? null : arr[a][1]; };
-  return bs.map(([d, b]) => { const t = asOf(tga, d), r = asOf(rrp, d); return t == null || r == null ? null : { d, bs: b, tga: t / 1e6, rrp: r / 1e3, net: b - t / 1e6 - r / 1e3 }; }).filter(Boolean);
-}
-
+// GET /playbooks/fed-liquidity
 async function liquidity(env, url) {
   let obs = {};
   try { obs = await rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'WRESBAL'], p_start: '2015-01-01', p_monthly: false }); } catch (err) { obs = {}; }

@@ -1,20 +1,21 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, num, signed, dir, asOf, officialValue, slug, sourceLink, SITE_NAME } from './_layout.js';
 import { money, companyName, quarterName } from './_fin.js';
-import { buffettSeries, quarterLabel } from './_playbooks.js';
 import { hubHtml } from './_hub.js';
+import { playbookSnapshot } from './_playbooks.js';
+import { gaugeTiles } from './playbooks/index.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
 export async function onRequestGet(context) {
   const { env, request } = context;
   let data;
-  const since = new Date(Date.now() - 3 * 365 * 864e5).toISOString().slice(0, 10);
-  const [obs, cos, etfs, invs, mk] = await Promise.all([
-    rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: since, p_monthly: false }).catch(() => ({})),
+  const [obs, cos, etfs, invs, mk, snap] = await Promise.all([
+    Promise.resolve({}),
     rpc(env, 'tt_companies', { p_sort: 'revenue', p_limit: 1 }).catch(() => []),
     rpc(env, 'tt_etfs', { p_limit: 1 }).catch(() => []),
     rpc(env, 'tt_investors').catch(() => []),
     rpc(env, 'tt_home_markets').catch(() => []),
+    playbookSnapshot(env).catch(() => ({})),
   ]);
   try {
     data = await rpc(env, 'tt_today');
@@ -53,8 +54,6 @@ export async function onRequestGet(context) {
 
   // Four doors into the rest of the site, each showing a live figure.
   const tiles = [];
-  const bi = buffettSeries(obs || {}).pop();
-  if (bi) tiles.push(['/playbooks/buffett-indicator', 'Buffett Indicator', `${bi[1].toFixed(0)}%`, `Stock market value vs GDP, ${quarterLabel(bi[0])}`]);
   const top = (cos || [])[0];
   if (top) tiles.push(['/companies', 'Largest US company by revenue', top.ticker, `${companyName(top.name)}, ${money(top.revenue)}`]);
   const etf = (etfs || [])[0];
@@ -70,6 +69,7 @@ export async function onRequestGet(context) {
   <p class="lede">${e(b.summary || '')}</p>
 </section>
 ${explore}
+${(() => { const g = gaugeTiles(snap || {}); return g.length ? `<section id="investor-gauges"><h2>What top investors watch</h2><nav class="explore" aria-label="Investor gauges">${g.map(([u, who, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)} <span class="muted small">· ${e(who)}</span></div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav><p class="note"><a href="/playbooks">All investor playbooks</a></p></section>` : ''; })()}
 ${hubHtml(e)}
 
 <div class="top-row">

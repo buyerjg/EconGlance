@@ -1,3 +1,4 @@
+import { rpc } from './_lib.js';
 // "Investor playbooks": indicators well-known investors have said they watch, computed from official data.
 // Values are for the period they describe (not as first published), so past readings can differ slightly
 // from what was known on that day.
@@ -178,4 +179,36 @@ export function netLiq(D, date) {
 export function buffettSeries(obs) {
   const gdp = new Map((obs.GDP || []).map(([d, v]) => [d.slice(0, 7), +v]));
   return (obs.NCBEILQ027S || []).map(([d, v]) => { const g = gdp.get(d.slice(0, 7)); return g ? [d, (+v / 1000 / g) * 100] : null; }).filter(Boolean);
+}
+
+// Weekly net liquidity ($T): Fed balance sheet minus Treasury cash account and overnight reverse repos.
+export function netLiquiditySeries(obs) {
+  const pick = (id) => (obs[id] || []).map(([d, v]) => [d, +v]);
+  const bs = pick('WALCL'), tga = pick('WTREGEN'), rrp = pick('RRPONTSYD');
+  const asOf = (arr, d) => { let lo = 0, hi = arr.length - 1, a = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m][0] <= d) { a = m; lo = m + 1; } else hi = m - 1; } return a < 0 ? null : arr[a][1]; };
+  return bs.map(([d, b]) => { const t = asOf(tga, d), r = asOf(rrp, d); return t == null || r == null ? null : { d, bs: b, tga: t / 1e6, rrp: r / 1e3, net: b - t / 1e6 - r / 1e3 }; }).filter(Boolean);
+}
+
+
+// Today's headline reading from each playbook, for the playbooks index, the home page and the weekly email.
+export async function playbookSnapshot(env) {
+  const today = isoDate(Date.now());
+  const dr = PLAYBOOKS['druckenmiller-checklist'], da = PLAYBOOKS['dalio-debt-cycle'];
+  const ids = [...new Set([...dr.series, ...da.series])];
+  const [m, q, lq] = await Promise.all([
+    rpc(env, 'tt_obs', { p_ids: ids, p_start: addMonths(today, -16), p_monthly: true }).catch(() => ({})),
+    rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: addMonths(today, -36), p_monthly: false }).catch(() => ({})),
+    rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD'], p_start: addMonths(today, -14), p_monthly: false }).catch(() => ({})),
+  ]);
+  const D = makeData(m);
+  const count = (pb) => { let on = 0, off = 0, n = 0; for (const it of pb.items) { let r = null; try { r = it.calc(D, today); } catch (err) { r = null; } if (r) { n++; if (r.tone === 'on') on++; if (r.tone === 'off') off++; } } return { on, off, n }; };
+  const item = (pb, key) => { try { return pb.items.find((x) => x.key === key).calc(D, today); } catch (err) { return null; } };
+  const bi = buffettSeries(q).pop();
+  const L = netLiquiditySeries(lq), last = L[L.length - 1], back = (w) => L[Math.max(0, L.length - 1 - w)];
+  return {
+    buffett: bi ? { v: bi[1], q: quarterLabel(bi[0]) } : null,
+    liq: last ? { v: last.net, d: last.d, ch1: last.net - back(1).net, ch4: last.net - back(4).net, ch13: last.net - back(13).net } : null,
+    druck: count(dr),
+    dalio: { ...count(da), rev: item(da, 'revenue') },
+  };
 }
