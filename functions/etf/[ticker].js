@@ -1,4 +1,5 @@
 import { rpc, escapeHtml as e } from '../_lib.js';
+import { companyData } from '../_company_data.js';
 import { page, html, SITE_NAME } from '../_layout.js';
 import { pairSlug } from '../etf-compare.js';
 import { TICKER, money, moneyWords, dateText, etfName, etfLink, etfReturns, renderEtfHoldings, companyLink } from '../_fin.js';
@@ -17,7 +18,7 @@ export async function onRequestGet(context) {
   if (!d) {
     // gold, silver and crypto trusts file annual reports instead; their page lives under /company
     try {
-      const c = await rpc(env, 'tt_company', { p_ticker: ticker, p_full: false });
+      const c = await companyData(env, ticker, false);
       if (c && c.kind === 'fund') return Response.redirect(new URL(companyLink(c.ticker), request.url).toString(), 301);
     } catch (err) { /* fall through */ }
     return notFound();

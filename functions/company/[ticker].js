@@ -1,4 +1,5 @@
 import { rpc, escapeHtml as e } from '../_lib.js';
+import { companyData } from '../_company_data.js';
 import { filingUrl } from '../earnings-calendar.js';
 import { page, html, SITE_NAME } from '../_layout.js';
 import { TICKER, companyName, money, moneyWords, pct, eps, dateText, fyName, renderFinancials, renderFund, companyLink, etfLink, etfName, investorLink, quarterName, changeCell } from '../_fin.js';
@@ -14,7 +15,7 @@ export async function onRequestGet(context) {
   let d, owners = [], investors = [], insiders = null, earn = null;
   try {
     [d, owners, investors, insiders, earn] = await Promise.all([
-      rpc(env, 'tt_company', { p_ticker: ticker, p_full: false }),
+      companyData(env, ticker, false),
       rpc(env, 'tt_company_etfs', { p_ticker: ticker }).catch(() => []),
       rpc(env, 'tt_company_investors', { p_ticker: ticker }).catch(() => []),
       rpc(env, 'tt_insider_company', { p_ticker: ticker }).catch(() => null),

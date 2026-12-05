@@ -28,6 +28,9 @@
   },
   // Crons: send queued email every 10 minutes; queue the weekly brief Mondays 11:07 UTC (6:07 a.m. ET);
   // daily keep-alive for the free Supabase project (03:23 KST).
+  // Cloudflare R2 bucket for large data (company financial history). Uncomment after creating the bucket
+  // "econglance-data" in Cloudflare > R2; see README "Moving financials to R2".
+  // "r2_buckets": [{ "binding": "FIN", "bucket_name": "econglance-data" }],
   "triggers": { "crons": ["*/10 * * * *", "7 11 * * 1", "23 18 * * *"] },
   "observability": { "enabled": true }
 }

@@ -90,3 +90,21 @@ A GitHub Actions job (`.github/workflows/congress.yml`, twice a day) reads the H
 - `functions/_data_scf.js` — Fed Survey of Consumer Finances percentiles by age → `/net-worth-by-age`, `/retirement-savings-by-age`
 
 It runs monthly and on demand (`which` = property, rpp or scf). These pages need no Supabase storage.
+
+## Moving financials to R2 (keeps Supabase under its 500 MB free quota)
+
+The raw SEC fact table `fin_raw` is the largest table in Supabase. The `Company financials` workflow
+(`scripts/financials.py`) rebuilds everything in a throwaway Postgres inside GitHub Actions, then writes the
+small results (company_latest, dividend tables, fin_bad) to Supabase and the large parts to Cloudflare R2:
+`fin/raw.csv.gz`, `fin/company/<cik>.json`, `fin/manifest.json`. The site reads history from R2 through the
+`FIN` binding and falls back to the old `tt_company` RPC when the binding is missing.
+
+Cutover:
+1. Cloudflare > R2: create bucket `econglance-data`. Create an R2 API token (Object Read & Write, this bucket).
+2. GitHub > Settings > Secrets > Actions: add `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (= econglance-data).
+3. Uncomment `r2_buckets` in `wrangler.jsonc` and deploy.
+4. Run the workflow with publish + bootstrap (first copy from Supabase). Check a few company pages.
+5. Enable the workflow schedule, unschedule the Supabase cron jobs `sec-financials` and `dividends`,
+   then (after confirming) empty `briefing.fin_raw` in Supabase.
+
+`Database size check` runs daily and fails when the database passes 400 MB.

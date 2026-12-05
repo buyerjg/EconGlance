@@ -1,0 +1,30 @@
+name: Database size check
+
+# Fails (and GitHub emails the repo owner) when the Supabase database passes 400 MB of its 500 MB free quota.
+on:
+  schedule:
+    - cron: '5 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check size
+        env:
+          SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
+          KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          R=$(curl -sf -X POST "$SUPABASE_URL/rest/v1/rpc/tt_db_size" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}')
+          echo "$R" | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin); mb = d['bytes'] / 1e6
+          print(f'Database size: {mb:.0f} MB of 500 MB')
+          for t in d['top']: print(f\"  {t['tbl']}: {t['bytes']/1e6:.1f} MB\")
+          if mb > 400:
+              print('::error::Supabase database is over 400 MB. Move large tables to R2 or upgrade the plan.'); sys.exit(1)
+          "

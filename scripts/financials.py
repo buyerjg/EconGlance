@@ -1,0 +1,339 @@
+"""Company financials pipeline: SEC XBRL frames -> local Postgres -> Supabase (small tables) + Cloudflare R2 (history).
+
+Replaces the in-database jobs briefing.refresh_financials() and briefing.rebuild_dividends() so the large raw
+fact table (fin_raw) no longer has to live in Supabase's 500 MB database.
+
+Each run:
+  1. creates the schema in a throwaway Postgres (GitHub Actions service container) from scripts/fin_schema.sql
+  2. loads companies / tags / flagged facts from Supabase, and the raw facts from R2 (or Supabase on the first run)
+  3. fetches the latest SEC frames, checks suspect annual figures against the 10-K, rebuilds the derived tables
+  4. --publish: writes company_latest, dividend_years, dividend_stats and fin_bad to Supabase, and to R2:
+       fin/raw.csv.gz (the full raw table), fin/company/<cik>.json (history per company), fin/manifest.json
+     without --publish: writes everything to ./out and compares with what Supabase has now.
+
+Env: SUPABASE_URL, SUPABASE_SECRET_KEY, PGURL; for R2: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET.
+"""
+import argparse, csv, datetime as dt, gzip, hashlib, io, json, os, sys, time
+import psycopg
+import requests
+
+UA = {'User-Agent': 'EconGlance research econglance@outlook.com'}
+OUT = 'out'
+
+
+def log(*a):
+    print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+
+# ---------- Supabase ----------
+def rpc(fn, payload, timeout=300):
+    url = os.environ['SUPABASE_URL'].rstrip('/') + f'/rest/v1/rpc/{fn}'
+    key = os.environ['SUPABASE_SECRET_KEY']
+    for attempt in range(4):
+        r = requests.post(url, json=payload, headers={'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}, timeout=timeout)
+        if r.status_code < 500:
+            r.raise_for_status()
+            return r.json()
+        time.sleep(5 * (attempt + 1))
+    r.raise_for_status()
+
+
+# ---------- R2 (S3-compatible) ----------
+def r2():
+    if not all(os.environ.get(k) for k in ('R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET')):
+        return None
+    import boto3
+    s3 = boto3.client('s3', endpoint_url=f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+                      aws_access_key_id=os.environ['R2_ACCESS_KEY_ID'], aws_secret_access_key=os.environ['R2_SECRET_ACCESS_KEY'], region_name='auto')
+    return s3, os.environ['R2_BUCKET']
+
+
+def r2_get(r, key):
+    s3, b = r
+    try:
+        return s3.get_object(Bucket=b, Key=key)['Body'].read()
+    except s3.exceptions.NoSuchKey:
+        return None
+    except Exception as err:  # noqa: BLE001
+        if 'NoSuchKey' in str(err) or '404' in str(err):
+            return None
+        raise
+
+
+def r2_put(r, key, body, ctype):
+    s3, b = r
+    s3.put_object(Bucket=b, Key=key, Body=body, ContentType=ctype, CacheControl='public, max-age=3600')
+
+
+# ---------- SEC ----------
+_last = [0.0]
+
+
+def sec(url):
+    wait = 0.12 - (time.time() - _last[0])
+    if wait > 0:
+        time.sleep(wait)
+    _last[0] = time.time()
+    for attempt in range(4):
+        resp = requests.get(url, headers=UA, timeout=120)
+        if resp.status_code in (429, 503):
+            time.sleep(10 * (attempt + 1))
+            continue
+        return resp
+    return resp
+
+
+def periods(t, today):
+    """Same periods as briefing.refresh_financials()."""
+    y = today.year
+    if t['kind'] == 'duration':
+        out = [f'CY{y - 1}', f'CY{y}']
+        if t['quarterly']:
+            q0 = dt.date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+            for k in (9, 6, 3):
+                m = q0.month - k
+                yy = q0.year + (m - 1) // 12
+                mm = (m - 1) % 12 + 1
+                out.append(f'CY{yy}Q{(mm - 1) // 3 + 1}')
+        return out
+    q0 = dt.date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    ends = [dt.date(y - 1, 12, 31), q0 - dt.timedelta(days=1)]
+    m = q0.month - 3
+    yy, mm = (q0.year, m) if m >= 1 else (q0.year - 1, m + 12)
+    ends.append(dt.date(yy, mm, 1) - dt.timedelta(days=1))
+    return sorted({f'CY{d.year}Q{(d.month - 1) // 3 + 1}I' for d in ends})
+
+
+def fetch_frames(conn, tags, today):
+    n = 0
+    with conn.cursor() as cur:
+        cur.execute('select cik from companies where in_universe')
+        universe = {r[0] for r in cur.fetchall()}
+    for t in tags:
+        for p in periods(t, today):
+            url = f"https://data.sec.gov/api/xbrl/frames/{t['taxonomy']}/{t['tag']}/{t['uom']}/{p}.json"
+            resp = sec(url)
+            if resp.status_code == 404:
+                continue
+            if resp.status_code != 200:
+                log('SEC', t['tag'], p, resp.status_code)
+                continue
+            rows = [(d['cik'], t['tag'], p, d.get('start'), d.get('end'), d.get('val'), d.get('accn'))
+                    for d in resp.json().get('data', []) if d.get('cik') in universe]
+            if not rows:
+                continue
+            with conn.cursor() as cur:
+                cur.execute('create temp table if not exists _f (cik int, tag text, period text, start_date date, end_date date, val numeric, accn text) on commit drop')
+                cur.execute('truncate _f')
+                with cur.copy('copy _f from stdin') as cp:
+                    for r in rows:
+                        cp.write_row(r)
+                cur.execute('''insert into fin_raw (cik, tag, period, start_date, end_date, val, accn, fetched_at)
+                    select cik, tag, period, start_date, end_date, val, accn, now() from _f
+                    on conflict (cik, tag, period) do update set start_date = excluded.start_date, end_date = excluded.end_date,
+                      val = excluded.val, accn = excluded.accn, fetched_at = now(), repaired = null
+                    where fin_raw.accn is distinct from excluded.accn''')
+                n += cur.rowcount
+            conn.commit()
+    return n
+
+
+def repair(conn, tags, limit=200):
+    """Python version of briefing.repair_annual() for each suspect from suspects()."""
+    by_tag = {t['tag']: t for t in tags}
+    out = {}
+    with conn.cursor() as cur:
+        cur.execute('select s.cik, s.tag, s.period, r.val, r.end_date from suspects(%s) s join fin_raw r using (cik, tag, period)', (limit,))
+        todo = cur.fetchall()
+    for cik, tag, period, val, end in todo:
+        t = by_tag[tag]
+        resp = sec(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/{t['taxonomy']}/{tag}.json")
+        if resp.status_code != 200:
+            res = f'http {resp.status_code}'
+        else:
+            facts = [x for x in resp.json().get('units', {}).get(t['uom'], [])
+                     if x.get('form') in ('10-K', '10-K/A', '20-F', '20-F/A', '40-F', '10-KT') and x.get('fp') == 'FY'
+                     and x.get('start') and abs((dt.date.fromisoformat(x['end']) - end).days) <= 10
+                     and 340 <= (dt.date.fromisoformat(x['end']) - dt.date.fromisoformat(x['start'])).days <= 380]
+            facts.sort(key=lambda x: x.get('filed', ''), reverse=True)
+            with conn.cursor() as cur:
+                if not facts:
+                    cur.execute("insert into fin_bad values (%s,%s,%s,'auto:suspect, no 10-K fact') on conflict do nothing", (cik, tag, period))
+                    cur.execute("update fin_raw set repaired = 'flagged: no 10-K fact' where cik=%s and tag=%s and period=%s", (cik, tag, period))
+                    res = 'flagged'
+                elif float(facts[0]['val']) == float(val):
+                    cur.execute("update fin_raw set repaired = 'verified against 10-K' where cik=%s and tag=%s and period=%s", (cik, tag, period))
+                    res = 'ok'
+                else:
+                    f = facts[0]
+                    cur.execute('''update fin_raw set val=%s, start_date=%s, end_date=%s, accn=%s, repaired=%s
+                                   where cik=%s and tag=%s and period=%s''',
+                                (f['val'], f['start'], f['end'], f.get('accn'), f'frame {val} replaced by 10-K value', cik, tag, period))
+                    res = 'repaired'
+            conn.commit()
+        out[res] = out.get(res, 0) + 1
+    return out
+
+
+# ---------- load / dump ----------
+RAW_COLS = ['cik', 'tag', 'period', 'start_date', 'end_date', 'val', 'accn', 'fetched_at', 'repaired']
+
+
+def load_raw_rows(conn, rows):
+    with conn.cursor() as cur, cur.copy(f"copy fin_raw ({','.join(RAW_COLS)}) from stdin") as cp:
+        for r in rows:
+            cp.write_row(r)
+    conn.commit()
+
+
+def load_raw_from_supabase(conn):
+    after, total = 0, 0
+    while True:
+        x = rpc('tt_fin_export', {'p_what': 'raw', 'p_after': after, 'p_ciks': 150})
+        rows = x.get('rows') or []
+        if not rows:
+            break
+        load_raw_rows(conn, rows)
+        total += len(rows)
+        after = x['last']
+        log('raw from Supabase', total)
+    return total
+
+
+def load_raw_from_csv(conn, data):
+    text = gzip.decompress(data).decode()
+    with conn.cursor() as cur, cur.copy(f"copy fin_raw ({','.join(RAW_COLS)}) from stdin with (format csv, header true)") as cp:
+        cp.write(text)
+    conn.commit()
+    with conn.cursor() as cur:
+        cur.execute('select count(*) from fin_raw')
+        return cur.fetchone()[0]
+
+
+def dump_raw_csv(conn):
+    buf = io.BytesIO()
+    with conn.cursor() as cur, cur.copy(f"copy (select {','.join(RAW_COLS)} from fin_raw order by cik, tag, period) to stdout with (format csv, header true)") as cp:
+        with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0) as gz:
+            for chunk in cp:
+                gz.write(chunk)
+    return buf.getvalue()
+
+
+def table_json(conn, name):
+    with conn.cursor() as cur:
+        cur.execute(f'select coalesce(json_agg(t), \'[]\') from {name} t')
+        return cur.fetchone()[0]
+
+
+def load_ref(conn):
+    comps, tags, bad = rpc('tt_fin_export', {'p_what': 'companies'}), rpc('tt_fin_export', {'p_what': 'tags'}), rpc('tt_fin_export', {'p_what': 'bad'})
+    with conn.cursor() as cur:
+        with cur.copy('copy companies (cik, ticker, tickers, name, exchange, list_order, in_universe, updated_at, kind) from stdin') as cp:
+            for c in comps:
+                cp.write_row((c['cik'], c['ticker'], c.get('tickers'), c['name'], c.get('exchange'), c.get('list_order'), c.get('in_universe'), c.get('updated_at'), c.get('kind')))
+        for t in tags:
+            cur.execute('insert into fin_tags values (%s,%s,%s,%s,%s,%s,%s)', (t['taxonomy'], t['tag'], t['uom'], t['metric'], t['priority'], t['kind'], t['quarterly']))
+        for b in bad:
+            cur.execute('insert into fin_bad values (%s,%s,%s,%s) on conflict do nothing', (b['cik'], b['tag'], b['period'], b['reason']))
+    conn.commit()
+    log('reference', len(comps), 'companies', len(tags), 'tags', len(bad), 'flagged facts')
+    return tags
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--publish', action='store_true', help='write results to Supabase and R2')
+    ap.add_argument('--bootstrap', action='store_true', help='read raw facts from Supabase even if R2 has a snapshot')
+    ap.add_argument('--no-fetch', action='store_true', help='skip SEC downloads (rebuild only)')
+    a = ap.parse_args()
+    R = r2()
+    if a.publish and not R:
+        sys.exit('--publish needs the R2_* settings')
+    os.makedirs(OUT + '/company', exist_ok=True)
+    conn = psycopg.connect(os.environ['PGURL'], autocommit=False)
+    with conn.cursor() as cur:
+        cur.execute(open(os.path.join(os.path.dirname(__file__), 'fin_schema.sql')).read())
+        cur.execute('set search_path to briefing, public')
+    conn.commit()
+    with conn.cursor() as cur:
+        cur.execute("alter database %s set search_path to briefing, public" % conn.info.dbname)
+    conn.commit()
+    conn.close()
+    conn = psycopg.connect(os.environ['PGURL'], autocommit=False)
+
+    tags = load_ref(conn)
+    snap = None if (a.bootstrap or not R) else r2_get(R, 'fin/raw.csv.gz')
+    n_raw = load_raw_from_csv(conn, snap) if snap else load_raw_from_supabase(conn)
+    log('raw facts loaded', n_raw, '(R2 snapshot)' if snap else '(Supabase)')
+
+    report = {'raw_before': n_raw}
+    if not a.no_fetch:
+        report['frames_changed'] = fetch_frames(conn, tags, dt.date.today())
+        log('SEC frames changed rows', report['frames_changed'])
+        report['repair'] = repair(conn, tags)
+        log('repair', report['repair'])
+    with conn.cursor() as cur:
+        cur.execute('select flag_bad_facts(), rebuild_company_latest()')
+        report['fin_bad'], report['company_latest'] = cur.fetchone()
+        cur.execute('select rebuild_dividends()')
+        report['dividend_stats'] = cur.fetchone()[0]
+        cur.execute('select count(*) from fin_raw')
+        report['raw_after'] = cur.fetchone()[0]
+    conn.commit()
+    log('rebuilt', report)
+
+    small = {k: table_json(conn, k) for k in ('company_latest', 'dividend_years', 'dividend_stats', 'fin_bad')}
+    with conn.cursor() as cur:
+        cur.execute('select cik, kind from company_latest')
+        ciks = cur.fetchall()
+    hist, manifest = {}, {}
+    for cik, kind in ciks:
+        with conn.cursor() as cur:
+            cur.execute('select company_history(%s, %s)', (cik, kind))
+            body = json.dumps(cur.fetchone()[0], separators=(',', ':'), default=str).encode()
+        hist[cik] = body
+        manifest[str(cik)] = hashlib.md5(body).hexdigest()
+    raw_gz = dump_raw_csv(conn)
+    report['raw_csv_gz_bytes'] = len(raw_gz)
+    report['history_files'] = len(hist)
+    report['history_bytes'] = sum(len(b) for b in hist.values())
+
+    if not a.publish:
+        # Dry run: save outputs and compare with Supabase's current company_latest.
+        for k, v in small.items():
+            json.dump(v, open(f'{OUT}/{k}.json', 'w'), default=str)
+        open(f'{OUT}/raw.csv.gz', 'wb').write(raw_gz)
+        for cik in list(hist)[:25]:
+            open(f'{OUT}/company/{cik}.json', 'wb').write(hist[cik])
+        try:
+            live = {r['cik']: r for r in rpc('tt_fin_export', {'p_what': 'company_latest'})}
+            mine = {r['cik']: r for r in small['company_latest']}
+            diff = [c for c in mine if c in live and str(mine[c].get('revenue')) != str(live[c].get('revenue'))]
+            report['compare'] = {'supabase_rows': len(live), 'pipeline_rows': len(mine), 'only_pipeline': len(set(mine) - set(live)),
+                                 'only_supabase': len(set(live) - set(mine)), 'revenue_differs': len(diff), 'examples': diff[:10]}
+        except Exception as err:  # noqa: BLE001
+            report['compare'] = f'skipped: {err}'
+        json.dump(report, open(f'{OUT}/report.json', 'w'), indent=2, default=str)
+        log('dry run report', json.dumps(report, default=str))
+        return
+
+    # Publish: R2 first (history, raw snapshot), then the small tables in Supabase.
+    old = r2_get(R, 'fin/manifest.json')
+    old = json.loads(old) if old else {}
+    changed = [c for c in hist if old.get(str(c)) != manifest[str(c)]]
+    for i, cik in enumerate(changed):
+        r2_put(R, f'fin/company/{cik}.json', hist[cik], 'application/json')
+        if i % 200 == 0:
+            log('R2 company files', i, '/', len(changed))
+    r2_put(R, 'fin/raw.csv.gz', raw_gz, 'application/gzip')
+    r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
+    report['r2_company_files_written'] = len(changed)
+    for k, rows in small.items():
+        for i in range(0, max(len(rows), 1), 2000):
+            rpc('tt_fin_import', {'p_what': k, 'p_rows': rows[i:i + 2000], 'p_replace': i == 0})
+        log('Supabase', k, len(rows))
+    log('published', json.dumps(report, default=str))
+
+
+if __name__ == '__main__':
+    main()
