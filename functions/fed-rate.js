@@ -55,6 +55,7 @@ export async function onRequestGet({ env, request }) {
 <div class="stat"><div class="stat-label">Next decision</div><div class="stat-value">${next ? new Date(next[0] + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '—'}</div><div class="stat-sub">${next ? next[0].slice(0, 4) : ''}</div></div>
 </div>
 <h2 id="schedule">Upcoming FOMC meetings</h2>
+<p><a href="/fomc">Every decision and how markets reacted</a></p>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Meeting</th><th>Announcement</th></tr></thead><tbody>${sched}</tbody></table></div>
 ${affected.length ? `<h2 id="effects">Rates that move with the Fed</h2><div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Rate</th><th class="num">Now</th><th class="num">A year ago</th></tr></thead><tbody>${affected.map(([n, v]) => `<tr><td>${n}</td><td class="num">${p2(v.value)}</td><td class="num">${p2(v.year_ago)}</td></tr>`).join('')}</tbody></table></div>` : ''}
 <h2 id="history">Fed rate history</h2>
