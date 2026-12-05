@@ -296,6 +296,34 @@ def oews(yy):
     return out
 
 
+def fhfa_metro():
+    """FHFA All-Transactions HPI for ~410 metro areas and divisions (quarterly, NSA)."""
+    text = None
+    for url in ['https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_metro.csv',
+                'https://www.fhfa.gov/DataTools/Downloads/Documents/HPI/HPI_AT_metro.csv']:
+        try:
+            text = get(url).text
+            break
+        except Exception as err:
+            print('failed', url, err)
+    if text is None:
+        raise SystemExit('FHFA metro file not reachable')
+    out = {}
+    for r in csv.reader(io.StringIO(text)):
+        if len(r) < 5 or not r[1].strip().isdigit():
+            continue
+        try:
+            yr, q, v = int(r[2]), int(r[3]), float(r[4])
+        except ValueError:
+            continue
+        if yr < 1999:
+            continue
+        m = out.setdefault(r[1].strip(), {'n': r[0].strip(), 'q': []})
+        m['q'].append([f'{yr}Q{q}', v])
+    print('fhfa metros', len(out))
+    return out
+
+
 if __name__ == '__main__':
     which = sys.argv[1]
     import os
@@ -319,5 +347,7 @@ if __name__ == '__main__':
         json.dump(oews(sys.argv[2] if len(sys.argv) > 2 else '25'), open('data/oews.json', 'w'), separators=(',', ':'), default=str)
     elif which == 'fmr':
         json.dump(fmr(int(sys.argv[2]) if len(sys.argv) > 2 else 2027), open('data/fmr.json', 'w'), separators=(',', ':'))
+    elif which == 'fhfa':
+        json.dump(fhfa_metro(), open('data/fhfa_metro.json', 'w'), separators=(',', ':'))
     elif which == 'rpp':
         json.dump(rpp(), open('data/rpp.json', 'w'), separators=(',', ':'))

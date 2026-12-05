@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       which:
-        description: 'property, rpp, scf, eia or fmr (blank = all but fmr)'
+        description: 'property, rpp, scf, eia, fhfa or fmr (blank = all but fmr)'
         default: ''
       year:
         description: 'ACS 5-year end year'
@@ -36,6 +36,7 @@ jobs:
           if [ -z "$W" ] || [ "$W" = "rpp" ]; then python scripts/datasets.py rpp; fi
           if [ -z "$W" ] || [ "$W" = "scf" ]; then python scripts/datasets.py scf 2025; fi
           if [ -z "$W" ] || [ "$W" = "eia" ]; then python scripts/datasets.py eia; fi
+          if [ -z "$W" ] || [ "$W" = "fhfa" ]; then python scripts/datasets.py fhfa; fi
           if [ "$W" = "childcare" ]; then python scripts/datasets.py childcare; fi
           if [ "$W" = "homeowners" ]; then python scripts/datasets.py homeowners; fi
           if [ "$W" = "scorecard" ]; then python scripts/datasets.py scorecard; fi
