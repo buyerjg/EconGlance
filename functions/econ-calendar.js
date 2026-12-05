@@ -7,7 +7,12 @@ import { DECISIONS } from './fomc.js';
 export const CPI_RELEASES = [['2026-10', '2026-11-10'], ['2026-11', '2026-12-10'], ['2026-12', '2027-01-13'], ['2027-01', '2027-02-11'], ['2027-02', '2027-03-10'], ['2027-03', '2027-04-13'], ['2027-04', '2027-05-12'], ['2027-05', '2027-06-10'], ['2027-06', '2027-07-14'], ['2027-07', '2027-08-11'], ['2027-08', '2027-09-14'], ['2027-09', '2027-10-14'], ['2027-10', '2027-11-10'], ['2027-11', '2027-12-10']];
 export const JOBS_RELEASES = [['2026-10', '2026-11-06'], ['2026-11', '2026-12-04'], ['2026-12', '2027-01-08'], ['2027-01', '2027-02-05'], ['2027-02', '2027-03-05'], ['2027-03', '2027-04-02'], ['2027-04', '2027-05-07'], ['2027-05', '2027-06-04'], ['2027-06', '2027-07-02'], ['2027-07', '2027-08-06'], ['2027-08', '2027-09-03'], ['2027-09', '2027-10-08'], ['2027-10', '2027-11-05'], ['2027-11', '2027-12-03']];
 export const GDP_RELEASES = [['2026Q4', '2027-01-28', 'Advance'], ['2026Q4', '2027-02-25', 'Second'], ['2026Q4', '2027-03-31', 'Third'], ['2027Q1', '2027-04-29', 'Advance'], ['2027Q1', '2027-05-27', 'Second'], ['2027Q1', '2027-06-25', 'Third'], ['2027Q2', '2027-07-29', 'Advance'], ['2027Q2', '2027-08-25', 'Second'], ['2027Q2', '2027-09-30', 'Third'], ['2027Q3', '2027-10-28', 'Advance'], ['2027Q3', '2027-11-24', 'Second'], ['2027Q3', '2027-12-22', 'Third']];
-const PCE = [['2026-12', '2027-01-28'], ['2027-01', '2027-02-25'], ['2027-02', '2027-03-31'], ['2027-03', '2027-04-29'], ['2027-04', '2027-05-27'], ['2027-05', '2027-06-25'], ['2027-06', '2027-07-29'], ['2027-07', '2027-08-25'], ['2027-08', '2027-09-30'], ['2027-09', '2027-10-28'], ['2027-10', '2027-11-24'], ['2027-11', '2027-12-22']];
+export const PCE_RELEASES = [['2026-10', '2026-11-25'], ['2026-11', '2026-12-23'], ['2026-12', '2027-01-28'], ['2027-01', '2027-02-25'], ['2027-02', '2027-03-31'], ['2027-03', '2027-04-29'], ['2027-04', '2027-05-27'], ['2027-05', '2027-06-25'], ['2027-06', '2027-07-29'], ['2027-07', '2027-08-25'], ['2027-08', '2027-09-30'], ['2027-09', '2027-10-28'], ['2027-10', '2027-11-24'], ['2027-11', '2027-12-22']];
+
+// Census: census.gov/retail/release_schedule.html and census.gov/construction/soc/schedule.html (8:30 a.m. ET)
+export const RETAIL_RELEASES = [['2026-10', '2026-11-17'], ['2026-11', '2026-12-16'], ['2026-12', '2027-01-15'], ['2027-01', '2027-02-17'], ['2027-02', '2027-03-16'], ['2027-03', '2027-04-16'], ['2027-04', '2027-05-14'], ['2027-05', '2027-06-16'], ['2027-06', '2027-07-16'], ['2027-07', '2027-08-16'], ['2027-08', '2027-09-16'], ['2027-09', '2027-10-15'], ['2027-10', '2027-11-16'], ['2027-11', '2027-12-15']];
+export const HOUSING_RELEASES = [['2026-11', '2026-12-17'], ['2026-12', '2027-01-20'], ['2027-01', '2027-02-18'], ['2027-02', '2027-03-17'], ['2027-03', '2027-04-20'], ['2027-04', '2027-05-18'], ['2027-05', '2027-06-17'], ['2027-06', '2027-07-20'], ['2027-07', '2027-08-17'], ['2027-08', '2027-09-21'], ['2027-09', '2027-10-19'], ['2027-10', '2027-11-17'], ['2027-11', '2027-12-16']];
+export const NEW_HOME_SALES = [['2026-11', '2026-12-23'], ['2026-12', '2027-01-27'], ['2027-01', '2027-02-24'], ['2027-02', '2027-03-23'], ['2027-03', '2027-04-23'], ['2027-04', '2027-05-25'], ['2027-05', '2027-06-24'], ['2027-06', '2027-07-26'], ['2027-07', '2027-08-24'], ['2027-08', '2027-09-24'], ['2027-09', '2027-10-26'], ['2027-10', '2027-11-24'], ['2027-11', '2027-12-22']];
 
 const mon = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const dayLong = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -22,6 +27,8 @@ function results(S) {
     cpi: (ym) => { const d = `${ym}-01`, v = get('CPIAUCSL', d), y = get('CPIAUCSL', back(d, 12)), c = get('CPILFESL', d), cy = get('CPILFESL', back(d, 12)), m1 = get('CPIAUCSL', back(d, 1)); if (v == null) return null; return y ? `CPI ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}` : `CPI ${f1((v / m1 - 1) * 100)} m/m`; },
     jobs: (ym) => { const d = `${ym}-01`, p = get('PAYEMS', d), p1 = get('PAYEMS', back(d, 1)), u = get('UNRATE', d); if (p == null) return null; return `${p1 != null ? `${p - p1 >= 0 ? '+' : '−'}${Math.abs(Math.round(p - p1)).toLocaleString('en-US')}K jobs, ` : ''}unemployment ${u != null ? u.toFixed(1) + '%' : '—'}`; },
     gdp: (q) => { const v = get('A191RL1Q225SBEA', qDate(q)); return v == null ? null : `${f1(v)} annualized (latest estimate)`; },
+    retail: (ym) => { const d = `${ym}-01`, v = get('RSAFS', d), m1 = get('RSAFS', back(d, 1)); return v == null || m1 == null ? null : `Retail sales ${f1((v / m1 - 1) * 100)} m/m`; },
+    starts: (ym) => { const d = `${ym}-01`, v = get('HOUST', d), p = get('PERMIT', d); return v == null ? null : `Starts ${Math.round(v).toLocaleString('en-US')}K, permits ${p != null ? Math.round(p).toLocaleString('en-US') + 'K' : '—'} (annual rate)`; },
     pce: (ym) => { const d = `${ym}-01`, v = get('PCEPI', d), y = get('PCEPI', back(d, 12)), c = get('PCEPILFE', d), cy = get('PCEPILFE', back(d, 12)); if (v == null || !y) return null; return `PCE ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}`; },
   };
 }
@@ -31,7 +38,9 @@ function events() {
     ...CPI_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `Consumer Price Index (CPI), ${mon(r)}`, link: `/cpi/${r}`, res: (R) => R.cpi(r) })),
     ...JOBS_RELEASES.map(([r, d]) => ({ d, kind: 'Jobs', name: `Jobs report (Employment Situation), ${mon(r)}`, link: `/jobs-report/${r}`, res: (R) => R.jobs(r) })),
     ...GDP_RELEASES.map(([q, d, est]) => ({ d, kind: 'Growth', name: `GDP, ${qLabel(q)} (${est.toLowerCase()} estimate)`, link: `/gdp/${q.slice(0, 4)}-q${q.slice(5)}`, res: (R) => R.gdp(q) })),
-    ...PCE.map(([r, d]) => ({ d, kind: 'Inflation', name: `PCE prices and personal income, ${mon(r)}`, link: '/inflation-rate', res: (R) => R.pce(r) })),
+    ...PCE_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `PCE prices and personal income, ${mon(r)}`, link: `/pce/${r}`, res: (R) => R.pce(r) })),
+    ...RETAIL_RELEASES.map(([r, d]) => ({ d, kind: 'Spending', name: `Retail sales, ${mon(r)}`, link: `/retail-sales/${r}`, res: (R) => R.retail(r) })),
+    ...HOUSING_RELEASES.map(([r, d]) => ({ d, kind: 'Housing', name: `Housing starts and building permits, ${mon(r)}`, link: `/housing-market/${r}`, res: (R) => R.starts(r) })),
     ...DECISIONS.filter((d) => d >= '2026-11-01').map((d) => ({ d, kind: 'Fed', name: 'FOMC interest rate decision (2 p.m. ET)', link: `/fomc/${d.slice(0, 7)}`, res: () => null })),
   ].sort((a, b) => a.d.localeCompare(b.d));
 }
