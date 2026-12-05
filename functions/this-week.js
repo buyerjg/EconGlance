@@ -3,6 +3,7 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { events, results } from './econ-calendar.js';
+import { weeklyMovers } from './fx.js';
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const addDays = (s, n) => { const t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return iso(t); };
@@ -29,19 +30,28 @@ export const valueText = fmt;
 
 export async function weekData(env, now = new Date()) {
   const w = weekWindow(now);
-  const [S, mk] = await Promise.all([rpc(env, 'tt_macro_recent', { p_months: 6 }).catch(() => ({})), rpc(env, 'tt_week_markets').catch(() => [])]);
+  const [S, mk, fxd] = await Promise.all([rpc(env, 'tt_macro_recent', { p_months: 6 }).catch(() => ({})), rpc(env, 'tt_week_markets').catch(() => []), rpc(env, 'tt_fx').catch(() => ({}))]);
   const R = results(S);
   const all = events();
   const ahead = all.filter((x) => x.d >= w.today && x.d <= w.end);
   const recent = all.filter((x) => x.d >= w.prevStart && x.d < w.today).map((x) => ({ ...x, result: x.res(R) })).reverse();
-  return { ...w, ahead, recent, markets: mk || [] };
+  return { ...w, ahead, recent, markets: mk || [], fx: fxPicks(weeklyMovers(fxd && fxd.rates)) };
 }
+
+// Biggest dollar gain, biggest loss, plus the euro, yen and won.
+export function fxPicks(M) {
+  if (!M.length) return [];
+  const pick = [M[0], M[M.length - 1], ...M.filter((r) => ['EUR', 'JPY', 'KRW', 'GBP', 'MXN'].includes(r.code))];
+  return pick.filter((r, i) => pick.findIndex((z) => z.code === r.code) === i);
+}
+export const fxVal = (v) => (+v).toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 2 : 4, minimumFractionDigits: v >= 100 ? 2 : 4 });
+export const fxPct = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
 
 // "CPI, retail sales and the Fed decision" from the week's releases.
 export function headline(ahead) {
   const names = [];
   for (const x of ahead) {
-    const n = x.kind === 'Fed' ? 'the Fed decision' : x.name.split(',')[0].replace(/ \(.*\)/, '').replace('Consumer Price Index', 'CPI').replace('Jobs report', 'the jobs report').replace('Housing starts and building permits', 'housing starts').replace('Retail sales', 'retail sales').replace('Trade balance', 'the trade deficit').replace('PCE prices and personal income', 'PCE inflation');
+    const n = x.kind === 'Fed' ? 'the Fed decision' : x.name.split(',')[0].replace(/ \(.*\)/, '').replace('Consumer Price Index', 'CPI').replace('Producer Price Index', 'PPI').replace('Jobs report', 'the jobs report').replace('Housing starts and building permits', 'housing starts').replace('Retail sales', 'retail sales').replace('Trade balance', 'the trade deficit').replace('PCE prices and personal income', 'PCE inflation');
     if (!names.includes(n)) names.push(n);
   }
   if (!names.length) return 'a quiet week for US data';
@@ -69,6 +79,7 @@ ${aheadHtml}
 ${recentHtml}
 <h2 id="markets">Rates, dollar and energy over the past week</h2>
 ${mkHtml}
+${d.fx.length ? `<h2 id="dollar">The dollar this week</h2><div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Per US dollar</th><th class="num">Latest</th><th class="num">1 week</th></tr></thead><tbody>${d.fx.map((r) => `<tr><td><a href="/exchange-rates/usd-to-${r.code.toLowerCase()}">${e(r.name)} (${r.code})</a></td><td class="num">${fxVal(r.v)}</td><td class="num">${fxPct(r.wk)}</td></tr>`).join('')}</tbody></table></div><p><a href="/exchange-rates/weekly">All 20 currencies this week</a></p>` : ''}
 <p class="note">bp = basis points (0.01 percentage point). Sources: Federal Reserve, Freddie Mac, EIA, Cboe (VIX, reprinted with permission), via FRED; release dates from BLS, BEA and the Census Bureau.</p>
 <section class="chart-box"><h2>Get this every Monday</h2><p>A short email with the week’s data calendar and last week’s results. Free; unsubscribe anytime.</p><form class="foot-sub" method="post" action="/email/subscribe" data-subscribe><div class="sub-row"><input type="email" name="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address"><input type="hidden" name="weekly" value="1"><input type="hidden" name="source" value="this-week"><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn" type="submit">Subscribe</button></div><p class="sub-msg" role="status" aria-live="polite"></p></form></section>
 <p><a href="/economic-calendar">Full economic calendar</a> · <a href="/fomc">FOMC meetings</a> · <a href="/indicators">All indicators</a></p>`;

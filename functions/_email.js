@@ -5,7 +5,7 @@
 // required in commercial email under the US CAN-SPAM Act).
 import { rpc, escapeHtml as e } from './_lib.js';
 import { money, moneyWords, companyName, quarterName, dateText } from './_fin.js';
-import { weekData, headline, moveText, valueText, dayName, shortDate } from './this-week.js';
+import { weekData, headline, moveText, valueText, dayName, shortDate, fxVal, fxPct } from './this-week.js';
 
 const VERB = { new: 'new position', added: 'added', reduced: 'cut', sold: 'sold out' };
 
@@ -112,6 +112,7 @@ export async function weeklyContent(env) {
   const ahead = d.ahead.map((x) => row(`<a href="${e(site + x.link)}" style="color:#142221">${e(x.name)}</a>`, e(dayName(x.d).replace(/, .*/, '') + (x.kind === 'Fed' ? ' 2 p.m.' : ' 8:30 a.m.')), null)).join('');
   const recent = d.recent.filter((x) => x.result).map((x) => row(`<a href="${e(site + x.link)}" style="color:#142221">${e(x.name)}</a>`, e(x.result), null)).join('');
   const mk = d.markets.map((m) => { const mv = moveText(m); const up = /^\+/.test(mv), dn = /^−/.test(mv); return row(e(m.name), e(valueText(m, m.value)), e(mv), up ? '#137a45' : dn ? '#c03a2b' : '#58696a'); }).join('');
+  const fx = d.fx.map((r) => row(`<a href="${e(site)}/exchange-rates/usd-to-${r.code.toLowerCase()}" style="color:#142221">${e(r.code)} per dollar</a>`, e(fxVal(r.v)), e(fxPct(r.wk)), r.wk > 0 ? '#137a45' : r.wk < 0 ? '#c03a2b' : '#58696a')).join('');
   const fil = filings.slice(0, 8).map((m) => `<li style="margin:4px 0"><a href="${e(site)}/investor/${e(m.slug)}" style="color:#0b6e69">${e(String(m.person || m.display_name).replace(/\s*\(.*\)$/, ''))}</a>: ${e(quarterName(m.period))}, ${e(money(m.total_value))}${(m.buys || [])[0] ? `, biggest buy ${e(companyName(m.buys[0].name))}` : ''}</li>`).join('');
   const subject = `The week ahead: ${h.charAt(0).toUpperCase() + h.slice(1)}`;
   const preheader = `US economic data for the week of ${shortDate(d.start)}, last week's numbers and how rates moved.`;
@@ -119,6 +120,7 @@ export async function weeklyContent(env) {
 ${ahead ? `${h2('The week ahead (Eastern time)')}${tbl(ahead)}` : ''}
 ${recent ? `${h2('What last week’s data showed')}${tbl(recent)}` : ''}
 ${mk ? `${h2('Rates, dollar and energy over the past week')}${tbl(mk)}` : ''}
+${fx ? `${h2('The dollar this week')}${tbl(fx)}` : ''}
 ${fil ? `${h2('New 13F filings this week')}<ul style="padding-left:18px">${fil}</ul>` : ''}
 ${btn(site + '/this-week', 'See the full week')}`;
   return { subject, preheader, body };

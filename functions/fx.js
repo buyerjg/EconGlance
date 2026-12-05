@@ -44,6 +44,38 @@ function run() { var a = +$('fx-a').value || 0, fr = $('fx-f').value, to = $('fx
 </script>`;
 }
 
+// Weekly movers, shared with /exchange-rates/weekly and the Monday email.
+export function weeklyMovers(raw) {
+  return (raw || []).filter((r) => CCY[r.id]).map(normalize).filter((r) => r.v && r.w).map((r) => ({ ...r, wk: (r.v / r.w - 1) * 100, yr: r.y ? (r.v / r.y - 1) * 100 : null })).sort((a, b) => b.wk - a.wk);
+}
+const sp = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
+
+// GET /exchange-rates/weekly
+export async function weekly({ env, request }) {
+  const url = new URL(request.url);
+  let d;
+  try { d = await rpc(env, 'tt_fx'); } catch (err) { return unavailable('The dollar this week'); }
+  const M = weeklyMovers(d.rates);
+  if (!M.length) return unavailable('The dollar this week');
+  const date = M.reduce((a, r) => (r.date > a ? r.date : a), '');
+  const up = M.filter((r) => r.wk > 0.05).length, down = M.filter((r) => r.wk < -0.05).length;
+  const krw = M.find((r) => r.code === 'KRW'), eur = M.find((r) => r.code === 'EUR'), jpy = M.find((r) => r.code === 'JPY');
+  const lede = `In the week to ${day(date)}, the US dollar ${up > down ? 'strengthened' : up < down ? 'weakened' : 'was mixed'} against most major currencies, rising against ${up} and falling against ${down} of the ${M.length} tracked by the Federal Reserve. It gained the most against the ${M[0].name} (${sp(M[0].wk)}) and lost the most against the ${M[M.length - 1].name} (${sp(M[M.length - 1].wk)}).${[eur, jpy, krw].filter(Boolean).map((r) => ` One dollar bought ${fmt(r.v)} ${r.code} (${sp(r.wk)} on the week).`).join('')}`;
+  const rows = M.map((r) => `<tr><td><a href="/exchange-rates/usd-to-${r.code.toLowerCase()}">USD/${r.code}</a></td><td>${e(r.name)}</td><td class="num"><strong>${fmt(r.v)}</strong></td><td class="num">${fmt(r.w)}</td><td class="num${r.wk < 0 ? ' down' : ''}">${sp(r.wk)}</td><td class="num">${sp(r.yr)}</td><td><a href="/send-money-abroad/usd-to-${r.code.toLowerCase()}">Send money</a></td></tr>`).join('');
+  const body = `<p class="crumbs"><a href="/exchange-rates">Exchange rates</a></p>
+<h1>The dollar this week: ${e(M[0].code)} ${e(sp(M[0].wk))}, ${e(M[M.length - 1].code)} ${e(sp(M[M.length - 1].wk))}</h1>
+<p class="lede">${e(lede)}</p>
+<p class="note">A plus sign means one dollar buys more of the other currency than a week earlier (the dollar gained).</p>
+<div class="table-wrap"><table><thead><tr><th>Pair</th><th>Currency</th><th class="num">Latest</th><th class="num">A week earlier</th><th class="num">1 week</th><th class="num">1 year</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+<p><a href="/this-week">This week in the economy</a> · <a href="/send-money-abroad">Cost of sending money abroad</a> · <a href="/indicator/DTWEXBGS">Trade-weighted dollar index</a></p>
+<p class="note">${e(SOURCE)}</p>`;
+  return html(page({
+    title: `The Dollar This Week (${day(date)}): Weekly Exchange Rate Changes | ${SITE_NAME}`,
+    description: 'How the US dollar moved against 20 currencies over the past week and year, from Federal Reserve data: euro, yen, won, pound, peso and more.',
+    canonical: `${url.origin}/exchange-rates/weekly`, path: '/exchange-rates', body,
+  }), { maxAge: 3600 });
+}
+
 // GET /exchange-rates
 export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
@@ -100,6 +132,9 @@ export async function pair({ env, params, request }) {
 ${converter(rates, 'USD', r.code)}
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>US dollars</th><th class="num">${r.code}</th></tr></thead><tbody>${t1}</tbody></table></div>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>${r.code}</th><th class="num">US dollars</th></tr></thead><tbody>${t2}</tbody></table></div>
+<h2 id="week">USD/${r.code} this week</h2>
+<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Date</th><th class="num">${r.code} per USD</th><th class="num">Daily change</th></tr></thead><tbody>${daily.slice(-6).map((p, i, a) => (i === 0 ? '' : `<tr><td>${new Date(p[0] + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}</td><td class="num">${fmt(p[1])}</td><td class="num">${pct(p[1], a[i - 1][1])}</td></tr>`)).reverse().join('')}</tbody></table></div>
+<p>Week change: <strong>${pct(r.v, r.w)}</strong> · Month: ${pct(r.v, r.m)} · Year: ${pct(r.v, r.y)} · <a href="/exchange-rates/weekly">All currencies this week</a> · <a href="/send-money-abroad/usd-to-${r.code.toLowerCase()}">Cost of sending dollars to ${e(r.code)}</a></p>
 <h2 id="year">USD/${r.code} over the past year</h2>
 ${c1}
 <h2 id="history">Long-term history</h2>
