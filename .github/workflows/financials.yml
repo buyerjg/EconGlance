@@ -1,7 +1,7 @@
 name: Company financials
 
-# Replaces the Supabase jobs sec-financials and dividends once R2 is set up (see README "Moving financials to R2").
-# Until then run it by hand without "publish" to check the results; it changes nothing.
+# Replaces the Supabase jobs sec-financials and dividends (cut over 2026-12-07).
+# Scheduled runs publish; a manual run without "publish" only checks the results.
 on:
   workflow_dispatch:
     inputs:
@@ -17,8 +17,8 @@ on:
         description: 'Skip SEC downloads (rebuild only)'
         type: boolean
         default: false
-  # schedule:
-  #   - cron: '40 22 * * *'   # enable at cutover, then unschedule the Supabase jobs
+  schedule:
+    - cron: '40 22 * * *'
 
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           ARGS=""
-          [ "${{ inputs.publish }}" = "true" ] && ARGS="$ARGS --publish"
+          [ "${{ inputs.publish }}" = "true" ] || [ "${{ github.event_name }}" = "schedule" ] && ARGS="$ARGS --publish"
           [ "${{ inputs.bootstrap }}" = "true" ] && ARGS="$ARGS --bootstrap"
           [ "${{ inputs.no_fetch }}" = "true" ] && ARGS="$ARGS --no-fetch"
           python scripts/financials.py $ARGS
