@@ -22,7 +22,7 @@
     // Sending stays off until SITE_URL and a provider key are set.
     // SITE_URL e.g. "https://econglance.com", EMAIL_FROM e.g. "EconGlance <brief@econglance.com>",
     // MAIL_ADDRESS = a postal address shown in email footers (US CAN-SPAM rule for commercial email).
-    "SITE_URL": "",
+    "SITE_URL": "https://econglance.com",
     "EMAIL_FROM": "",
     "MAIL_ADDRESS": ""
   },
@@ -31,6 +31,11 @@
   // Cloudflare R2 bucket for large data (company financial history). Uncomment after creating the bucket
   // "econglance-data" in Cloudflare > R2; see README "Moving financials to R2".
   // "r2_buckets": [{ "binding": "FIN", "bucket_name": "econglance-data" }],
+  // Custom domains (the zone is on this Cloudflare account); www redirects to the apex in src/worker.js.
+  "routes": [
+    { "pattern": "econglance.com", "custom_domain": true },
+    { "pattern": "www.econglance.com", "custom_domain": true }
+  ],
   "triggers": { "crons": ["*/10 * * * *", "7 11 * * 1", "23 18 * * *"] },
   "observability": { "enabled": true }
 }

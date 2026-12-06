@@ -163,6 +163,14 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // One host: send www. and the workers.dev address to the main domain once SITE_URL is set.
+    if (env.SITE_URL) {
+      const home = new URL(env.SITE_URL);
+      if (url.host !== home.host && (url.host === 'www.' + home.host || url.host.endsWith('.workers.dev'))) {
+        return Response.redirect(home.origin + url.pathname + url.search, 301);
+      }
+    }
+
     // One address per page: drop trailing slashes (/etfs/ -> /etfs).
     if (url.pathname.length > 1 && url.pathname.endsWith('/') && !url.pathname.startsWith('/login')) {
       url.pathname = url.pathname.replace(/\/+$/, '');
