@@ -8,6 +8,7 @@ import datetime as dt
 import json
 import os
 import sys
+import time
 import urllib.request
 
 WARN = 0.7  # warn at 70% of a free limit
@@ -30,8 +31,14 @@ def check(name, used, limit, unit):
 
 def post(url, headers, body):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={**headers, 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    for attempt in range(3):  # a busy moment (e.g. a data import) shouldn't fail the check
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)
+        except (TimeoutError, OSError):
+            if attempt == 2:
+                raise
+            time.sleep(60)
 
 
 # Supabase database size
