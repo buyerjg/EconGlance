@@ -352,8 +352,8 @@ def main():
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
     for k, rows in small.items():
-        for i in range(0, max(len(rows), 1), 1000):
-            rpc('tt_fin_import', {'p_what': k, 'p_rows': rows[i:i + 1000], 'p_replace': i == 0})
+        for i in range(0, max(len(rows), 1), 500):
+            rpc('tt_fin_import', {'p_what': k, 'p_rows': rows[i:i + 500], 'p_replace': i == 0})
         log('Supabase', k, len(rows))
     log('published', json.dumps(report, default=str))
 
