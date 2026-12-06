@@ -63,7 +63,7 @@ ${mChart}
 <h2 id="daily">Daily deposits, last 90 days ($ millions)</h2>
 ${lineChart([{ name: 'Daily deposits', points: daily.slice(-63).map(([d, v]) => [d, v]) }], { unit: '', decimals: 0, label: 'Customs duties, taxes and fees deposited each business day, millions of dollars' })}
 <p class="note">This month so far: ${Bs(mtd)} vs. ${Bs(mtdLy)} over the same days a year ago. Importers often pay in large lumps, so single days swing widely.</p>
-<p><a href="/trade-deficit">Trade deficit and import prices</a> · <a href="/national-debt">National debt</a> · <a href="/playbooks/dalio-debt-cycle">Dalio debt-cycle dashboard</a></p>
+<p><a href="/tariff-refunds">IEEPA tariff refund tracker</a> · <a href="/trade-deficit">Trade deficit and import prices</a> · <a href="/national-debt">National debt</a> · <a href="/playbooks/dalio-debt-cycle">Dalio debt-cycle dashboard</a></p>
 ${faqBlock(faq)}
 <p class="note">Sources: US Treasury, Bureau of the Fiscal Service — Monthly Treasury Statement (Table 4, customs duties) and Daily Treasury Statement (deposits: “DHS – Customs Duties, Taxes, and Fees”), via the Fiscal Data API. Updated each business day.</p>`;
   return html(page({ title: `Tariff Revenue Tracker: ${Bs(last[1])} Net in ${mon(lm)}, Updated Daily | ${SITE_NAME}`, description: `US tariff revenue: ${B(last[1])} net customs duties in ${mon(lm)}, ${B(byFy[curFy])} so far in fiscal ${curFy}. Gross collections, refunds and daily deposits from Treasury data.`, canonical: `${url.origin}/tariff-revenue`, path: '/trade-deficit', body, jsonld: ld(faq) }), { maxAge: 3600 });
@@ -110,4 +110,52 @@ ${interest ? `<tr><td>Federal interest payments, annual rate (${e(mon(interest[0
 ${faqBlock(faq)}
 <p class="note">Sources: US Treasury, Bureau of the Fiscal Service, Debt to the Penny (via the Fiscal Data API); population (BEA) and debt-to-GDP and interest payments (BEA, OMB) via FRED. Per-person figure divides total debt by the US resident population.</p>`;
   return html(page({ title: `US National Debt Today: ${T(v, 2)} (${day(ld0)}) | ${SITE_NAME}`, description: `The US national debt is ${T(v, 3)}, up ${T(v - y1[1])} in a year (${B(perDay)} a day). Debt held by the public, trust funds, per-person debt and a chart since 2015.`, canonical: `${url.origin}/national-debt`, path: '/indicators', body, jsonld: ld(faq) }), { maxAge: 3600 });
+}
+
+// GET /tariff-refunds — IEEPA tariff refunds after Learning Resources v. Trump (Feb. 20, 2026), measured from Treasury's
+// monthly customs refunds above their pre-ruling baseline, against CBP's estimate of $166 billion in IEEPA duties paid.
+export const IEEPA = { owed: 166e9, ruling: '2026-02-20', start: '2026-03-01', baseFrom: '2025-01-01' };
+export async function refunds({ env, request }) {
+  const url = new URL(request.url);
+  let obs;
+  try { obs = await rpc(env, 'tt_obs', { p_ids: ['TSY_CUSTOMS_REFUND', 'TSY_CUSTOMS_GROSS', 'TSY_CUSTOMS_NET'], p_start: '2024-01-01', p_monthly: false }); } catch (err) { return unavailable('Tariff refund tracker'); }
+  const refund = pts(obs, 'TSY_CUSTOMS_REFUND'), gross = pts(obs, 'TSY_CUSTOMS_GROSS');
+  if (!refund.length) return unavailable('Tariff refund tracker');
+  const pre = refund.filter((p) => p[0] >= IEEPA.baseFrom && p[0] < IEEPA.start), base = pre.reduce((a, p) => a + p[1], 0) / Math.max(1, pre.length);
+  const post = refund.filter((p) => p[0] >= IEEPA.start);
+  let cum = 0;
+  const cumPts = post.map(([d, v]) => { cum += Math.max(0, v - base); return [d, +(cum / 1e9).toFixed(1)]; });
+  const lm = refund[refund.length - 1][0], total = post.reduce((a, p) => a + p[1], 0), share = Math.min(100, 100 * cum / IEEPA.owed);
+  const peak = post.reduce((a, p) => (p[1] > a[1] ? p : a), ['', 0]);
+  const g = (d) => (gross.find((p) => p[0] === d) || [])[1];
+  const rows = post.slice().reverse().map(([d, v]) => `<tr><td>${mon(d)}</td><td class="num">${Bs(v)}</td><td class="num">${Bs(Math.max(0, v - base))}</td><td class="num">${g(d) ? Bs(g(d)) : '—'}</td></tr>`).join('');
+  const chart = lineChart([{ name: 'Cumulative excess refunds', points: cumPts }, { name: 'IEEPA duties paid (CBP estimate)', points: cumPts.map(([d]) => [d, IEEPA.owed / 1e9]) }], { unit: '', decimals: 0, label: 'Customs refunds above the normal monthly level since March 2026, billions of dollars' });
+  const lede = `Treasury refunded ${B(total)} in customs duties from March through ${mon(lm)}, about ${B(cum)} more than the usual pace of ${B(base)} a month. That excess is a running estimate of tariff refunds triggered by the Supreme Court’s February 20, 2026 ruling that the International Emergency Economic Powers Act does not authorize tariffs — roughly ${Math.round(share)}% of the ${B(IEEPA.owed)} in IEEPA duties that Customs and Border Protection says importers paid (refunds also include interest).`;
+  const faq = [
+    ['Who gets IEEPA tariff refunds?', 'The importer of record — the company that filed the customs entry and paid the duty. Consumers who paid higher prices are not refunded directly. More than 330,000 importers paid IEEPA duties on over 53 million entries.'],
+    ['How do importers claim a refund?', 'Through CBP’s CAPE (Consolidated Administration and Processing of Entries) function in the ACE portal, which opened in April 2026. Refunds started going out in mid-May, in phases by entry type. CBP warns that only the ACE portal processes these refunds; outside sites offering to do it are not official.'],
+    ['How much has been refunded so far?', `This page estimates about ${B(cum)} through ${mon(lm)} from Treasury’s Monthly Treasury Statement. CBP reported in a court filing that it had paid $100 billion as of July 31, 2026. The figures differ in timing and because Treasury’s refunds include interest and ordinary non-IEEPA refunds.`],
+    ['Are other tariffs affected?', 'No. Section 232 tariffs on steel, aluminum, autos and other goods and Section 301 tariffs on China rest on different laws and are still collected.'],
+  ];
+  const body = `<h1>Tariff refund tracker: about ${e(B(cum))} returned to importers</h1>
+<p class="lede">${e(lede)}</p>
+<div class="stat-row">
+<div class="stat"><div class="stat-label">Excess refunds since March 2026</div><div class="stat-value">${Bs(cum)}</div><div class="stat-sub">${Math.round(share)}% of ${Bs(IEEPA.owed)} owed</div></div>
+<div class="stat"><div class="stat-label">Refunds in ${e(mon(lm))}</div><div class="stat-value">${Bs(refund[refund.length - 1][1])}</div><div class="stat-sub">normal month: ${Bs(base)}</div></div>
+<div class="stat"><div class="stat-label">Largest month</div><div class="stat-value">${Bs(peak[1])}</div><div class="stat-sub">${peak[0] ? e(mon(peak[0])) : '—'}</div></div>
+</div>
+<h2 id="progress">Refund progress</h2>
+${chart}
+<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Month</th><th class="num">Customs refunds</th><th class="num">Above normal</th><th class="num">Gross duties collected</th></tr></thead><tbody>${rows}</tbody></table></div>
+<h2 id="timeline">Timeline</h2>
+<div class="table-wrap"><table class="narrow-table wide"><tbody>
+<tr><td>Feb. 20, 2026</td><td>Supreme Court rules 6–3 in <em>Learning Resources v. Trump</em> that IEEPA does not authorize tariffs.</td></tr>
+<tr><td>April 2026</td><td>CBP opens the CAPE refund function in the ACE portal.</td></tr>
+<tr><td>May 12, 2026</td><td>First refunds paid; CBP reports a first wave of about $35.5 billion cleared.</td></tr>
+<tr><td>July 31, 2026</td><td>CBP tells the Court of International Trade it has paid $100 billion.</td></tr>
+</tbody></table></div>
+${faqBlock(faq)}
+<p><a href="/tariff-revenue">Tariff revenue tracker</a> · <a href="/trade-deficit">Trade deficit</a> · <a href="/national-debt">National debt</a></p>
+<p class="note">Method: monthly customs refunds from the Monthly Treasury Statement minus the average monthly refund from January 2025 to February 2026 (${Bs(base)}), summed from March 2026. This is an estimate; it includes interest and any unusual non-IEEPA refunds. Sources: US Treasury, Bureau of the Fiscal Service; CBP filings with the Court of International Trade; CBP estimate of $166 billion in IEEPA duties.</p>`;
+  return html(page({ title: `Tariff Refund Tracker: ${Bs(cum)} of IEEPA Tariffs Refunded | ${SITE_NAME}`, description: `How much of the ${Bs(IEEPA.owed)} in IEEPA tariffs struck down by the Supreme Court has been refunded: about ${B(cum)} through ${mon(lm)}, from monthly Treasury data.`, canonical: `${url.origin}/tariff-refunds`, path: '/trade-deficit', body, jsonld: ld(faq) }), { maxAge: 21600 });
 }

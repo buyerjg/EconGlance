@@ -21,6 +21,7 @@ const R = {
   age65: { single: 2050, hoh: 2050, mfj: 1650 }, // additional standard deduction per person 65+ or blind
   senior: 6000, seniorPhase: { single: 75000, hoh: 75000, mfj: 150000 }, // new $6,000 deduction, reduced 6% of MAGI above threshold
   tips: 25000, ot: { single: 12500, hoh: 12500, mfj: 25000 }, tipPhase: { single: 150000, hoh: 150000, mfj: 300000 }, // reduced $100 per $1,000 above
+  car: 10000, carPhase: { single: 100000, hoh: 100000, mfj: 200000 }, // reduced $200 per $1,000 above
   ctc: 2200, actc: 1700, ctcPhase: { single: 200000, hoh: 200000, mfj: 400000 },
   eitc: EITC,
 };
@@ -46,6 +47,7 @@ function estimator() {
 <label>Children under 17<input id="tr-k" type="number" min="0" max="10" value="0"></label>
 <label>Qualified tips ($)<input id="tr-tips" type="number" min="0" step="100" value="0"></label>
 <label>Overtime premium, the “half” in time-and-a-half ($)<input id="tr-ot" type="number" min="0" step="100" value="0"></label>
+<label>Interest on a new US-assembled car loan ($)<input id="tr-car" type="number" min="0" step="100" value="0"></label>
 <label>People 65 or older on the return<select id="tr-65"><option value="0">None</option><option value="1">One</option><option value="2">Two</option></select></label>
 <label>Earned income tax credit<select id="tr-ei"><option value="1">Include if eligible</option><option value="0">Leave out</option></select></label>
 </div>
@@ -73,7 +75,8 @@ function estimator() {
     var tips = Math.max(0, Math.min(n('tr-tips'), R.tips) - cut);
     var ot = Math.max(0, Math.min(n('tr-ot'), R.ot[st]) - cut);
     var senior = Math.max(0, s65 * R.senior - Math.max(0, agi - R.seniorPhase[st]) * 0.06);
-    var taxable = Math.max(0, agi - std - tips - ot - senior);
+    var car = Math.max(0, Math.min(n('tr-car'), R.car) - Math.ceil(Math.max(0, agi - R.carPhase[st]) / 1000) * 200);
+    var taxable = Math.max(0, agi - std - tips - ot - car - senior);
     var bt = bracket(st, taxable), tax = bt[0];
     var ctc = Math.max(0, kids * R.ctc - Math.ceil(Math.max(0, agi - R.ctcPhase[st]) / 1000) * 50);
     var nonref = Math.min(tax, ctc);
@@ -86,8 +89,8 @@ function estimator() {
     var bal = paid + refundable - owed;
     $('tr-result').textContent = bal >= 0 ? 'Estimated refund: ' + usd(bal) : 'You may owe: ' + usd(-bal);
     $('tr-detail').textContent = 'Taxable income ' + usd(taxable) + ', top bracket ' + bt[1] + '%. Your 2026 federal income tax after credits is about ' + usd(owed - refundable) + ', or ' + (agi ? (100 * (owed - refundable) / agi).toFixed(1) : '0.0') + '% of income.';
-    var rows = [['Total income', agi], ['Standard deduction', -std], ['Tips deduction', -tips], ['Overtime deduction', -ot], ['Senior deduction', -senior], ['Taxable income', taxable], ['Income tax', tax], ['Child tax credit', -(nonref + refundable - ei)], ['Earned income credit', -ei], ['Tax withheld and paid', -paid]];
-    $('tr-rows').innerHTML = rows.filter(function (r, i) { return r[1] !== 0 || i === 0 || i === 5 || i === 6; }).map(function (r) { return '<tr><td>' + r[0] + '</td><td class="num">' + (r[1] < 0 ? '−' : '') + usd(Math.abs(r[1])) + '</td></tr>'; }).join('') + '<tr class="changed"><td>' + (bal >= 0 ? 'Refund' : 'Amount owed') + '</td><td class="num">' + usd(Math.abs(bal)) + '</td></tr>';
+    var rows = [['Total income', agi], ['Standard deduction', -std], ['Tips deduction', -tips], ['Overtime deduction', -ot], ['Car loan interest deduction', -car], ['Senior deduction', -senior], ['Taxable income', taxable], ['Income tax', tax], ['Child tax credit', -(nonref + refundable - ei)], ['Earned income credit', -ei], ['Tax withheld and paid', -paid]];
+    $('tr-rows').innerHTML = rows.filter(function (r, i) { return r[1] !== 0 || i === 0 || i === 6 || i === 7; }).map(function (r) { return '<tr><td>' + r[0] + '</td><td class="num">' + (r[1] < 0 ? '−' : '') + usd(Math.abs(r[1])) + '</td></tr>'; }).join('') + '<tr class="changed"><td>' + (bal >= 0 ? 'Refund' : 'Amount owed') + '</td><td class="num">' + usd(Math.abs(bal)) + '</td></tr>';
   }
   document.querySelectorAll('#calculator input, #calculator select').forEach(function (el) { el.addEventListener('input', run); });
   run();
@@ -117,11 +120,11 @@ ${estimator()}
 ${dateTable}
 <h2 id="faq">Questions</h2>
 ${f.html}
-<p>Related: <a href="/tax-brackets">2026 and 2027 tax brackets</a> · <a href="/paycheck-calculator">paycheck calculator</a> · <a href="/health-insurance">ACA premium tax credit</a></p>
+<p>Related: <a href="/tax-brackets">2026 and 2027 tax brackets</a> · <a href="/paycheck-calculator">paycheck calculator</a> · <a href="/child-tax-credit-calculator">child tax credit calculator</a> · <a href="/salt-deduction-calculator">SALT deduction calculator</a> · <a href="/new-tax-deductions">new deductions for tips, overtime, car loans and seniors</a> · <a href="/aca-subsidy-calculator">ACA premium tax credit</a></p>
 <p class="note">${e(SOURCE)}</p>`;
   return html(page({
     title: `Tax Refund Calculator 2027 (2026 Tax Year): Estimate Your Federal Refund | ${SITE_NAME}`,
-    description: 'Free federal tax refund estimator for 2026 returns filed in 2027, with the new tips, overtime and senior deductions and the $2,200 child tax credit.',
+    description: 'Free federal tax refund estimator for 2026 returns filed in 2027, with the new tips, overtime and senior deductions, the deduction for up to $10,000 of interest on a loan for a new US-assembled vehicle, and the $2,200 child tax credit.',
     canonical: `${url.origin}/tax-refund-calculator`, path: '/tax-refund-calculator', body, jsonld: f.ld,
   }), { maxAge: 86400 });
 }
