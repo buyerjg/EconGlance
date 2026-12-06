@@ -26,12 +26,31 @@ def log(*a):
 
 
 # ---------- Supabase ----------
+def _clean(v):
+    # JSON has no NaN/Infinity; PostgREST rejects them with 400.
+    if isinstance(v, float) and (v != v or v in (float('inf'), float('-inf'))):
+        return None
+    if isinstance(v, dict):
+        return {k: _clean(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_clean(x) for x in v]
+    if hasattr(v, 'item') and not isinstance(v, (str, bytes)):
+        try:
+            return _clean(v.item())
+        except Exception:  # noqa: BLE001
+            return v
+    return v
+
+
 def rpc(fn, payload, timeout=300):
     url = os.environ['SUPABASE_URL'].rstrip('/') + f'/rest/v1/rpc/{fn}'
     key = os.environ['SUPABASE_SECRET_KEY']
     for attempt in range(4):
-        r = requests.post(url, json=payload, headers={'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}, timeout=timeout)
+        body = json.dumps(_clean(payload), default=str, allow_nan=False)
+        r = requests.post(url, data=body, headers={'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}, timeout=timeout)
         if r.status_code < 500:
+            if r.status_code >= 400:
+                log('Supabase error', r.status_code, r.text[:500])
             r.raise_for_status()
             return r.json()
         time.sleep(5 * (attempt + 1))
@@ -330,8 +349,8 @@ def main():
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
     for k, rows in small.items():
-        for i in range(0, max(len(rows), 1), 2000):
-            rpc('tt_fin_import', {'p_what': k, 'p_rows': rows[i:i + 2000], 'p_replace': i == 0})
+        for i in range(0, max(len(rows), 1), 1000):
+            rpc('tt_fin_import', {'p_what': k, 'p_rows': rows[i:i + 1000], 'p_replace': i == 0})
         log('Supabase', k, len(rows))
     log('published', json.dumps(report, default=str))
 
