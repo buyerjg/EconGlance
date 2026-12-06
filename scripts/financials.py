@@ -52,7 +52,10 @@ def rpc(fn, payload, timeout=300):
             if r.status_code >= 400:
                 log('Supabase error', r.status_code, r.text[:500])
             r.raise_for_status()
-            return r.json()
+            try:
+                return r.json()
+            except ValueError:  # a cut-off response body; ask again
+                log('Supabase', fn, 'incomplete response, retrying')
         time.sleep(5 * (attempt + 1))
     r.raise_for_status()
 
