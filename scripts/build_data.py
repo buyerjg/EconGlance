@@ -177,6 +177,16 @@ if os.path.exists('data/homeowners_raw.json'):
         h = home.setdefault(st, {})
         hdr = ' '.join(L[:10])
         if L[0].startswith('Table 5'):
+            # Renters (HO-4) average premium by amount of personal-property coverage.
+            bands = []
+            for k in range(len(L) - 1):
+                a, b = L[k], L[k + 1]
+                if ' Exposure ' in a and ' Premium ' in (' ' + b) and not a.startswith('Total'):
+                    lab = (a.split(' Exposure ')[0] + ' ' + b.split('Premium')[0]).strip()
+                    e1 = pairs(a.split(' Exposure ')[1]); p1 = pairs(b.split('Premium')[1])
+                    if e1 and p1 and e1[0] and p1[0] and e1[0] >= 50:
+                        bands.append([lab.replace('$ ', '$').replace(' ,', ','), round(p1[0] / e1[0]), round(e1[0])])
+            h['ho4b'] = bands
             h['ho4'] = round(pr[0] / ex[0]) if ex and pr and ex[0] and pr[0] else None
             h['ho6'] = round(pr[1] / ex[1]) if len(ex) > 1 and ex[1] and pr[1] else None
         elif 'HO-5' in hdr:
