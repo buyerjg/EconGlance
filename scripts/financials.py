@@ -321,10 +321,11 @@ def main():
     old = r2_get(R, 'fin/manifest.json')
     old = json.loads(old) if old else {}
     changed = [c for c in hist if old.get(str(c)) != manifest[str(c)]]
-    for i, cik in enumerate(changed):
-        r2_put(R, f'fin/company/{cik}.json', hist[cik], 'application/json')
-        if i % 200 == 0:
-            log('R2 company files', i, '/', len(changed))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(16) as pool:  # uploads are network-bound; one at a time took ~25 minutes
+        for i, _ in enumerate(pool.map(lambda c: r2_put(R, f'fin/company/{c}.json', hist[c], 'application/json'), changed)):
+            if i % 500 == 0:
+                log('R2 company files', i, '/', len(changed))
     r2_put(R, 'fin/raw.csv.gz', raw_gz, 'application/gzip')
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
