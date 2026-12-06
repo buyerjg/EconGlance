@@ -3,7 +3,7 @@ import { page, html, SITE_NAME } from './_layout.js';
 
 const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
 // IRS Notice 2026-66 (retirement plans, Nov. 12, 2026) and Rev. Proc. 2026-24 (HSAs, May 29, 2026).
-const L = {
+export const L = {
   k401: [25500, 24500], k401cu: [8500, 8000], k401cu6063: [11750, 11250], total415c: [75000, 72000],
   ira: [7500, 7500], iracu: [1100, 1100],
   simple: [17500, 17000], simplecu: [4000, 4000], simplecu6063: [5250, 5250],

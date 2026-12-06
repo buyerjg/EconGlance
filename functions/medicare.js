@@ -4,7 +4,7 @@ import { page, html, SITE_NAME } from './_layout.js';
 const usd = (v, d = 2) => '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const usd0 = (v) => '$' + Math.round(v).toLocaleString('en-US');
 // 2027 Medicare amounts from the CMS fact sheet of Nov. 17, 2026 (CMS-8094-N and related notices). IRMAA uses 2025 MAGI.
-const M = {
+export const M = {
   year: 2027, incomeYear: 2025,
   b: 209.40, bPrev: 202.90, bDed: 292, bDedPrev: 283,
   aDed: 1776, aDedPrev: 1736, aCoins61: 444, aLifetime: 888, snf: 222, aPrem30: 328, aPremFull: 597,
