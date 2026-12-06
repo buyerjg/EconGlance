@@ -1,19 +1,56 @@
 // Shared helpers for Cloudflare Pages Functions.
 
 // Call a Supabase RPC with the server-side secret key (never sent to browsers).
+// Read-only calls are kept in the edge cache: a copy younger than FRESH_S is
+// used without asking Supabase (less database load and egress), and an older
+// copy is served if Supabase is slow or down, so pages keep working.
+const WRITES = /^tt_(sub|subscribe|outbox|queue|kit|event)/;
+const FRESH_S = 300;
+const KEEP_S = 7 * 86400;
+const TIMEOUT_MS = 8000;
+
+async function cacheKey(fn, body) {
+  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(body));
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return new Request(`https://rpc-cache.econglance.internal/${fn}/${hex}`);
+}
+
 export async function rpc(env, fn, args = {}) {
   if (!env.SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY is not set');
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: {
-      apikey: env.SUPABASE_SECRET_KEY,
-      Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(args),
-  });
-  if (!res.ok) throw new Error(`Supabase ${fn} failed: ${res.status}`);
-  return res.json();
+  const body = JSON.stringify(args);
+  const cache = !WRITES.test(fn) && typeof caches !== 'undefined' ? caches.default : null;
+  let key = null;
+  let stale = null;
+  if (cache) {
+    try {
+      key = await cacheKey(fn, body);
+      stale = await cache.match(key);
+      if (stale && Date.now() - Number(stale.headers.get('x-fetched') || 0) < FRESH_S * 1000) return stale.json();
+    } catch { /* cache unavailable: go to Supabase */ }
+  }
+  try {
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_SECRET_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body,
+      signal: cache ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
+    });
+    if (!res.ok) throw new Error(`Supabase ${fn} failed: ${res.status}`);
+    const text = await res.text();
+    if (cache && key) {
+      try {
+        await cache.put(key, new Response(text, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${KEEP_S}`, 'x-fetched': String(Date.now()) } }));
+      } catch { /* not cached this time */ }
+    }
+    return JSON.parse(text);
+  } catch (err) {
+    if (stale) return stale.json();
+    throw err;
+  }
 }
 
 // Returns the signed-in Supabase user for a Bearer token, or null.
