@@ -1,6 +1,7 @@
-name: Database size check
+name: Free tier check
 
-# Fails (and GitHub emails the repo owner) when the Supabase database passes 400 MB of its 500 MB free quota.
+# Daily check of Supabase and Cloudflare free-plan usage. Fails (and GitHub emails the repo owner) when anything
+# passes 70% of its free limit. See scripts/free_tier.py for the limits.
 on:
   schedule:
     - cron: '5 0 * * *'
@@ -12,19 +13,20 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Check size
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install boto3==1.35.70
+      - name: Check usage
         env:
           SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
-          KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: |
-          R=$(curl -sf -X POST "$SUPABASE_URL/rest/v1/rpc/tt_db_size" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}')
-          echo "$R" | python3 -c "
-          import json, sys
-          d = json.load(sys.stdin); mb = d['bytes'] / 1e6
-          print(f'Database size: {mb:.0f} MB of 500 MB')
-          for t in d['top']: print(f\"  {t['tbl']}: {t['bytes']/1e6:.1f} MB\")
-          if mb > 400:
-              print('::error::Supabase database is over 400 MB. Move large tables to R2 or upgrade the plan.'); sys.exit(1)
-          "
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: python scripts/free_tier.py

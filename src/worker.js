@@ -195,8 +195,28 @@ export default {
         return m === 'HEAD' ? new Response(null, res) : res;
       },
     };
+    // Edge cache for public pages: pages are the same for everyone (sign-in runs in the browser), so a cached
+    // copy saves a Worker CPU run and the Supabase calls behind it (free-tier egress). Honors each page's max-age.
+    const cacheable = (request.method === 'GET' || request.method === 'HEAD') && !url.pathname.startsWith('/api/')
+      && !url.pathname.startsWith('/login') && !url.pathname.startsWith('/account') && typeof caches !== 'undefined';
+    const cacheKey = cacheable ? new Request(url.toString(), { method: 'GET' }) : null;
+    if (cacheable) {
+      try {
+        const hit = await caches.default.match(cacheKey);
+        if (hit) return request.method === 'HEAD' ? new Response(null, hit) : hit;
+      } catch (err) { /* cache unavailable: render normally */ }
+    }
     try {
-      return await middleware(context);
+      const res = await middleware(context);
+      if (cacheable && request.method === 'GET' && res.status === 200 && !res.headers.has('Set-Cookie')) {
+        const m = /public,\s*max-age=(\d+)/.exec(res.headers.get('Cache-Control') || '');
+        if (m && +m[1] > 0) {
+          const copy = new Response(res.body, res);
+          ctx.waitUntil(caches.default.put(cacheKey, copy.clone()).catch(() => {}));
+          return copy;
+        }
+      }
+      return res;
     } catch (err) {
       console.error(err && err.stack ? err.stack : err);
       if (url.pathname.startsWith('/api/')) {
