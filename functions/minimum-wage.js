@@ -7,7 +7,7 @@ const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
 const FED = 7.25;
 // [rate in effect Dec. 2026, rate from Jan. 1, 2027 (null = no change), note]. Sources: US Department of Labor state
 // minimum wage table (updated Nov. 5, 2026) and state announcements of Jan. 1, 2027 increases.
-const MW = {
+export const MW = {
   AL: [FED, null, 'No state minimum wage; the federal rate applies.'], AK: [14, null, 'Rises to $15.00 on July 1, 2027.'],
   AZ: [15.15, 15.65, 'Inflation adjustment.'], AR: [11, null, 'Employers with 4 or more employees.'], CA: [16.9, 17.4, 'Inflation adjustment. Many cities set higher rates.'],
   CO: [15.16, 15.71, 'Inflation adjustment. Denver and some other cities set higher rates.'], CT: [16.94, 17.48, 'Inflation adjustment.'], DE: [15, null, ''],
