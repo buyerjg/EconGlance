@@ -61,7 +61,7 @@ export function trumpAccount({ request }) {
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Contributions</th><th class="num">Total put in (with $1,000 seed)</th><th class="num">Value at 18 (7% a year)</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">$416.67 a month is the $5,000 annual maximum. Returns are illustrative, not a forecast; stock index funds can fall in value.</p>
 ${faqBlock(faq)}
-<p><a href="/contribution-limits">2027 contribution limits</a> · <a href="/retirement-calculator">Retirement calculator</a> · <a href="/new-tax-deductions">New tax deductions</a> · <a href="/child-care-costs">Child care costs by state</a></p>
+<p><a href="/trump-account-how-to-claim">How to claim the $1,000</a> · <a href="/contribution-limits">2027 contribution limits</a> · <a href="/retirement-calculator">Retirement calculator</a> · <a href="/new-tax-deductions">New tax deductions</a> · <a href="/child-care-costs">Child care costs by state</a></p>
 <p class="note">Sources: US Treasury and IRS (Form 4547, trumpaccounts.gov); program rules as reported at launch in July 2026. Not investment or tax advice.</p>`;
   return html(page({ title: `Trump Account Calculator: $1,000 Seed + $5,000 a Year Grows To… | ${SITE_NAME}`, description: 'Project a Trump Account to age 18: the $1,000 Treasury seed for babies born 2025–2028 plus up to $5,000 a year from family and employers.', canonical: `${url.origin}/trump-account-calculator`, path: '/calculators', body, jsonld: ld(faq) }), { maxAge: 86400 });
 }

@@ -38,7 +38,7 @@ export async function onRequestGet({ request }) {
   const body = `<h1>Social Security COLA ${last + 1}: ${c.toFixed(1)}%</h1>
 <p class="lede">Social Security and SSI benefits rise ${c.toFixed(1)}% in ${last + 1}, up from ${COLA[last - 1].toFixed(1)}% the year before and above the ten-year average of ${avg10.toFixed(1)}%. The average retired worker gets about ${usd(SS.avgRetired[1] - SS.avgRetired[0])} more a month.</p>
 <div class="stat-row">${stat(`COLA for ${last + 1}`, `${c.toFixed(1)}%`, '')}${stat('Average retirement benefit', usd(SS.avgRetired[1]), 'per month after COLA')}${stat('Maximum taxable earnings', usd(SS.wageBase[1]), `${last + 1}`)}${stat('10-year average COLA', `${avg10.toFixed(1)}%`, '')}</div>
-<p><a class="btn" href="/calculators/social-security">Estimate your Social Security benefit</a></p>
+<p><a class="btn" href="/calculators/social-security">Estimate your Social Security benefit</a> · <a href="/social-security-earnings-limit">Working while on Social Security: 2027 earnings limit</a></p>
 <h2 id="numbers">Key Social Security numbers for ${last + 1}</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th></th><th class="num">${last}</th><th class="num">${last + 1}</th></tr></thead><tbody>${tbl}</tbody></table></div>
 <h2 id="history">COLA by year</h2>

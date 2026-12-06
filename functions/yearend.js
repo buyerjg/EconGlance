@@ -176,7 +176,7 @@ export function forms1099({ request }) {
 <tr><td>2027</td><td class="num"><strong>${usd(F1099.nec[2027])}</strong></td><td class="num">over $20,000 and 200 transactions</td></tr>
 </tbody></table></div>
 ${faqBlock(faq)}
-<p><a href="/free-tax-filing">File for free</a> · <a href="/tax-refund-calculator">Refund calculator</a> · <a href="/year-end-tax-checklist">Year-end checklist</a></p>
+<p><a href="/estimated-tax-calculator">Quarterly estimated tax</a> · <a href="/free-tax-filing">File for free</a> · <a href="/tax-refund-calculator">Refund calculator</a> · <a href="/year-end-tax-checklist">Year-end checklist</a></p>
 <p class="note">Sources: One Big Beautiful Bill Act (P.L. 119-21) sections 70432 and 70433; IRS Instructions for Forms 1099-MISC and 1099-NEC (Rev. December 2026); Rev. Proc. 2026-35 (2027 threshold). Not tax advice.</p>`;
   return html(page({ title: `1099-K Threshold 2026 ($20,000) and 1099-NEC Threshold ($2,000): Will You Get a Form? | ${SITE_NAME}`, description: 'The 1099-K threshold is $20,000 and 200 transactions; the 1099-NEC threshold rises from $600 to $2,000 for 2026 and $2,100 for 2027. Check whether you will get a form.', canonical: `${url.origin}/1099-threshold`, path: '/tax-brackets', body, jsonld: ld(faq) }), { maxAge: 86400 });
 }
@@ -187,13 +187,13 @@ export function checklist({ request }) {
   const items = [
     ['Dec. 31', 'Max out your 401(k)', `Deferrals must come out of a 2026 paycheck: up to ${usd(L.k401[1])}, plus ${usd(L.k401cu[1])} at 50+. Ask payroll to raise your rate for the last check.`, '/contribution-limits'],
     ['Dec. 31', 'Give to charity', 'Cash gifts count in the year made. Non-itemizers can deduct up to $1,000/$2,000 for the first time; itemizers should consider bunching.', '/charitable-deduction-calculator'],
-    ['Dec. 31', 'Harvest investment losses', 'Selling losers offsets gains and up to $3,000 of ordinary income. Don’t buy the same security back within 30 days (wash-sale rule).', '/tax-brackets'],
+    ['Dec. 31', 'Harvest investment losses', 'Selling losers offsets gains and up to $3,000 of ordinary income. Don’t buy the same security back within 30 days (wash-sale rule).', '/capital-gains-tax-calculator'],
     ['Dec. 31', 'Decide on a Roth conversion', 'Conversions count in the year done. Check how much fits in your current bracket — and watch the ACA subsidy cliff and Medicare IRMAA tiers.', '/tax-brackets'],
-    ['Dec. 31', 'Take required minimum distributions', 'Required at 73 and older. The penalty for missing one is 25% of the shortfall (10% if fixed quickly).', null],
+    ['Dec. 31', 'Take required minimum distributions', 'Required at 73 and older. The penalty for missing one is 25% of the shortfall (10% if fixed quickly).', '/rmd-calculator'],
     ['Dec. 31', 'Prepay deductible expenses if you itemize', 'A January property tax bill or medical costs paid in December count this year — useful under the higher SALT cap.', '/itemize-or-standard-deduction'],
     ['Dec. 31', 'Fund a 529 plan for a state deduction', 'Most states with an income tax give a deduction or credit for 529 contributions made by December 31.', null],
     ['Dec. 31', 'Spend flexible spending account money', 'Unused health FSA money can be lost unless your plan offers a grace period or carryover.', null],
-    ['Jan. 15', 'Pay fourth-quarter estimated tax', 'Due January 15, 2027 for freelancers, landlords and investors without enough withholding.', null],
+    ['Jan. 15', 'Pay fourth-quarter estimated tax', 'Due January 15, 2027 for freelancers, landlords and investors without enough withholding.', '/estimated-tax-calculator'],
     ['Jan. 15', 'Pick your 2027 health plan', 'Last day of ACA open enrollment in most states; check the 400% subsidy cliff.', '/aca-subsidy-calculator'],
     ['January', 'Update your W-4', 'Reflect tips, overtime, car loan interest and the senior deduction to stop overwithholding.', '/w4-calculator'],
     ['Apr. 15', 'IRA and HSA contributions for 2026', `You have until the filing deadline: IRA up to ${usd(L.ira[1])}, HSA up to ${usd(L.hsaSelf[1])} self-only / ${usd(L.hsaFam[1])} family.`, '/contribution-limits'],
