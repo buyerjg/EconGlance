@@ -22,17 +22,17 @@ const TAXJS = `function tax(T, y, st, inc) { var t = T[y], tops = t.b[st], lo = 
 // [state, 2026, 2027, what changes, authority, flat rates for the example: [2026 %, 2027 %, untaxed amount] or null]
 export const ST27 = [
   ['CO', '4.4% flat', '3.7%–8.4% graduated', 'Amendment 87, approved by voters on Nov. 3, 2026, replaces the flat tax with graduated rates. Rates stay the same or fall on income below $500,000 and rise above it, reaching 8.4% above $1 million.', 'Colorado Amendment 87 (2026)', null],
-  ['HI', '11% top rate', '13% top rate; lower brackets cut', 'Cuts the second and third bracket rates to 2.5% and 5% and adds a 13% bracket above $500,000 (single), $750,000 (head of household) or $1 million (joint).', 'Act 24 (S.B. 3125), 2026', null],
+  ['HI', '11% top rate', '13% top rate; lower brackets cut', 'Cuts the second and third bracket rates to 2.5% and 5% and adds a 13% bracket above $500,000 (single), $750,000 (head of household) or $1 million (joint).', 'Act 24 (S.B. 3125), 2026; Hawaii Department of Taxation Announcement 2026-06', null],
   ['IN', '2.95% flat', '2.9% flat', 'Final scheduled step of the 2023 law. County income taxes are separate.', 'HB 1001 (2023)', [2.95, 2.9, 0]],
   ['MS', '4% over $10,000', '3.75% over $10,000', 'The first $10,000 of taxable income stays untaxed. The rate keeps falling to 3% by 2030.', 'HB 1 (2025)', [4, 3.75, 10000]],
   ['MT', '5.65% top rate', '5.4% top rate', 'The 4.7% lower rate is unchanged but applies to a wider band of income.', 'HB 337 (2025)', null],
   ['NE', '4.55% top rate', '3.99% top rate', 'Final step of the phase-down that began in 2023.', 'LB 754 (2023)', null],
   ['NY', '3.9%–5.9% (lower five brackets)', '3.8%–5.8%', 'Rates on the bottom five brackets fall again; higher brackets are unchanged.', 'NY Tax Law §601', null],
   ['NC', '3.99% flat', '3.49% flat', 'A 2026 law replaced revenue triggers with a fixed schedule: 3.49% for 2027–2029, then 3.24% and 2.99%.', 'S.L. 2026-41 (S.B. 257)', [3.99, 3.49, 0]],
-  ['RI', '3.75%–5.99%', 'same, plus 1% surtax over $1 million', 'New surtax on taxable income above $1 million, rising to 2% in 2028 and 3% from 2029.', 'FY2027 budget', null],
+  ['RI', '3.75%–5.99%', 'same, plus 1% surtax over $1 million', 'New surtax on taxable income above $1 million, rising to 2% in 2028 and 3% from 2029, when the top rate reaches 8.99%.', 'H 7127 (FY2027 budget), signed June 12, 2026', null],
 ];
 const PENDING = [
-  ['GA', 'Georgia’s 4.99% flat rate is scheduled to fall 0.125 point a year toward 3.99%, but each step depends on revenue tests checked every December 1. Check the Georgia Department of Revenue for the 2027 rate.'],
+  ['GA', 'Georgia’s 4.99% flat rate is scheduled to fall to 4.865% in 2027 and 0.125 point a year after that toward 3.99%, but each step happens only if revenue tests reported by December 1 are met. The Department of Revenue had not published the 2027 rate when this page was updated.'],
 ];
 export function stateTax({ request }) {
   const url = new URL(request.url);
@@ -55,7 +55,7 @@ ${detail}
 <h2 id="pending">Not yet settled</h2>
 ${PENDING.map(([s, t]) => `<p><strong>${e(STATES[s])}:</strong> ${e(t)}</p>`).join('')}
 ${faqBlock(faq)}
-<p><a href="/tax-burden-by-state">Tax burden by state</a> · <a href="/paycheck-calculator">Paycheck calculator</a> · <a href="/january-1-2027-changes">Everything that changes January 1</a> · <a href="/tax-changes-2027">Federal 2027 tax changes</a></p>
+<p><a href="/tax-burden-by-state">Tax burden by state</a> · <a href="/paycheck-calculator">Paycheck calculator</a> · <a href="/january-1-2027-changes">Everything that changes January 1</a> · <a href="/year-end-tax-checklist">Year-end checklist</a> · <a href="/tax-changes-2027">Federal 2027 tax changes</a></p>
 <p class="note">Sources: state statutes and revenue department notices listed with each state; Tax Foundation, State Tax Changes Taking Effect January 1; Colorado Legislative Council (Amendment 87). Rates apply to taxable income as each state defines it; local income taxes are not included.</p>`;
   return html(page({ title: `State Income Tax Changes 2027: 9 States Change Rates January 1 | ${SITE_NAME}`, description: 'Which states cut or raise income taxes in 2027: North Carolina 3.49%, Nebraska 3.99%, Indiana 2.9%, Mississippi 3.75%, Colorado’s new graduated tax and more.', canonical: `${url.origin}/state-income-tax-changes-2027`, path: '/tax-burden-by-state', body, jsonld: ld(faq) }), { maxAge: 86400 });
 }
@@ -210,6 +210,7 @@ ${li('/tax-changes-2027', `Standard deduction ${usd(t26.std.single)} → ${usd(t
 ${li('/child-tax-credit-calculator', `Child tax credit ${usd(CTC[2026].ctc)} → ${usd(CTC[2027].ctc)} per child`)}
 ${li('/salt-deduction-calculator', `SALT cap ${usd(SALT[2026].cap)} → ${usd(SALT[2027].cap)}`)}
 ${li('/w4-calculator', 'New withholding tables — a good time to update your W-4')}
+${li('/1099-threshold', `1099-NEC threshold rises to $2,100 for 2027 payments`)}
 ${li('/scholarship-tax-credit', 'Federal scholarship tax credit of up to $1,700 begins')}
 </ul>
 <h2 id="retirement">Retirement and Social Security</h2>
