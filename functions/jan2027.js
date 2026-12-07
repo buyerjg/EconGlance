@@ -32,7 +32,7 @@ export const ST27 = [
   ['RI', '3.75%–5.99%', 'same, plus 1% surtax over $1 million', 'New surtax on taxable income above $1 million, rising to 2% in 2028 and 3% from 2029, when the top rate reaches 8.99%.', 'H 7127 (FY2027 budget), signed June 12, 2026', null],
 ];
 const PENDING = [
-  ['GA', 'Georgia’s 4.99% flat rate is scheduled to fall to 4.865% in 2027 and 0.125 point a year after that toward 3.99%, but each step happens only if revenue tests reported by December 1 are met. The Department of Revenue had not published the 2027 rate when this page was updated.'],
+  ['GA', 'Georgia’s 4.99% flat rate is scheduled to fall to 4.865% in 2027 and 0.125 point a year after that toward 3.99%, but each step happens only if revenue tests are met. The Office of Planning and Budget was due to report on the tests by December 1, 2026; as of December 7 neither it nor the Department of Revenue had published the 2027 rate, so withholding stays at 4.99% until the department says otherwise.'],
 ];
 export function stateTax({ request }) {
   const url = new URL(request.url);
