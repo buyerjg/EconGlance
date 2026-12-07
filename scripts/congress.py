@@ -286,7 +286,7 @@ def main():
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--limit', type=int, default=300, help='new filings per chamber per run')
     ap.add_argument('--days', type=int, default=30, help='Senate look-back')
-    ap.add_argument('--years', default='', help='House years, e.g. 2025,2026')
+    ap.add_argument('--years', default='', help='Years to scan, e.g. 2025,2026 (House by year; Senate from Jan 1 of the first)')
     a = ap.parse_args()
     known = set() if a.dry_run else set(rpc('tt_congress_known', {}))
     members = Members()
@@ -294,6 +294,8 @@ def main():
     sess.headers.update(UA)
     today = dt.date.today()
     years = [int(y) for y in a.years.split(',') if y] or ([today.year - 1, today.year] if today.month == 1 else [today.year])
+    if a.years:  # a backfill covers the Senate for the same years
+        a.days = max(a.days, (today - dt.date(min(years), 1, 1)).days)
     recs = []
     for y in years:
         recs += house(y, known, members, a.limit, sess)
