@@ -53,6 +53,13 @@ def fold(s):
     return unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower()
 
 
+# Members the legislators file fails to match (checked by hand against clerk.house.gov).
+KNOWN = [
+    {'last': 'hern', 'first': 'kevin', 'nick': '', 'current': True, 'official': 'Kevin Hern', 'chamber': 'H', 'state': 'OK',
+     'district': '1', 'party': 'R', 'bioguide': 'H001082'},
+]
+
+
 class Members:
     def __init__(self):
         self.rows = []
@@ -79,6 +86,9 @@ class Members:
     def find(self, chamber, first, last, state=None):
         # Senate names come as 'King, Jr.', 'Moran,', 'Hagerty, Iv': drop the suffix
         last_l = re.sub(r'[,\s]+(jr|sr|ii|iii|iv|v)?\.?$', '', fold(last).strip()).strip(' ,')
+        for r in KNOWN:
+            if r['chamber'] == chamber and r['last'] == last_l and fold(first).startswith(r['first']):
+                return r
         c = [r for r in self.rows if r['chamber'] == chamber and (r['last'] == last_l or r['last'].replace(' ', '') == last_l.replace(' ', '') or r['last'].split()[-1:] == last_l.split()[-1:])]
         if state:
             c = [r for r in c if r['state'] == state] or c
