@@ -2,7 +2,7 @@
 // window.ttTurnstile() resolves to a token, or to '' when Turnstile is off or can't load
 // (the server decides what to do without one).
 (function () {
-  const SITEKEY = '';  // public site key from Cloudflare → Turnstile; empty = off
+  const SITEKEY = '0x4AAAAAAGjcfa7CvePcTvUb';  // public site key from Cloudflare → Turnstile; empty = off
   let loading = null;
   function load() {
     if (window.turnstile) return Promise.resolve();
