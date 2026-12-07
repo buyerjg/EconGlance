@@ -6,7 +6,7 @@ Hand-written (scanned) reports are recorded with a note and no trades.
 
 Env: SUPABASE_URL, SUPABASE_SECRET_KEY. Run with --dry-run to print instead of writing.
 """
-import argparse, datetime as dt, io, json, os, re, sys, time, zipfile
+import argparse, datetime as dt, io, json, os, re, sys, time, unicodedata, zipfile
 import xml.etree.ElementTree as ET
 
 import requests
@@ -16,6 +16,8 @@ HOUSE_ZIP = 'https://disclosures-clerk.house.gov/public_disc/financial-pdfs/{y}F
 HOUSE_PDF = 'https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/{y}/{doc}.pdf'
 SENATE = 'https://efdsearch.senate.gov'
 LEGIS = 'https://unitedstates.github.io/congress-legislators/legislators-current.json'
+# Members who left recently (resigned, retired, lost) still file reports for trades made in office.
+LEGIS_PAST = 'https://unitedstates.github.io/congress-legislators/legislators-historical.json'
 
 AMT = re.compile(r'\$([\d,]+)\s*-\s*\$([\d,]+)|Over\s+\$([\d,]+)|\$([\d,]+)\s*\+', re.I)
 
@@ -46,15 +48,28 @@ def slugify(s):
 
 
 # ---------- members (party, state) ----------
+def fold(s):
+    # lower case without accents, so 'Sánchez' matches 'Sanchez'
+    return unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().lower()
+
+
 class Members:
     def __init__(self):
         self.rows = []
         try:
-            for p in requests.get(LEGIS, headers=UA, timeout=60).json():
+            people = requests.get(LEGIS, headers=UA, timeout=60).json()
+            for p in people:
+                p['_current'] = True
+            try:
+                past = requests.get(LEGIS_PAST, headers=UA, timeout=120).json()
+                people += [p for p in past if p['terms'][-1].get('end', '') >= '2023-01-01']
+            except Exception as e:
+                print('past legislators not loaded:', e, file=sys.stderr)
+            for p in people:
                 t = p['terms'][-1]
                 self.rows.append({
-                    'last': p['name']['last'].lower(), 'first': p['name'].get('first', '').lower(),
-                    'nick': p['name'].get('nickname', '').lower(), 'official': p['name'].get('official_full') or f"{p['name']['first']} {p['name']['last']}",
+                    'last': fold(p['name']['last']), 'first': fold(p['name'].get('first', '')),
+                    'nick': fold(p['name'].get('nickname', '')), 'current': p.get('_current', False), 'official': p['name'].get('official_full') or f"{p['name']['first']} {p['name']['last']}",
                     'chamber': 'H' if t['type'] == 'rep' else 'S', 'state': t['state'], 'district': str(t.get('district', '')),
                     'party': (t.get('party') or '')[:1], 'bioguide': p['id']['bioguide'],
                 })
@@ -62,13 +77,16 @@ class Members:
             print('legislators file not loaded:', e, file=sys.stderr)
 
     def find(self, chamber, first, last, state=None):
-        last_l = last.lower().strip()
-        c = [r for r in self.rows if r['chamber'] == chamber and (r['last'] == last_l or r['last'].replace(' ', '') == last_l.replace(' ', '') or r['last'].split()[-1] == last_l.split()[-1])]
+        # Senate names come as 'King, Jr.', 'Moran,', 'Hagerty, Iv': drop the suffix
+        last_l = re.sub(r'[,\s]+(jr|sr|ii|iii|iv|v)?\.?$', '', fold(last).strip()).strip(' ,')
+        c = [r for r in self.rows if r['chamber'] == chamber and (r['last'] == last_l or r['last'].replace(' ', '') == last_l.replace(' ', '') or r['last'].split()[-1:] == last_l.split()[-1:])]
         if state:
             c = [r for r in c if r['state'] == state] or c
         if len(c) > 1 and first:
-            f = first.lower().split()[0].strip('.')
+            f = fold(first).split()[0].strip('.')
             c = [r for r in c if r['first'].startswith(f) or r['nick'].startswith(f) or f.startswith(r['first'][:3])] or c
+        if len(c) > 1:
+            c = [r for r in c if r['current']] or c
         return c[0] if len(c) == 1 else None
 
 
@@ -286,9 +304,12 @@ def main():
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--limit', type=int, default=300, help='new filings per chamber per run')
     ap.add_argument('--days', type=int, default=30, help='Senate look-back')
+    ap.add_argument('--rematch', action='store_true', help='Fetch again filings whose member was not matched')
     ap.add_argument('--years', default='', help='Years to scan, e.g. 2025,2026 (House by year; Senate from Jan 1 of the first)')
     a = ap.parse_args()
     known = set() if a.dry_run else set(rpc('tt_congress_known', {}))
+    if a.rematch and not a.dry_run:
+        known -= set(rpc('tt_congress_unmatched', {}))
     members = Members()
     sess = requests.Session()
     sess.headers.update(UA)

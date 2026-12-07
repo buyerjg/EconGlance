@@ -14,8 +14,12 @@ on:
         type: boolean
         default: false
       years:
-        description: 'House years to scan, e.g. 2025,2026 (blank = current year)'
+        description: 'Years to scan, e.g. 2025,2026 (blank = current year)'
         default: ''
+      rematch:
+        description: 'Fetch again filings whose member was not matched'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['scripts/congress.py', '.github/workflows/congress.yml']
@@ -47,5 +51,5 @@ jobs:
             [ -z "$SUPABASE_SECRET_KEY" ] && echo "::notice::SUPABASE_SECRET_KEY secret is not set; running as a dry run."
             python scripts/congress.py --dry-run --limit 25 --years "${{ inputs.years }}"
           else
-            python scripts/congress.py --limit 400 --years "${{ inputs.years }}"
+            python scripts/congress.py --limit 400 --years "${{ inputs.years }}" ${{ inputs.rematch && '--rematch' || '' }}
           fi
