@@ -19,7 +19,7 @@ def rpc(fn, payload):
     key = os.environ['SUPABASE_SECRET_KEY']
     r = requests.post(url, json=payload, headers={'apikey': key, 'Authorization': f'Bearer {key}'}, timeout=120)
     r.raise_for_status()
-    return r.json()
+    return r.json() if r.text.strip() else None
 
 
 def title(m):
