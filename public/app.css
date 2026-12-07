@@ -275,3 +275,5 @@ a.card:hover { border-color: var(--fg); }
 
 .ts-box{margin-top:.5rem}
 .ts-box:empty{display:none}
+
+.embed-box{margin:1rem 0}.embed-box summary{cursor:pointer}.embed-box textarea{width:100%;font-family:inherit;font-size:.8rem;margin-top:.4rem}

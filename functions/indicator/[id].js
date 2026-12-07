@@ -43,6 +43,12 @@ export async function onRequestGet(context) {
   <p class="login-hint" hidden>Full history (5Y, 10Y, Max) is free with an account. <a href="/login">Sign in</a></p>
 </section>
 
+<details class="embed-box">
+  <summary>Embed this chart on your site</summary>
+  <p class="note">Free to use with the credit link included. Copy this code:</p>
+  <textarea readonly rows="3" onclick="this.select()">&lt;iframe src="${origin}/embed/indicator/${e(s.series_id)}" width="100%" height="390" style="border:0" title="${e(s.name)} chart" loading="lazy"&gt;&lt;/iframe&gt;&lt;p style="font-size:12px"&gt;Chart: &lt;a href="${origin}/indicator/${e(s.series_id)}"&gt;${e(s.name)} — EconGlance&lt;/a&gt;&lt;/p&gt;</textarea>
+</details>
+
 <section>
   <h2>About this indicator</h2>
   <p>${e(s.name)} is a ${e(s.frequency)} series${s.display === 'yoy' ? ', shown here as the percent change from a year earlier' : s.display === 'diff' ? ', shown here as the change from the previous month' : ''}. Unit: ${e(s.unit)}.</p>

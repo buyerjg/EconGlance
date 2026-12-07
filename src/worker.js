@@ -13,6 +13,7 @@ import * as search from '../functions/search.js';
 import * as sitemap from '../functions/sitemap.xml.js';
 import * as indicators from '../functions/indicators.js';
 import * as indicator from '../functions/indicator/[id].js';
+import * as embed from '../functions/embed.js';
 import * as compare from '../functions/compare.js';
 import * as calculators from '../functions/calculators/index.js';
 import * as calculator from '../functions/calculators/[name].js';
@@ -116,7 +117,7 @@ import { kitReady, kitSend13f, kitSendWeekly } from '../functions/_kit.js';
 const ROUTES = [
   ['/', home], ['/about', about], ['/privacy', privacy], ['/terms', terms], ['/contact', contact],
   ['/search', search], ['/sitemap.xml', sitemap],
-  ['/indicators', indicators], ['/indicator/:p', indicator, 'id'], ['/compare', compare],
+  ['/indicators', indicators], ['/indicator/:p', indicator, 'id'], ['/embed/indicator/:p', { onRequestGet: embed.indicator }, 'id'], ['/compare', compare],
   ['/calculators', calculators], ['/calculators/:p', calculator, 'name'],
   ['/companies', companies], ['/company/:p', company, 'ticker'], ['/rankings/:p', rankings, 'metric'],
   ['/etfs', etfs], ['/compare-etfs', etfCompare], ['/compare-etfs/:p', etfCompare, 'pair'], ['/etf/:p', etf, 'ticker'],
