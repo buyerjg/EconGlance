@@ -182,6 +182,7 @@ ${NOTE}`;
     title: `${T} Congress Trading: Which Members of Congress Bought or Sold ${T} | ${SITE_NAME}`,
     description: `${nm} members of Congress disclosed trades in ${name} (${T}): ${buys} purchases and ${sells} sales, from official STOCK Act reports.`,
     canonical: `${url.origin}/congress-trades/stock/${encodeURIComponent(T)}`, path: '/congress-trades', body,
+    noindex: t.length < 3,  // too little to be worth a search result; matches the sitemap list
   }), { maxAge: 3600 });
 }
 
