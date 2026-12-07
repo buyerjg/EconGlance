@@ -272,3 +272,6 @@ table.insider td { vertical-align: top; }
 a.card { display: block; color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--fg); }
 .link-list { columns: 2; column-gap: 24px; padding-left: 18px; } .link-list li { margin: 3px 0; break-inside: avoid; } @media (max-width: 600px) { .link-list { columns: 1; } }
+
+.ts-box{margin-top:.5rem}
+.ts-box:empty{display:none}

@@ -25,6 +25,7 @@
   </form>
   <p id="login-msg" class="note" aria-live="polite"></p>
 </main>
+<script src="/turnstile.js"></script>
 <script src="/account.js"></script>
 <script>
   const form = document.getElementById('login-form');
@@ -37,7 +38,8 @@
     msg.textContent = 'Sending…';
     try {
       const sb = await window.ttSupabase();
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + (/^\/[A-Za-z0-9\/._-]*$/.test(new URLSearchParams(location.search).get('next') || '') ? new URLSearchParams(location.search).get('next') : '/') } });
+      const captchaToken = (await window.ttTurnstile(form)) || undefined;
+      const { error } = await sb.auth.signInWithOtp({ email, options: { captchaToken, emailRedirectTo: location.origin + (/^\/[A-Za-z0-9\/._-]*$/.test(new URLSearchParams(location.search).get('next') || '') ? new URLSearchParams(location.search).get('next') : '/') } });
       msg.textContent = error ? 'Could not send the link: ' + error.message : 'Check your inbox for the sign-in link.';
     } catch (e) {
       msg.textContent = 'Could not send the link. Please try again.';

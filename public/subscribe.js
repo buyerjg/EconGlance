@@ -11,6 +11,7 @@
       button.disabled = true;
       msg.textContent = 'Sending…';
       try {
+        if (window.ttTurnstile) data.cf_token = await window.ttTurnstile(form);
         const res = await fetch('/api/subscribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-TT-Client': 'web' },

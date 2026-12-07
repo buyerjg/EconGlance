@@ -219,6 +219,7 @@ ${body}
 </footer>
 <script src="/account.js" defer></script>
 <script src="/search.js" defer></script>
+<script src="/turnstile.js" defer></script>
 <script src="/subscribe.js" defer></script>
 ${scripts}
 </body>

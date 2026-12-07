@@ -10,17 +10,34 @@ export async function readForm(request) {
   const type = request.headers.get('Content-Type') || '';
   if (type.includes('application/json')) {
     const j = await request.json().catch(() => ({}));
-    return { email: j.email, follow: j.follow, weekly: j.weekly, all13f: j.all13f, source: j.source, website: j.website };
+    return { email: j.email, follow: j.follow, weekly: j.weekly, all13f: j.all13f, source: j.source, website: j.website, token: j.cf_token };
   }
   const f = await request.formData().catch(() => null);
   if (!f) return {};
-  return { email: f.get('email'), follow: f.getAll('follow').join(','), weekly: f.get('weekly'), all13f: f.get('all13f'), source: f.get('source'), website: f.get('website') };
+  return { email: f.get('email'), follow: f.getAll('follow').join(','), weekly: f.get('weekly'), all13f: f.get('all13f'), source: f.get('source'), website: f.get('website'), token: f.get('cf-turnstile-response') };
+}
+
+// Turnstile check, only once the TURNSTILE_SECRET secret is set in Cloudflare.
+async function humanCheck(env, token) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (!token) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: String(token).slice(0, 2048) }),
+      signal: AbortSignal.timeout(5000),
+    });
+    return !!(await res.json()).success;
+  } catch {
+    return true;  // Cloudflare's check is down: don't turn real people away
+  }
 }
 
 // Returns { ok, message }.
 export async function subscribe(env, input) {
   // Bots fill the hidden "website" field; pretend it worked.
   if (input.website) return { ok: true, message: 'Check your inbox to confirm your email.' };
+  if (!(await humanCheck(env, input.token))) return { ok: false, message: 'We couldn’t confirm you’re not a bot. Reload the page and try again.' };
   const email = String(input.email || '').trim().slice(0, 254);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, message: 'Enter a valid email address.' };
   const follow = String(Array.isArray(input.follow) ? input.follow.join(',') : input.follow || '')
