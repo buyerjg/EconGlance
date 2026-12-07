@@ -1,5 +1,6 @@
 import { escapeHtml as e } from './_lib.js';
 
+const ADSENSE = 'ca-pub-3392503690477115';
 export const SITE_NAME = 'EconGlance';
 const TAGLINE = 'Markets, the economy and public companies, from official data';
 
@@ -79,6 +80,8 @@ ${origin ? `<meta property="og:image" content="${origin}/og.png">` : ''}
 <link rel="stylesheet" href="/app.css">
 <script>try{var t=localStorage.getItem('tt-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 ${ldTags}
+<meta name="google-adsense-account" content="${ADSENSE}">
+${noindex ? '' : `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE}" crossorigin="anonymous"></script>`}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
