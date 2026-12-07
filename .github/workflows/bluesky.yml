@@ -1,0 +1,34 @@
+name: Bluesky weekly post
+
+# Every Monday 8:20 am Eastern: this past week's Congress stock trades.
+# Needs the BSKY_HANDLE and BSKY_APP_PASSWORD secrets; without them it only prints the post.
+on:
+  schedule:
+    - cron: '20 13 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the post instead of sending it'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests==2.32.3
+      - name: Post
+        env:
+          SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+        run: python scripts/bluesky.py ${{ inputs.dry_run && '--dry-run' || '' }}
