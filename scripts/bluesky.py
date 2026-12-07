@@ -1,10 +1,11 @@
-"""Post a weekly summary of Congress stock trades to Bluesky.
+"""Post to Bluesky: a weekly summary of Congress stock trades (--mode weekly), and each new
+economic report or Fed decision soon after it comes out (--mode releases).
 
 Env: SUPABASE_URL, SUPABASE_SECRET_KEY, BSKY_HANDLE, BSKY_APP_PASSWORD (an app password,
 made under Bluesky Settings -> Privacy and security -> App passwords). Without the Bluesky
 secrets, or with --dry-run, the post is printed instead of sent.
 """
-import argparse, json, os, sys
+import argparse, datetime as dt, html, json, os, re, sys
 
 import requests
 
@@ -56,12 +57,12 @@ def facets(text, link):
     return out
 
 
-def post(text, link):
+def post(text, link, card=None):
     s = requests.post(f'{PDS}/com.atproto.server.createSession', json={'identifier': os.environ['BSKY_HANDLE'], 'password': os.environ['BSKY_APP_PASSWORD']}, timeout=30)
     s.raise_for_status()
     s = s.json()
     auth = {'Authorization': f"Bearer {s['accessJwt']}"}
-    card = {'uri': link, 'title': 'Congress stock trades | EconGlance', 'description': 'What members of Congress are buying and selling, from their STOCK Act reports.'}
+    card = dict(card or {'uri': link, 'title': 'Congress stock trades | EconGlance', 'description': 'What members of Congress are buying and selling, from their STOCK Act reports.'})
     try:
         img = requests.get(f'{SITE}/og.png', timeout=30)
         if img.ok:
@@ -70,25 +71,87 @@ def post(text, link):
                 card['thumb'] = up.json()['blob']
     except Exception as e:  # a card without a picture is fine
         print('no thumbnail:', e, file=sys.stderr)
-    import datetime as dt
     record = {'$type': 'app.bsky.feed.post', 'text': text, 'facets': facets(text, link), 'langs': ['en'],
               'createdAt': dt.datetime.now(dt.timezone.utc).isoformat().replace('+00:00', 'Z'),
               'embed': {'$type': 'app.bsky.embed.external', 'external': card}}
     r = requests.post(f'{PDS}/com.atproto.repo.createRecord', json={'repo': s['did'], 'collection': 'app.bsky.feed.post', 'record': record}, headers=auth, timeout=30)
     r.raise_for_status()
-    print('posted', r.json().get('uri'))
+    uri = r.json().get('uri')
+    print('posted', uri)
+    return uri
+
+
+# ---------- releases ----------
+REPORTS = ['/cpi', '/jobs-report', '/ppi', '/pce', '/gdp', '/retail-sales']
+NOT_YET = re.compile(r'Release Date|What to Expect', re.I)
+
+
+def fomc_page():
+    """The meeting page of the latest Fed decision day up to today (dates kept in functions/fomc.js)."""
+    src = open(os.path.join(os.path.dirname(__file__), '..', 'functions', 'fomc.js')).read()
+    dates = re.findall(r"'(\d{4}-\d{2}-\d{2})'", src.split('export const DECISIONS', 1)[1].split('];', 1)[0])
+    today = dt.date.today().isoformat()
+    past = [d for d in dates if d <= today]
+    return f'/fomc/{past[-1][:7]}' if past else None
+
+
+def meta(path):
+    r = requests.get(SITE + path, headers={'User-Agent': 'EconGlance social poster'}, timeout=30)
+    r.raise_for_status()
+    t = r.text
+    get = lambda pat: html.unescape(m.group(1)).strip() if (m := re.search(pat, t, re.S)) else ''
+    title = get(r'<title>(.*?)</title>').replace(' | EconGlance', '')
+    desc = get(r'<meta name="description" content="([^"]*)"')
+    canon = get(r'<link rel="canonical" href="([^"]*)"') or SITE + path
+    return title, desc, canon
+
+
+def release_posts():
+    out = []
+    for path in REPORTS + [p for p in [fomc_page()] if p]:
+        try:
+            title, desc, canon = meta(path)
+        except Exception as e:  # noqa: BLE001
+            print('skip', path, e, file=sys.stderr)
+            continue
+        if not title or NOT_YET.search(title):
+            continue
+        if path.startswith('/fomc/') and not re.match(r'Fed (Holds|Cuts|Raises)', title):
+            continue
+        key = 'page:' + canon.replace(SITE, '') + ':' + title
+        room = LIMIT - len(title) - len(canon) - 4
+        text = title + '\n' + (desc if len(desc) <= room else desc[:max(room - 1, 0)].rsplit(' ', 1)[0] + '…') + '\n' + canon
+        out.append({'key': key, 'text': text, 'link': canon, 'card': {'uri': canon, 'title': title, 'description': desc[:300]}})
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--mode', choices=['weekly', 'releases'], default='weekly')
+    ap.add_argument('--seed', action='store_true', help='releases: mark what is live now as already posted')
     a = ap.parse_args()
+    can_post = not a.dry_run and os.environ.get('BSKY_HANDLE') and os.environ.get('BSKY_APP_PASSWORD')
+    if a.mode == 'releases':
+        seen = set(rpc('tt_social_keys', {}))
+        new = [p for p in release_posts() if p['key'] not in seen]
+        for p in new[:2]:  # at most two per run; the rest wait for the next run
+            print(p['text'], f"\n({len(p['text'])} characters)\n")
+            if a.seed:
+                rpc('tt_social_mark', {'p_key': p['key'], 'p_uri': None})
+            elif can_post:
+                rpc('tt_social_mark', {'p_key': p['key'], 'p_uri': post(p['text'], p['link'], p['card'])})
+        if a.seed:
+            for p in new[2:]:
+                rpc('tt_social_mark', {'p_key': p['key'], 'p_uri': None})
+        print(f'{len(new)} new; ' + ('seeded' if a.seed else 'posted' if can_post else 'dry run'))
+        return
     text, link = compose(rpc('tt_congress_feed', {'p_days': 7, 'p_limit': 20}))
     if not text:
         print('no trades disclosed this week; nothing to post')
         return
     print(text, f'\n({len(text)} characters)')
-    if a.dry_run or not (os.environ.get('BSKY_HANDLE') and os.environ.get('BSKY_APP_PASSWORD')):
+    if not can_post:
         print('dry run: not posted')
         return
     post(text, link)
