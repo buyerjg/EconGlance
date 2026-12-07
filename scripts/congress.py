@@ -6,7 +6,7 @@ Hand-written (scanned) reports are recorded with a note and no trades.
 
 Env: SUPABASE_URL, SUPABASE_SECRET_KEY. Run with --dry-run to print instead of writing.
 """
-import argparse, datetime as dt, io, json, os, re, sys, time, unicodedata, zipfile
+import argparse, datetime as dt, html, io, json, os, re, sys, time, unicodedata, zipfile
 import xml.etree.ElementTree as ET
 
 import requests
@@ -270,7 +270,13 @@ def senate(known, members, limit, sess, days):
 
 
 def strip(h):
-    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', h)).replace('&amp;', '&').replace('&#x27;', "'").replace('&#39;', "'").strip()
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', h)).replace('\xa0', ' ')).strip()
+
+
+def tidy_asset(a):
+    # Senate private holdings read 'X Company: Y (City, ST) Description: Z'; keep 'X: Y (City, ST), Z'
+    a = re.sub(r'\s*Company:\s*', ': ', a, count=1)
+    return re.sub(r'\s*Description:\s*', ', ', a, count=1).strip(' ,:')
 
 
 def parse_senate(page):
@@ -285,7 +291,7 @@ def parse_senate(page):
         # #, date, owner, ticker, asset, asset type, type, amount, comment
         lo, hi = amount(c[7])
         tk = c[3] if re.fullmatch(r'[A-Z][A-Z0-9.\-]{0,7}', c[3] or '') else None
-        trades.append({'tdate': iso(c[1]), 'notified': None, 'owner': c[2], 'ticker': tk, 'asset': c[4][:160], 'asset_type': c[5],
+        trades.append({'tdate': iso(c[1]), 'notified': None, 'owner': c[2], 'ticker': tk, 'asset': tidy_asset(c[4])[:160], 'asset_type': c[5],
                        'type': c[6], 'amt_lo': lo, 'amt_hi': hi})
     return trades
 

@@ -8,7 +8,7 @@ const k = (v) => (v >= 1e6 ? `$${+(v / 1e6).toFixed(v % 1e6 ? 1 : 0)}M` : `$${Ma
 export const range = (lo, hi) => (lo == null ? '—' : hi == null ? `Over ${k(lo - 1)}` : `${k(lo - 1)}–${k(hi)}`);
 const d = (iso) => (iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '—');
 const who = (r) => `${r.chamber === 'S' ? 'Sen.' : 'Rep.'} ${r.member}`;
-const tag = (r) => `${r.party || '?'}-${r.state || ''}${r.chamber === 'H' && r.district && r.district !== '0' ? `-${+r.district || r.district}` : ''}`;
+const tag = (r) => `${r.party ? r.party + '-' : ''}${r.state || ''}${r.chamber === 'H' && r.district && r.district !== '0' ? `-${+r.district || r.district}` : ''}`;
 const typeCls = (t) => (t === 'Purchase' ? 'up' : /^Sale/.test(t || '') ? 'down' : '');
 const assetName = (a) => companyName(String(a || '').replace(/\s*-?\s*(Class [A-C] )?(Common Stock|Ordinary Shares|Common Shares|American Depositary Shares)\s*$/i, ''));
 const assetCell = (r) => (r.ticker
