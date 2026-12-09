@@ -18,6 +18,7 @@
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_8R3oxMy6ICLVcjk2ASy5Gg_HsQpPmIo",
     // Email. Recommended: Kit (free up to 10,000 subscribers, unlimited sends):
     //   set KIT_FORM_ID here and KIT_API_KEY as a Secret. Fallback: RESEND_API_KEY (Secret) + EMAIL_FROM.
+    "CONTACT_EMAIL": "hello@econglance.com",
     "KIT_FORM_ID": "10294415",
     // Sending stays off until SITE_URL and a provider key are set.
     // SITE_URL e.g. "https://econglance.com", EMAIL_FROM e.g. "EconGlance <brief@econglance.com>",
