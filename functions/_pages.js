@@ -30,8 +30,7 @@ const PAGES = {
 <h2>What to keep in mind</h2>
 <p>Official data gets revised, filings sometimes contain errors, and we may make mistakes reading them. We check figures against the original filings and fix problems when we find them, but always confirm anything important at the source before you act on it.</p>
 <p>EconGlance is for information only. It is not investment, tax or legal advice, and nothing here is a recommendation to buy or sell any security. Investors and firms named on this site are not affiliated with EconGlance and do not endorse it.</p>
-<h2>Who runs it</h2>
-<p>EconGlance is an independent site published from Seoul, South Korea. It is not affiliated with any government agency, exchange, fund company or investment firm. Questions and corrections are welcome at ${contactLine(env)}.</p>
+<p>EconGlance is independent and is not affiliated with any government agency, exchange, fund company or investment firm. Questions and corrections are welcome at ${contactLine(env)}.</p>
 </div>`,
   },
   privacy: {
