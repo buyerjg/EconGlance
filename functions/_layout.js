@@ -46,6 +46,10 @@ export function page({ title, description, canonical, body, scripts = '', crumbs
       '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: `${origin}/`,
       potentialAction: { '@type': 'SearchAction', target: `${origin}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
     });
+    ld.push({
+      '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${origin}/`, logo: `${origin}/og.png`,
+      email: 'hello@econglance.com', sameAs: ['https://x.com/econglance', 'https://bsky.app/profile/econglance.bsky.social'],
+    });
   }
   if (crumbs && crumbs.length && origin) {
     ld.push({
@@ -112,6 +116,7 @@ ${body}
         <p class="sub-msg" role="status" aria-live="polite"></p>
       </form>
       <p class="foot-brand">EconGlance</p>
+      <p class="foot-social">Follow: <a href="https://x.com/econglance" rel="me">X</a> · <a href="https://bsky.app/profile/econglance.bsky.social" rel="me">Bluesky</a> · <a href="mailto:hello@econglance.com">hello@econglance.com</a></p>
       <p>${TAGLINE}. Economic data from U.S. government agencies; company and fund data from SEC filings. For information only, not investment advice.</p>
     </div>
     <nav aria-label="Explore">
