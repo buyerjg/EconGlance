@@ -46,7 +46,7 @@ export async function onRequestGet({ env, request }) {
       rpc(env, 'tt_insider_feed', { p_days: 30, p_code: v.code, p_limit: 25, p_min: 0 }),
     ]);
   } catch (err) {
-    return html(page({ title: `Insider trading | ${SITE_NAME}`, description: '', path: '/insider-trading', body: '<h1>Insider trading</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Insider trading | ${SITE_NAME}`, description: '', path: '/insider-trading', body: '<h1>Insider trading</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const total = rows.reduce((a, r) => a + (+r.value || 0), 0);
   const top = rows[0];
@@ -90,7 +90,7 @@ export async function company({ env, params, request }) {
   if (raw !== T) return Response.redirect(`${url.origin}/insider-trading/${encodeURIComponent(T)}`, 301);
   let d;
   try { d = await rpc(env, 'tt_insider_company', { p_ticker: T }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!d) return notFound(T);
   const name = companyName(d.issuer || T);

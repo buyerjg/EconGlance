@@ -18,7 +18,7 @@ const fmt = (v) => (v == null ? '—' : (+v).toLocaleString('en-US', { minimumFr
 const pct = (a, b) => (a == null || b == null ? '—' : `${a >= b ? '+' : '−'}${Math.abs((a / b - 1) * 100).toFixed(1)}%`);
 const day = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
 const SOURCE = 'Source: Board of Governors of the Federal Reserve System, H.10 Foreign Exchange Rates (noon buying rates in New York for cable transfers), via FRED. Published weekly on Mondays with daily values for the prior week, so the latest rate may be several days old. Banks and money transfer services add a markup; these are reference rates, not rates you can trade at.';
-const unavailable = (t) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path: '/exchange-rates', body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { maxAge: 60 });
+const unavailable = (t) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path: '/exchange-rates', body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { status: 503, maxAge: 0 });
 
 function normalize(r) {
   const id = r.id, f = (v) => perUsd(id, v);

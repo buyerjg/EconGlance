@@ -11,7 +11,7 @@ export async function onRequestGet(context) {
   if (!SLUG.test(slug)) return notFound();
   let d;
   try { d = await rpc(env, 'tt_investor', { p_slug: slug, p_full: false }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!d) return notFound();
   const origin = new URL(request.url).origin;

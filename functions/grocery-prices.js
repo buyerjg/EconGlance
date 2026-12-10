@@ -16,7 +16,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let d;
   try { d = await rpc(env, 'tt_groceries'); } catch (err) {
-    return html(page({ title: `Grocery prices | ${SITE_NAME}`, description: '', path: '/grocery-prices', body: '<h1>Grocery prices</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Grocery prices | ${SITE_NAME}`, description: '', path: '/grocery-prices', body: '<h1>Grocery prices</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const items = (d.items || []).filter((x) => x.value != null);
   const date = items.reduce((a, x) => (x.date > a ? x.date : a), '');

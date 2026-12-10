@@ -22,7 +22,7 @@ export async function onRequestGet(context) {
       rpc(env, 'tt_earnings_company', { p_ticker: ticker }).catch(() => null),
     ]);
   } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!d) return notFound();
   if (d.ticker !== ticker) return Response.redirect(new URL(companyLink(d.ticker), request.url).toString(), 301);

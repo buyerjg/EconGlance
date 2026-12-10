@@ -15,7 +15,7 @@ const SOURCE = 'Source: FDIC national rates (deposit-weighted averages of rates 
 async function load(env, ids) {
   return Promise.all([rpc(env, 'tt_rates'), rpc(env, 'tt_obs', { p_ids: ids, p_start: '2021-04-01', p_monthly: true })]);
 }
-const unavailable = (t, path) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { maxAge: 60 });
+const unavailable = (t, path) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { status: 503, maxAge: 0 });
 
 // GET /cd-rates — national average CD rates by term, next to Treasury yields of the same length.
 export async function onRequestGet({ env, request }) {

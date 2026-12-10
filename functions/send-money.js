@@ -9,7 +9,7 @@ export const SEND_SLUGS = Object.keys(BY_SLUG);
 const dp = (v) => (v >= 100 ? 2 : v >= 10 ? 3 : v >= 0.01 ? 4 : 6);
 const fmt = (v) => (v == null ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: dp(v), maximumFractionDigits: dp(v) }));
 const day = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
-const unavailable = () => html(page({ title: `Send money abroad | ${SITE_NAME}`, description: '', path: '/send-money-abroad', body: '<h1>Send money abroad</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+const unavailable = () => html(page({ title: `Send money abroad | ${SITE_NAME}`, description: '', path: '/send-money-abroad', body: '<h1>Send money abroad</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
 
 function calc(rates, code) {
   const R = Object.fromEntries(rates.map((r) => [r.code, [r.v, r.name]]));

@@ -9,7 +9,7 @@ const stat = (l, v, s) => `<div class="stat"><div class="stat-label">${e(l)}</di
 const faqBlock = (faq) => `<h2 id="faq">Questions</h2><div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>`;
 const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 const G19 = 'Source: Federal Reserve statistical release G.19, Consumer Credit (average interest rates at commercial banks), via FRED. Published monthly; rate data are for the second month of each quarter. Averages, not offers: your rate depends on credit score, income and lender.';
-const unavailable = (t, p) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path: p, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { maxAge: 60 });
+const unavailable = (t, p) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path: p, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { status: 503, maxAge: 0 });
 
 // Months and interest to pay off a card balance at a fixed payment.
 function payoff(bal, apr, pay) {

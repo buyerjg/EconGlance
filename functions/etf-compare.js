@@ -58,7 +58,7 @@ export async function onRequestGet(context) {
   if (params.pair !== canon) return Response.redirect(`${url.origin}/compare-etfs/${canon}`, 301);
   let d;
   try { d = await rpc(env, 'tt_etf_compare', { p_a: A, p_b: B }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!d) return notFound();
   const a = d.a, b = d.b, o = +d.overlap;

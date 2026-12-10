@@ -13,7 +13,7 @@ const mon = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { mont
 const fy = (d) => +d.slice(0, 4) + (+d.slice(5, 7) >= 10 ? 1 : 0);
 const faqBlock = (faq) => `<h2 id="faq">Questions</h2><div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>`;
 const ld = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
-const unavailable = (t) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', body: `<h1>${e(t)}</h1><p class="note">Data is temporarily unavailable.</p>` }), { maxAge: 60 });
+const unavailable = (t) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', body: `<h1>${e(t)}</h1><p class="note">Data is temporarily unavailable.</p>` }), { status: 503, maxAge: 0 });
 const pts = (obs, id) => (obs[id] || []).map(([d, v]) => [d, +v]).filter((p) => isFinite(p[1]));
 
 export async function tariffs({ env, request }) {

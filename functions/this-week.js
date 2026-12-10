@@ -62,7 +62,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let d;
   try { d = await weekData(env); } catch (err) {
-    return html(page({ title: `This week in the economy | ${SITE_NAME}`, description: '', body: '<h1>This week in the economy</h1><p class="note">Temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `This week in the economy | ${SITE_NAME}`, description: '', body: '<h1>This week in the economy</h1><p class="note">Temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const h = headline(d.ahead);
   const lede = `${d.ahead.length ? `Coming up for the week of ${shortDate(d.start)}: ${h}.` : `No major US data releases are scheduled for the week of ${shortDate(d.start)}.`} Below are the dates and times, what last week’s numbers showed, and how interest rates, the dollar and energy prices moved over the past week.`;

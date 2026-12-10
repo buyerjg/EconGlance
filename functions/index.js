@@ -20,7 +20,7 @@ export async function onRequestGet(context) {
   try {
     data = await rpc(env, 'tt_today');
   } catch (err) {
-    return html(page({ title: SITE_NAME, description: 'Daily market brief', canonical: `${new URL(request.url).origin}/`, body: '<h1>Today’s brief is updating</h1><p class="note">Try again in a few minutes, or explore <a href="/indicators">economic indicators</a>, <a href="/companies">companies</a> and <a href="/investors">investor portfolios</a>.</p>' + hubHtml(e) }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: 'Daily market brief', canonical: `${new URL(request.url).origin}/`, body: '<h1>Today’s brief is updating</h1><p class="note">Try again in a few minutes, or explore <a href="/indicators">economic indicators</a>, <a href="/companies">companies</a> and <a href="/investors">investor portfolios</a>.</p>' + hubHtml(e) }), { status: 503, maxAge: 0 });
   }
   const b = (data && data.brief) || {};
   const mood = data && data.mood && data.mood.score !== undefined ? data.mood : null;

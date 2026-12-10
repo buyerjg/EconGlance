@@ -12,7 +12,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let d;
   try { d = await rpc(env, 'tt_energy'); } catch (err) {
-    return html(page({ title: `Oil prices | ${SITE_NAME}`, description: '', path: '/oil-prices', body: '<h1>Oil prices</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Oil prices | ${SITE_NAME}`, description: '', path: '/oil-prices', body: '<h1>Oil prices</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const L = d.latest || {}, w = L.DCOILWTICO || {}, b = L.DCOILBRENTEU || {}, g = L.DHHNGSP || {};
   const lede = `West Texas Intermediate crude oil closed at ${usd(w.value)} a barrel on ${day(w.date)}, ${pct(w.value, w.month_ago)} from a month earlier and ${pct(w.value, w.year_ago)} from a year ago, according to the Energy Information Administration. Brent, the international benchmark, was ${usd(b.value)}, and Henry Hub natural gas was ${usd(g.value)} per million Btu. WTI’s record close was ${usd(w.ath && w.ath[1])} on ${day(w.ath && w.ath[0])}.`;

@@ -35,7 +35,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let x;
   try { x = await rpc(env, 'tt_congress_feed', { p_days: 30, p_limit: 150 }); } catch (err) {
-    return html(page({ title: `Congress stock trades | ${SITE_NAME}`, description: '', path: '/congress-trades', body: '<h1>Congress stock trades</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Congress stock trades | ${SITE_NAME}`, description: '', path: '/congress-trades', body: '<h1>Congress stock trades</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const top = (x.top || []).slice(0, 12);
   const lede = x.n_trades
@@ -74,7 +74,7 @@ export async function member({ env, params, request }) {
   if (!/^[a-z0-9-]{2,80}$/.test(slug)) return notFound();
   let m;
   try { m = await rpc(env, 'tt_congress_member', { p_slug: slug }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!m) return notFound();
   const t = m.trades || [];
@@ -165,7 +165,7 @@ export async function stock({ env, params, request }) {
   if (raw !== T) return Response.redirect(`${url.origin}/congress-trades/stock/${encodeURIComponent(T)}`, 301);
   let x;
   try { x = await rpc(env, 'tt_congress_ticker', { p_ticker: T }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!x) return notFound();
   const t = x.trades || [];

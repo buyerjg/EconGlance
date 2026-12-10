@@ -17,7 +17,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let x;
   try { x = await rpc(env, 'tt_aca_states'); } catch (err) {
-    return html(page({ title: `Health insurance costs | ${SITE_NAME}`, description: '', path: '/health-insurance', body: '<h1>Marketplace health insurance costs</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Health insurance costs | ${SITE_NAME}`, description: '', path: '/health-insurance', body: '<h1>Marketplace health insurance costs</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const y = x.year, st = (x.states || []).filter((s) => STATES[s.state]).sort((a, b) => b.bench40 - a.bench40);
   const cliff = ACA.fpl.base[0] * 4;
@@ -47,7 +47,7 @@ export async function state({ env, params, request }) {
   if (params.state !== stateSlug(st)) return Response.redirect(`${url.origin}/health-insurance/${stateSlug(st)}`, 301);
   let d;
   try { d = await rpc(env, 'tt_aca_state', { p_state: st }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!d) return nf();
   const y = d.year, name = STATES[st], cs = d.counties || [];

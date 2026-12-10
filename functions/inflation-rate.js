@@ -24,11 +24,11 @@ export async function onRequestGet({ env, request }) {
   try {
     obs = await rpc(env, 'tt_obs', { p_ids: ['CPIAUCSL', 'CPILFESL'], p_start: '1947-01-01', p_monthly: true });
   } catch (err) {
-    return html(page({ title: `Inflation rate | ${SITE_NAME}`, description: '', path: '/inflation-rate', body: '<h1>US inflation rate</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Inflation rate | ${SITE_NAME}`, description: '', path: '/inflation-rate', body: '<h1>US inflation rate</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const cpi = (obs.CPIAUCSL || []).map(([d, v]) => [d, +v]);
   const head = yoy(cpi), core = yoy((obs.CPILFESL || []).map(([d, v]) => [d, +v]));
-  if (!head.length) return html(page({ title: `Inflation rate | ${SITE_NAME}`, description: '', path: '/inflation-rate', body: '<h1>US inflation rate</h1><p class="note">No data yet.</p>' }), { maxAge: 60 });
+  if (!head.length) return html(page({ title: `Inflation rate | ${SITE_NAME}`, description: '', path: '/inflation-rate', body: '<h1>US inflation rate</h1><p class="note">No data yet.</p>' }), { status: 503, maxAge: 0 });
   const [lastD, lastV] = head[head.length - 1];
   const prevV = head[head.length - 2][1];
   const coreLast = core[core.length - 1] || [lastD, null];

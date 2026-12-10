@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
   if (raw !== ticker) return Response.redirect(new URL(etfLink(ticker), request.url).toString(), 301);
   let d;
   try { d = await rpc(env, 'tt_etf', { p_ticker: ticker, p_full: false }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!d) {
     // gold, silver and crypto trusts file annual reports instead; their page lives under /company

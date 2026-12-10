@@ -15,7 +15,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let x;
   try { x = await rpc(env, 'tt_home_prices'); } catch (err) {
-    return html(page({ title: `Home prices by state | ${SITE_NAME}`, description: '', path: '/home-prices', body: '<h1>Home prices by state</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Home prices by state | ${SITE_NAME}`, description: '', path: '/home-prices', body: '<h1>Home prices by state</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const states = (x.states || []).filter((s) => STATES[s.st]).sort((a, b) => b.chg1 - a.chg1);
   const date = states[0] && states[0].date;
@@ -42,7 +42,7 @@ export async function state({ env, params, request }) {
   if (params.state !== stateSlug(st)) return Response.redirect(`${url.origin}/home-prices/${stateSlug(st)}`, 301);
   let d, all;
   try { [d, all] = await Promise.all([rpc(env, 'tt_home_price_state', { p_st: st }), rpc(env, 'tt_home_prices')]); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const pts = d.points || [];
   const last = pts[pts.length - 1];

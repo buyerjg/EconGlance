@@ -16,7 +16,7 @@ export async function onRequestGet({ env, request }) {
   try {
     [R, obs] = await Promise.all([rpc(env, 'tt_rates'), rpc(env, 'tt_obs', { p_ids: ['GASREGW', 'GASDESW', 'GASREGWCW', 'GASREGGCW'], p_start: '2019-01-01', p_monthly: false })]);
   } catch (err) {
-    return html(page({ title: `Gas prices | ${SITE_NAME}`, description: '', path: '/gas-prices', body: '<h1>Gas prices today</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Gas prices | ${SITE_NAME}`, description: '', path: '/gas-prices', body: '<h1>Gas prices today</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const g = R.GASREGW || {};
   const date = g.date;

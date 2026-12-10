@@ -69,7 +69,7 @@ async function buffett(env, url) {
   const s = buffettSeries(obs);
   const last = s[s.length - 1];
   const body0 = '<h1>The Buffett Indicator</h1><p class="note">Data is temporarily unavailable.</p>';
-  if (!last) return html(page({ title: `Buffett Indicator | ${SITE_NAME}`, description: '', body: body0 }), { maxAge: 60 });
+  if (!last) return html(page({ title: `Buffett Indicator | ${SITE_NAME}`, description: '', body: body0 }), { status: 503, maxAge: 0 });
   const vals = s.map(([, v]) => v);
   const pctile = Math.round((vals.filter((v) => v < last[1]).length / vals.length) * 100);
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -110,7 +110,7 @@ async function liquidity(env, url) {
   let obs = {};
   try { obs = await rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'WRESBAL'], p_start: '2015-01-01', p_monthly: false }); } catch (err) { obs = {}; }
   const S = netLiquiditySeries(obs);
-  if (S.length < 60) return html(page({ title: `Fed net liquidity | ${SITE_NAME}`, description: '', body: '<h1>Fed net liquidity</h1><p class="note">Data is temporarily unavailable.</p>' }), { maxAge: 60 });
+  if (S.length < 60) return html(page({ title: `Fed net liquidity | ${SITE_NAME}`, description: '', body: '<h1>Fed net liquidity</h1><p class="note">Data is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   const last = S[S.length - 1];
   const back = (w) => S[Math.max(0, S.length - 1 - w)];
   const ch = (w) => last.net - back(w).net;

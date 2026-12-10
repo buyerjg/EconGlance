@@ -11,7 +11,7 @@ export async function onRequestGet(context) {
   if (!period) return notFound(origin);
   let d;
   try { d = await rpc(env, 'tt_13f_quarter', { p_period: period }); } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!d || !d.n_managers) return notFound(origin, d && d.periods);
   const qn = quarterName(d.period);

@@ -14,7 +14,7 @@ export async function year({ env, params, request }) {
   const url = new URL(request.url);
   const y = +params.year;
   let d;
-  try { d = await load(env); } catch (err) { return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 }); }
+  try { d = await load(env); } catch (err) { return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 }); }
   const A = d.annual || {}, [ld, lv] = d.latest || [];
   if (!A[y] || String(y) !== params.year) return html(page({ title: `Not found | ${SITE_NAME}`, description: '', noindex: true, body: `<h1>No CPI data for that year</h1><p>Choose a year from ${FIRST} to ${Math.max(...Object.keys(A).map(Number))}. <a href="/inflation-calculator">Inflation calculator by year</a></p>` }), { status: 404, maxAge: 3600 });
   const now = +lv, m = now / A[y], yrs = new Date(ld).getUTCFullYear() - y;
@@ -63,7 +63,7 @@ ${chart}
 export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let d;
-  try { d = await load(env); } catch (err) { return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 }); }
+  try { d = await load(env); } catch (err) { return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 }); }
   const A = d.annual || {}, [ld, lv] = d.latest || [];
   const years = Object.keys(A).map(Number).sort((a, b) => b - a);
   const rows = years.map((y) => `<tr><td><a href="/inflation-calculator/${y}">${y}</a></td><td class="num">${usd(100 * lv / A[y])}</td><td class="num">${A[y - 1] ? ((A[y] / A[y - 1] - 1) * 100).toFixed(1) + '%' : '—'}</td></tr>`).join('');

@@ -13,7 +13,7 @@ export async function onRequestGet({ env, request }) {
       rpc(env, 'tt_obs', { p_ids: ['MORTGAGE30US', 'MORTGAGE15US', 'DGS10'], p_start: '1971-01-01', p_monthly: true }),
     ]);
   } catch (err) {
-    return html(page({ title: `Mortgage rates | ${SITE_NAME}`, description: '', path: '/mortgage-rates', body: '<h1>Mortgage rates</h1><p class="note">This page is temporarily unavailable. Try again in a few minutes.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Mortgage rates | ${SITE_NAME}`, description: '', path: '/mortgage-rates', body: '<h1>Mortgage rates</h1><p class="note">This page is temporarily unavailable. Try again in a few minutes.</p>' }), { status: 503, maxAge: 0 });
   }
   const m30 = R.MORTGAGE30US || {}, m15 = R.MORTGAGE15US || {}, t10 = R.DGS10 || {}, fed = R.DFEDTARU || {};
   const wk = m30.value - m30.week_ago, yr = m30.value - m30.year_ago;

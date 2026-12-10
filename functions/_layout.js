@@ -232,10 +232,10 @@ ${scripts}
 }
 
 export function html(markup, { maxAge = 600, status = 200 } = {}) {
-  return new Response(markup, {
-    status,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': `public, max-age=${maxAge}` },
-  });
+  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': `public, max-age=${maxAge}` };
+  // 503 = "come back later": search engines retry instead of indexing a placeholder page.
+  if (status === 503) headers['Retry-After'] = '600';
+  return new Response(markup, { status, headers });
 }
 
 // ---- formatting ----

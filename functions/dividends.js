@@ -5,7 +5,7 @@ import { money, companyLink, companyName } from './_fin.js';
 const pct = (v, d = 1) => (v == null ? '—' : `${(+v).toFixed(d)}%`);
 const co = (r) => `<a href="/dividend/${encodeURIComponent(r.ticker)}"><strong>${e(r.ticker)}</strong></a> <span class="muted">${e(companyName(r.name || ''))}</span>`;
 const NOTE = 'Source: company annual and quarterly reports filed with the SEC (XBRL data), calendar-year frames. Dividends per share are as reported for each year and are not adjusted for stock splits; total cash paid is not affected by splits. Not investment advice.';
-const unavailable = () => html(page({ title: `Dividends | ${SITE_NAME}`, description: '', body: '<h1>Dividends</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+const unavailable = () => html(page({ title: `Dividends | ${SITE_NAME}`, description: '', body: '<h1>Dividends</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
 
 // GET /dividends — the largest dividend payers, fastest growers and dividends not covered by earnings.
 export async function onRequestGet({ env, request }) {

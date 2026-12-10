@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
   try {
     data = await rpc(env, 'tt_series', { p_id: id, p_start: start.toISOString().slice(0, 10) });
   } catch (err) {
-    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!data || !data.series) return notFound();
 

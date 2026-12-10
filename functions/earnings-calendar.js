@@ -18,7 +18,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let x;
   try { x = await rpc(env, 'tt_earnings_calendar', { p_back: 7, p_ahead: 14 }); } catch (err) {
-    return html(page({ title: `Earnings calendar | ${SITE_NAME}`, description: '', path: '/earnings-calendar', body: '<h1>Earnings calendar</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Earnings calendar | ${SITE_NAME}`, description: '', path: '/earnings-calendar', body: '<h1>Earnings calendar</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const exp = x.expected || [], rep = x.reported || [];
   const bigExp = exp.filter((r) => r.revenue_rank && r.revenue_rank <= 100).slice(0, 6).map((r) => r.ticker);

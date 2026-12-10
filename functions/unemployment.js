@@ -9,7 +9,7 @@ const pts = (a, b) => (a == null || b == null ? '—' : `${a - b > 0 ? '+' : a -
 const month = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const ord = (n) => n + (['th', 'st', 'nd', 'rd'][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]);
 const SOURCE = 'Source: US Bureau of Labor Statistics, Local Area Unemployment Statistics (states, seasonally adjusted) and Current Population Survey (national rate), via FRED. State figures for a month are released about two weeks after the national jobs report and are revised each year.';
-const unavailable = (t, path) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { maxAge: 60 });
+const unavailable = (t, path) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { status: 503, maxAge: 0 });
 
 function parse(d) {
   const all = d.states || [];

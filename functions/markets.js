@@ -6,7 +6,7 @@ const f2 = (v) => (v == null ? '—' : (+v).toFixed(2));
 const day = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
 const month = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '');
 const chg = (a, b) => (a == null || b == null ? '—' : `${a - b >= 0 ? '+' : '−'}${Math.abs(a - b).toFixed(2)}`);
-const unavailable = (t, path) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { maxAge: 60 });
+const unavailable = (t, path) => html(page({ title: `${t} | ${SITE_NAME}`, description: '', path, body: `<h1>${e(t)}</h1><p class="note">This page is temporarily unavailable.</p>` }), { status: 503, maxAge: 0 });
 const vixMood = (v) => (v < 15 ? 'calm' : v < 20 ? 'normal' : v < 30 ? 'elevated' : v < 40 ? 'high fear' : 'extreme fear');
 
 // GET /vix

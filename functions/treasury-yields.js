@@ -16,7 +16,7 @@ export async function onRequestGet({ env, request }) {
       rpc(env, 'tt_obs', { p_ids: ['DGS10', 'DGS2', 'DGS3MO'], p_start: '2015-01-01', p_monthly: true }),
     ]);
   } catch (err) {
-    return html(page({ title: `Treasury yields | ${SITE_NAME}`, description: '', path: '/treasury-yields', body: '<h1>Treasury yields</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Treasury yields | ${SITE_NAME}`, description: '', path: '/treasury-yields', body: '<h1>Treasury yields</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const g = (id) => R[id] || {};
   const t10 = g('DGS10'), t2 = g('DGS2'), t3m = g('DGS3MO'), fed = g('DFEDTARU');

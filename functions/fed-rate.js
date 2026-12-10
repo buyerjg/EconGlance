@@ -19,7 +19,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   let d, R = {};
   try { [d, R] = await Promise.all([rpc(env, 'tt_fed_history'), rpc(env, 'tt_rates').catch(() => ({}))]); } catch (err) {
-    return html(page({ title: `Fed rate | ${SITE_NAME}`, description: '', path: '/fed-rate', body: '<h1>Federal funds rate</h1><p class="note">This page is temporarily unavailable.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Fed rate | ${SITE_NAME}`, description: '', path: '/fed-rate', body: '<h1>Federal funds rate</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   const [, lo, hi] = d.current || [];
   const changes = d.changes || [];

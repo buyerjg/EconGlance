@@ -11,7 +11,7 @@ export async function onRequestGet(context) {
   try {
     [feed, qtr] = await Promise.all([rpc(env, 'tt_13f_feed', { p_limit: 40 }), rpc(env, 'tt_13f_quarter', {})]);
   } catch (err) {
-    return html(page({ title: `Latest 13F filings | ${SITE_NAME}`, description: '', path: '/13f', body: '<h1>Latest 13F filings</h1><p class="note">This page is temporarily unavailable. Try again in a few minutes.</p>' }), { maxAge: 60 });
+    return html(page({ title: `Latest 13F filings | ${SITE_NAME}`, description: '', path: '/13f', body: '<h1>Latest 13F filings</h1><p class="note">This page is temporarily unavailable. Try again in a few minutes.</p>' }), { status: 503, maxAge: 0 });
   }
   const qn = qtr ? quarterName(qtr.period) : '';
   const qs = qtr ? quarterSlug(qtr.period) : '';
