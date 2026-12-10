@@ -179,9 +179,12 @@ export default {
     }
 
     const route = match(url.pathname);
+    // Per-request view of env so data calls can refresh cached copies after the response is sent.
+    const reqEnv = Object.create(env);
+    reqEnv.__waitUntil = (p) => ctx.waitUntil(p);
     const context = {
       request,
-      env,
+      env: reqEnv,
       params: route ? route.params : {},
       waitUntil: (p) => ctx.waitUntil(p),
       next: async () => {

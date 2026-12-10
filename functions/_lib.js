@@ -25,10 +25,9 @@ export async function rpc(env, fn, args = {}) {
     try {
       key = await cacheKey(fn, body);
       stale = await cache.match(key);
-      if (stale && Date.now() - Number(stale.headers.get('x-fetched') || 0) < FRESH_S * 1000) return stale.json();
     } catch { /* cache unavailable: go to Supabase */ }
   }
-  try {
+  const load = async () => {
     const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: 'POST',
       headers: {
@@ -46,7 +45,20 @@ export async function rpc(env, fn, args = {}) {
         await cache.put(key, new Response(text, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${KEEP_S}`, 'x-fetched': String(Date.now()) } }));
       } catch { /* not cached this time */ }
     }
-    return JSON.parse(text);
+    return text;
+  };
+  if (stale) {
+    const age = Date.now() - Number(stale.headers.get('x-fetched') || 0);
+    if (age < FRESH_S * 1000) return stale.json();
+    // Older copy: answer with it now and refresh it in the background (stale-while-revalidate),
+    // so a visitor never waits on Supabase when any copy exists at this edge location.
+    if (typeof env.__waitUntil === 'function') {
+      env.__waitUntil(load().catch(() => {}));
+      return stale.json();
+    }
+  }
+  try {
+    return JSON.parse(await load());
   } catch (err) {
     if (stale) return stale.json();
     throw err;
