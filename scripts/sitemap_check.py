@@ -31,6 +31,10 @@ def check(u):
         if re.search(r'<meta name="robots"[^>]*noindex', html): probs.append('noindex (but in sitemap)')
         if 'temporarily unavailable' in html: probs.append('placeholder content')
     return u, probs
+if len(sys.argv) > 2:  # explicit paths: check only these
+    for u, probs in map(check, [BASE + x for x in sys.argv[2].split(',')]):
+        print('  ', 'BAD' if probs else 'OK ', u.replace(BASE, ''), '|', '; '.join(probs))
+    sys.exit(0)
 for p in parts:
     p = p.replace('&amp;', '&')
     _, _, xml = get(p)
