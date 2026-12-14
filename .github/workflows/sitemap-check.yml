@@ -1,0 +1,14 @@
+name: Sitemap check
+on:
+  workflow_dispatch:
+    inputs:
+      per:
+        description: URLs to sample per sitemap section
+        default: '40'
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/sitemap_check.py "${{ inputs.per }}"
