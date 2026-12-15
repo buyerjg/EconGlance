@@ -7,6 +7,8 @@
 const WRITES = /^tt_(sub|subscribe|outbox|queue|kit|event)/;
 const FRESH_S = 300;
 const KEEP_S = 7 * 86400;
+// A copy older than this is not served instantly; the visitor waits for fresh data (copy only used if Supabase fails).
+const SWR_MAX_S = 3600;
 const TIMEOUT_MS = 8000;
 
 async function cacheKey(fn, body) {
@@ -50,9 +52,8 @@ export async function rpc(env, fn, args = {}) {
   if (stale) {
     const age = Date.now() - Number(stale.headers.get('x-fetched') || 0);
     if (age < FRESH_S * 1000) return stale.json();
-    // Older copy: answer with it now and refresh it in the background (stale-while-revalidate),
-    // so a visitor never waits on Supabase when any copy exists at this edge location.
-    if (typeof env.__waitUntil === 'function') {
+    // Copy under an hour old: answer with it now and refresh it in the background (stale-while-revalidate).
+    if (age < SWR_MAX_S * 1000 && typeof env.__waitUntil === 'function') {
       env.__waitUntil(load().catch(() => {}));
       return stale.json();
     }
