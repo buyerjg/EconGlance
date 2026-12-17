@@ -46,7 +46,8 @@ ${(b.trends || []).length ? `<h2>What America searched</h2><p class="note">Top G
   return html(page({
     title: `Stock Market Today, ${longDate(md, false)}: What Moved Stocks, Yields and Oil | ${SITE_NAME}`,
     description: (b.summary || `US market recap for ${when}.`).slice(0, 300),
-    canonical: `${origin}/brief/${d}`, path: '/briefs', body,
+    canonical: `${origin}/brief/${x.superseded_by || d}`, path: '/briefs', body,
+    noindex: !!x.superseded_by,  // an earlier draft of the same trading day's brief
     crumbs: [['Home', '/'], ['Daily briefs', '/briefs'], [when, `/brief/${d}`]],
   }), { maxAge: 3600 });
 }
