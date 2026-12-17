@@ -182,3 +182,42 @@ export const ARTICLES = [
 
 export const bySlug = Object.fromEntries(ARTICLES.map((a) => [a.slug, a]));
 export const latestArticles = (n = 5) => [...ARTICLES].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, n);
+
+// Articles written by the scheduled job live in briefing.articles. Their HTML is reduced to a
+// small allow-list (paragraphs, headings, lists, emphasis, links) before it reaches the page.
+const ALLOWED = new Set(['p', 'h2', 'h3', 'ul', 'ol', 'li', 'strong', 'em', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td']);
+export function cleanHtml(src) {
+  return String(src || '')
+    .replace(/<(script|style|iframe|object|embed|form)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/?([a-z0-9]+)([^>]*)>/gi, (tag, name, attrs) => {
+      const n = name.toLowerCase();
+      if (!ALLOWED.has(n)) return '';
+      if (tag.startsWith('</')) return `</${n}>`;
+      if (n === 'a') {
+        const m = /href\s*=\s*"([^"]*)"/i.exec(attrs);
+        const href = m ? m[1] : '';
+        if (/^\/[a-z0-9\-/._?=&%]*$/i.test(href)) return `<a href="${href}">`;
+        if (/^https:\/\/[a-z0-9.-]+\.(gov|org|com)(\/[^"<>\s]*)?$/i.test(href)) return `<a href="${href}" rel="nofollow noopener">`;
+        return '<a>';
+      }
+      return `<${n}>`;
+    });
+}
+
+// All articles: built-in ones plus published ones from the database, newest first.
+export async function allArticles(env, rpc) {
+  let db = [];
+  try { db = await rpc(env, 'tt_articles'); } catch (err) { db = []; }
+  const seen = new Set(ARTICLES.map((a) => a.slug));
+  const merged = [...ARTICLES.map(({ slug, date, title, dek, tags }) => ({ slug, date, title, dek, tags })), ...(Array.isArray(db) ? db : []).filter((a) => !seen.has(a.slug))];
+  return merged.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+export async function getArticle(env, rpc, slug) {
+  if (bySlug[slug]) return bySlug[slug];
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
+  let a = null;
+  try { a = await rpc(env, 'tt_article', { p_slug: slug }); } catch (err) { a = null; }
+  if (!a) return null;
+  return { ...a, tags: a.tags || [], html: cleanHtml(a.html), links: (Array.isArray(a.links) ? a.links : []).filter((l) => Array.isArray(l) && /^\/[a-z0-9\-/]*$/i.test(String(l[0]))) };
+}

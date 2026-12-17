@@ -2,7 +2,7 @@ import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, num, signed, dir, asOf, officialValue, slug, sourceLink, SITE_NAME } from './_layout.js';
 import { money, companyName, quarterName } from './_fin.js';
 import { hubHtml } from './_hub.js';
-import { latestArticles } from './_articles.js';
+import { allArticles } from './_articles.js';
 import { playbookSnapshot } from './_playbooks.js';
 import { gaugeTiles } from './playbooks/index.js';
 
@@ -18,6 +18,7 @@ export async function onRequestGet(context) {
     rpc(env, 'tt_home_markets').catch(() => []),
     playbookSnapshot(env).catch(() => ({})),
   ]);
+  const reads = (await allArticles(env, rpc)).slice(0, 4);
   try {
     data = await rpc(env, 'tt_today');
   } catch (err) {
@@ -70,7 +71,7 @@ export async function onRequestGet(context) {
   <p class="lede">${e(b.summary || '')}</p>
 </section>
 ${explore}
-<section class="home-reads" id="analysis"><h2>Latest analysis</h2><ul class="list">${latestArticles(4).map((a) => `<li><a href="/analysis/${a.slug}">${e(a.title)}</a></li>`).join('')}</ul><p class="note"><a href="/analysis">All analysis</a> · <a href="/briefs">Past daily briefs</a></p></section>
+<section class="home-reads" id="analysis"><h2>Latest analysis</h2><ul class="list">${reads.map((a) => `<li><a href="/analysis/${a.slug}">${e(a.title)}</a></li>`).join('')}</ul><p class="note"><a href="/analysis">All analysis</a> · <a href="/briefs">Past daily briefs</a></p></section>
 ${(() => { const g = gaugeTiles(snap || {}); return g.length ? `<section id="investor-gauges"><h2>What top investors watch</h2><nav class="explore" aria-label="Investor gauges">${g.map(([u, who, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)} <span class="muted small">· ${e(who)}</span></div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav><p class="note"><a href="/playbooks">All investor playbooks</a></p></section>` : ''; })()}
 ${hubHtml(e)}
 
