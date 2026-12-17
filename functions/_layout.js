@@ -6,6 +6,7 @@ const TAGLINE = 'Markets, the economy and public companies, from official data';
 
 // path segment -> [section name, section page]
 const SECTION = {
+  analysis: ['Analysis', '/analysis'], briefs: ['Analysis', '/analysis'], brief: ['Analysis', '/analysis'],
   indicators: ['Economy', '/indicators'], indicator: ['Economy', '/indicators'], compare: ['Economy', '/indicators'], calculators: ['Economy', '/indicators'],
   companies: ['Companies', '/companies'], company: ['Companies', '/companies'], rankings: ['Companies', '/companies'],
   etfs: ['ETFs', '/etfs'], 'compare-etfs': ['ETFs', '/etfs'], etf: ['ETFs', '/etfs'],
@@ -16,6 +17,7 @@ const SECTION = {
 
 const NAV = [
   ['/', 'Today'],
+  ['/analysis', 'Analysis'],
   ['/indicators', 'Economy'],
   ['/mortgage-rates', 'Rates'],
   ['/companies', 'Companies'],
@@ -120,6 +122,8 @@ ${body}
       <p>${TAGLINE}. Economic data from U.S. government agencies; company and fund data from SEC filings. For information only, not investment advice.</p>
     </div>
     <nav aria-label="Explore">
+      <a href="/analysis">Economic analysis</a>
+      <a href="/briefs">Daily market brief archive</a>
       <a href="/indicators">Economic indicators</a>
       <a href="/compare">Compare indicators</a>
       <a href="/mortgage-rates">Mortgage rates today</a>

@@ -140,6 +140,9 @@ ${many ? `<h2 id="counties">${e(name)} property tax rates by ${unit(st)}</h2>
 }
 
 // GET /property-tax/:state/:county — one county: taxes, home values, income and rent.
+// Counties below this population stay out of search (and the sitemap).
+export const MIN_POP = 100000;
+
 export async function county({ params, request }) {
   const url = new URL(request.url);
   const st = fromSlug[String(params.state || '').toLowerCase()];
@@ -194,6 +197,7 @@ ${near.length ? `<h2 id="nearby">Other ${e(name)} ${u === 'county' ? 'counties' 
     title: `${n}, ${st} Property Tax Rate (${pct(r)}) and Calculator | ${SITE_NAME}`,
     description: `${full}: typical property tax ${usd(t)} a year on a ${usd(v)} home, an effective rate of ${pct(r)}. Compare with ${name} and estimate your bill.`,
     canonical: `${url.origin}/property-tax/${stateSlug(st)}/${countySlug(n)}`, path: '/property-tax', body, jsonld: ld,
+    noindex: !(pop >= MIN_POP),  // small counties: a handful of census figures, not worth a search result
     crumbs: [['Home', '/'], ['Property taxes', '/property-tax'], [name, `/property-tax/${stateSlug(st)}`], [n, `/property-tax/${stateSlug(st)}/${countySlug(n)}`]],
   }), { maxAge: 86400 });
 }

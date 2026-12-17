@@ -121,6 +121,7 @@ ${tradeTable(sells.slice(0, 60), { showCompany: false, showChange: false })}
     title: `${T} Insider Trading: ${name} Insider Buys and Sales (Form 4) | ${SITE_NAME}`,
     description: `${name} (${T}) insider trading: open-market purchases and sales by officers, directors and 10% owners from SEC Form 4. 12 months: ${money(y.buy_value || 0)} bought, ${money(y.sell_value || 0)} sold.`,
     canonical: `${url.origin}/insider-trading/${encodeURIComponent(T)}`, path: '/insider-trading', body,
+    noindex: ((y.buys || 0) + (y.sells || 0)) < 5,  // too few trades in 12 months to be worth a search result
     crumbs: [['Home', '/'], ['Insider trading', '/insider-trading'], [T, `/insider-trading/${encodeURIComponent(T)}`]],
   }), { maxAge: 1800 });
 }

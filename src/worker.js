@@ -108,6 +108,8 @@ import * as earnings from '../functions/earnings-calendar.js';
 import * as deposits from '../functions/deposit-rates.js';
 import * as congress from '../functions/congress.js';
 import * as insider from '../functions/insider-trading.js';
+import * as analysis from '../functions/analysis.js';
+import * as briefs from '../functions/briefs.js';
 import * as etfCompare from '../functions/etf-compare.js';
 import * as inflationRate from '../functions/inflation-rate.js';
 import { processOutbox } from '../functions/_email.js';
@@ -117,6 +119,7 @@ import { kitReady, kitSend13f, kitSendWeekly } from '../functions/_kit.js';
 const ROUTES = [
   ['/', home], ['/about', about], ['/privacy', privacy], ['/terms', terms], ['/contact', contact],
   ['/search', search], ['/sitemap.xml', sitemap],
+  ['/analysis', analysis], ['/analysis/:p', { onRequestGet: analysis.article }, 'slug'], ['/briefs', briefs], ['/brief/:p', { onRequestGet: briefs.day }, 'date'],
   ['/indicators', indicators], ['/indicator/:p', indicator, 'id'], ['/embed/indicator/:p', { onRequestGet: embed.indicator }, 'id'], ['/compare', compare],
   ['/calculators', calculators], ['/calculators/:p', calculator, 'name'],
   ['/companies', companies], ['/company/:p', company, 'ticker'], ['/rankings/:p', rankings, 'metric'],
