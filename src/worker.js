@@ -204,13 +204,20 @@ export default {
     };
     // Edge cache for public pages: pages are the same for everyone (sign-in runs in the browser), so a cached
     // copy saves a Worker CPU run and the Supabase calls behind it (free-tier egress). Honors each page's max-age.
+    // Browsers keep HTML only briefly, so a returning visitor sees updates soon; the edge copy keeps the page's own max-age.
+    const forBrowser = (r) => {
+      if (!/text\/html/.test(r.headers.get('Content-Type') || '')) return r;
+      const out = new Response(r.body, r);
+      out.headers.set('Cache-Control', 'public, max-age=60');
+      return out;
+    };
     const cacheable = (request.method === 'GET' || request.method === 'HEAD') && !url.pathname.startsWith('/api/')
       && !url.pathname.startsWith('/login') && !url.pathname.startsWith('/account') && typeof caches !== 'undefined';
     const cacheKey = cacheable ? new Request(url.toString(), { method: 'GET' }) : null;
     if (cacheable) {
       try {
         const hit = await caches.default.match(cacheKey);
-        if (hit) return request.method === 'HEAD' ? new Response(null, hit) : hit;
+        if (hit) { const out = forBrowser(hit); return request.method === 'HEAD' ? new Response(null, out) : out; }
       } catch (err) { /* cache unavailable: render normally */ }
     }
     try {
@@ -220,7 +227,7 @@ export default {
         if (m && +m[1] > 0) {
           const copy = new Response(res.body, res);
           ctx.waitUntil(caches.default.put(cacheKey, copy.clone()).catch(() => {}));
-          return copy;
+          return forBrowser(copy);
         }
       }
       return res;
