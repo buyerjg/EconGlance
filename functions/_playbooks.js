@@ -68,10 +68,12 @@ export const PLAYBOOKS = {
     defaultVs: '2026-01-15',
     source: { url: 'https://www.youtube.com/watch?v=6r3D-CMJkuI', label: 'Watch the November 2026 interview on YouTube' },
     portfolio: 'duquesne-family-office',
-    series: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'GDP', 'DFF', 'DFEDTARU', 'PPIACO', 'WPU102502', 'GZSPREAD', 'DRTSCILM', 'NFCICREDIT', 'STLFSI4', 'A191RL1Q225SBEA', 'UNRATE', 'PCEPILFE', 'DTWEXBGS'],
+    article: 'how-stan-druckenmiller-reads-markets',
+    series: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'GDP', 'DFF', 'DFEDTARU', 'PPIACO', 'WPU102502', 'GZSPREAD', 'DRTSCILM', 'NFCICREDIT', 'STLFSI4', 'A191RL1Q225SBEA', 'UNRATE', 'PCEPILFE', 'DTWEXBGS', 'DGS10', 'DCOILWTICO', 'M2SL', 'DEXJPUS', 'DEXKOUS'],
     intro: [
       'In a public conversation in November 2026, Druckenmiller compared the conditions he saw in January 2026 with those at the time. In January, he said, policy looked very loose: the federal funds rate was about 3.5% while nominal growth was around 6%, with more rate cuts expected. Commodities, copper included, were breaking out, market breadth was making new highs and credit spreads were tight, so a recession within a year looked very unlikely to him.',
       'By November he described almost all of that as reversed: the Fed tightening rather than cutting, commodities and copper rolling over, breadth peaking months before the indexes, credit spreads widening and defensive stocks leading cyclicals. With less clarity than at almost any time in his career, he said he had stepped back from big positions.',
+      'In earlier interviews (late 2024 and January 2026) he added more rules of thumb: a rising dollar, rising interest rates and rising oil together have historically spelled trouble; the 10-year yield can drift toward nominal GDP growth if inflation returns; and fast money-supply growth was his early warning of the 2021 inflation. In 2026 he also held large positions in Japan and Korea.',
       'This page tracks the signals from that list that can be measured with free official data, so you can compare any two dates yourself.',
     ],
     notTracked: ['Stock market breadth (the advance-decline line) — needs daily prices for every listed stock', 'Cyclical vs. defensive stock performance — needs daily sector prices', 'High-yield (junk) bond spreads — licensed index data'],
@@ -110,9 +112,126 @@ export const PLAYBOOKS = {
       { key: 'infl', label: 'Core inflation vs. the Fed’s 2% target (core PCE)', series: ['PCEPILFE'], why: 'Inflation above target keeps the Fed from easing.',
         calc: (D, date) => { const p = D.yoy('PCEPILFE', date); if (!p) return null;
           return { value: `${f2(p.v)}%`, text: monthLabel(p.d), label: p.v > 2.5 ? 'Above target' : p.v < 1.5 ? 'Below target' : 'Near target', tone: p.v > 2.5 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'lights', label: 'Three warning lights: dollar, 10-year yield and oil vs. a year ago', series: ['DTWEXBGS', 'DGS10', 'DCOILWTICO'], why: 'In 2000 he saw the dollar, interest rates and oil all rising and called it a deadly mix for markets; earnings fell sharply the next year.',
+        calc: (D, date) => { const u = D.pctChg('DTWEXBGS', date, 12), r = D.chg('DGS10', date, 12), o = D.pctChg('DCOILWTICO', date, 12); if (!u || !r || !o) return null; const k = [u.v > 0, r.v > 0, o.v > 0].filter(Boolean).length;
+          return { value: `${k} of 3 rising`, text: `Dollar ${sg(u.v, 1)}%, 10-yr ${sg(r.v)} pts, oil ${sg(o.v, 0)}%`, label: k === 3 ? 'All three on' : k === 2 ? 'Two on' : 'Mostly off', tone: k === 3 ? 'off' : k <= 1 ? 'on' : 'neutral', d: u.d }; } },
+      { key: 'ngdp10', label: '10-year yield vs. nominal GDP growth', series: ['DGS10', 'GDP'], why: 'He has said the 10-year can rise toward the economy’s nominal growth rate if inflation comes back.',
+        calc: (D, date) => { const r = D.at('DGS10', date), g = D.yoy('GDP', date); if (!r || !g) return null; const gap = g.v - r.v;
+          return { value: `${sg(gap, 1)} pts`, text: `Nominal GDP ${f1(g.v)}% vs. 10-year ${f2(r.v)}%`, label: gap >= 1 ? 'Room for yields to rise' : gap <= -0.5 ? 'Yields above growth' : 'Yields near growth', tone: 'neutral', d: r.d }; } },
+      { key: 'm2', label: 'Money supply growth (M2, year over year)', series: ['M2SL'], why: 'Explosive money growth in 2020–21 (M2 peaked near 27% a year) was a key reason he expected inflation; fast money growth also means easy liquidity.',
+        calc: (D, date) => { const p = D.yoy('M2SL', date); if (!p) return null;
+          return { value: `${sg(p.v, 1)}%`, text: monthLabel(p.d), label: p.v >= 8 ? 'Very fast' : p.v >= 4 ? 'Growing' : p.v < 0 ? 'Shrinking' : 'Slow', tone: p.v >= 4 ? 'on' : p.v < 2 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'asia', label: 'Japan and Korea: yen and won against the dollar (6 months)', series: ['DEXJPUS', 'DEXKOUS'], why: 'In January 2026 he held big positions in Japan and Korea while betting against the dollar. A falling number means the local currency strengthened.',
+        calc: (D, date) => { const y = D.pctChg('DEXJPUS', date, 6), w = D.pctChg('DEXKOUS', date, 6), py = D.at('DEXJPUS', date), pw = D.at('DEXKOUS', date); if (!y || !w || !py || !pw) return null; const both = y.v < 0 && w.v < 0, neither = y.v > 0 && w.v > 0;
+          return { value: `¥${f1(py.v)} · ₩${Math.round(pw.v).toLocaleString('en-US')}`, text: `Yen ${sg(-y.v, 1)}%, won ${sg(-w.v, 1)}% vs. the dollar in 6 months`, label: both ? 'Both stronger' : neither ? 'Both weaker' : 'Mixed', tone: 'neutral', d: py.d }; } },
       { key: 'usd', label: 'US dollar (broad index, 3-month change)', series: ['DTWEXBGS'], why: 'He said his few remaining positions were in the dollar.',
         calc: (D, date) => { const p = D.at('DTWEXBGS', date), c = D.pctChg('DTWEXBGS', date, 3); if (!p || !c) return null;
           return { value: f2(p.v), text: `${sg(c.v, 1)}% in 3 months`, label: c.v > 1 ? 'Rising' : c.v < -1 ? 'Falling' : 'Flat', tone: 'neutral', d: p.d }; } },
+    ],
+  },
+  'ackman-hedge-triggers': {
+    investor: 'Bill Ackman',
+    portfolio: 'pershing-square',
+    article: 'how-bill-ackman-reads-markets',
+    title: 'The Ackman hedge-trigger dashboard',
+    seoTitle: 'Bill Ackman indicators: when he hedges, and what the data says today',
+    blurb: 'Bill Ackman rarely bets on the economy — only when insurance against a big risk is cheap. These measures track how cheaply credit risk is priced, how fast the cost of capital is rising, and whether the Fed is tightening into a slowdown.',
+    defaultVs: null,
+    series: ['GZSPREAD', 'EBP', 'HQMCB10YR', 'DFII10', 'DFEDTARU', 'NFCI', 'STLFSI4', 'ICSA', 'UNRATE', 'DRTSCILM', 'PCEPILFE', 'T10Y2Y'],
+    intro: [
+      'Ackman runs a concentrated portfolio of about a dozen businesses and ignores short-term forecasts. He makes macro bets only as hedges: in 2020 he bought credit insurance because, as he put it, credit risk was priced near its cheapest ever, and turned about $27 million into roughly $2.6 billion; in 2021 he bet on rising rates as inflation built.',
+      'In late 2026 he said the Fed’s December hike made sense but that more increases could tip the economy into recession, because the cost of both equity and debt capital had already risen sharply. The measures below follow that reasoning: how cheap protection is, how expensive capital has become, and whether the economy is starting to crack.',
+    ],
+    notTracked: ['Credit default swap index prices (CDX) — licensed market data', 'S&P 500 forward price/earnings ratio — licensed earnings estimates'],
+    items: [
+      { key: 'cds', label: 'How cheaply credit risk is priced (Fed GZ corporate spread)', series: ['GZSPREAD'], why: 'His 2020 hedge worked because protection was cheap. The long-run average since 1973 is about 1.7 points; below about 1.1 has been the cheapest fifth of history.',
+        calc: (D, date) => { const p = D.at('GZSPREAD', date); if (!p) return null;
+          return { value: `${f2(p.v)} pts`, text: `Long-run average ≈ 1.7 · ${monthLabel(p.d)}`, label: p.v < 1.2 ? 'Insurance cheap' : p.v > 2.5 ? 'Insurance expensive' : 'Normal', tone: p.v < 1.2 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'fear', label: 'Fear priced into credit (excess bond premium)', series: ['EBP'], why: 'The part of credit spreads not explained by default risk. Very low means investors are complacent; high readings have preceded slowdowns.',
+        calc: (D, date) => { const p = D.at('EBP', date), c = D.chg('EBP', date, 12); if (!p) return null;
+          return { value: f2(p.v), text: c ? `${sg(c.v)} in a year · ${monthLabel(p.d)}` : monthLabel(p.d), label: p.v < -0.3 ? 'Complacent' : p.v > 0.5 ? 'Fearful' : 'Normal', tone: p.v < -0.3 || p.v > 0.5 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'debt', label: 'Cost of debt capital (high-quality corporate 10-year yield, 1-year change)', series: ['HQMCB10YR'], why: 'He said the cost of debt capital had risen very materially — a key reason he worried about further Fed hikes.',
+        calc: (D, date) => { const p = D.at('HQMCB10YR', date), c = D.chg('HQMCB10YR', date, 12); if (!p || !c) return null;
+          return { value: `${f2(p.v)}%`, text: `${sg(c.v)} pts in a year · ${monthLabel(p.d)}`, label: c.v > 0.5 ? 'Rising fast' : c.v < -0.5 ? 'Falling' : 'Stable', tone: c.v > 0.5 ? 'off' : c.v < -0.5 ? 'on' : 'neutral', d: p.d }; } },
+      { key: 'real', label: 'Discount rate for valuations (real 10-year yield, 1-year change)', series: ['DFII10'], why: 'He values companies on discounted cash flow; a higher real yield lowers what future cash is worth today.',
+        calc: (D, date) => { const p = D.at('DFII10', date), c = D.chg('DFII10', date, 12); if (!p || !c) return null;
+          return { value: `${f2(p.v)}%`, text: `${sg(c.v)} pts in a year`, label: c.v > 0.5 ? 'Rising fast' : c.v < -0.5 ? 'Falling' : 'Stable', tone: c.v > 0.5 ? 'off' : c.v < -0.5 ? 'on' : 'neutral', d: p.d }; } },
+      { key: 'fed', label: 'Fed direction (target rate, last 6 months)', series: ['DFEDTARU'], why: 'He warned that following through on signaled hikes risks a recession.',
+        calc: (D, date) => { const p = D.at('DFEDTARU', date), c = D.chg('DFEDTARU', date, 6); if (!p || !c) return null;
+          return { value: `${f2(p.v)}%`, text: `${sg(c.v)} pts in 6 months`, label: c.v > 0 ? 'Hiking' : c.v < 0 ? 'Cutting' : 'On hold', tone: c.v > 0 ? 'off' : c.v < 0 ? 'on' : 'neutral', d: p.d }; } },
+      { key: 'nfci', label: 'Financial conditions (Chicago Fed index, 3-month change)', series: ['NFCI'], why: 'He said financial conditions were already tightening and the market was slowing the economy.',
+        calc: (D, date) => { const p = D.at('NFCI', date), c = D.chg('NFCI', date, 3); if (!p || !c) return null;
+          return { value: f2(p.v), text: `${sg(c.v)} in 3 months (below 0 = looser than average)`, label: c.v > 0.05 ? 'Tightening' : c.v < -0.05 ? 'Easing' : 'Stable', tone: c.v > 0.05 ? 'off' : c.v < -0.05 ? 'on' : 'neutral', d: p.d }; } },
+      { key: 'stress', label: 'Financial stress (St. Louis Fed index, 1-year change)', series: ['STLFSI4'], why: 'Stress rising from low levels is the early stage of the kind of shock he hedges against.',
+        calc: (D, date) => { const p = D.at('STLFSI4', date), c = D.chg('STLFSI4', date, 12); if (!p || !c) return null;
+          return { value: f2(p.v), text: `${sg(c.v)} in a year`, label: p.v > 0.5 ? 'Elevated' : c.v > 0.2 ? 'Rising' : 'Calm', tone: p.v > 0.5 || c.v > 0.2 ? 'off' : 'on', d: p.d }; } },
+      { key: 'claims', label: 'Layoffs (weekly jobless claims, 6-month change)', series: ['ICSA'], why: 'The fastest sign that tighter policy is hitting the real economy.',
+        calc: (D, date) => { const p = D.at('ICSA', date), c = D.pctChg('ICSA', date, 6); if (!p || !c) return null;
+          return { value: `${Math.round(p.v / 1000)}K`, text: `${sg(c.v, 1)}% in 6 months (monthly average)`, label: c.v > 15 ? 'Rising' : c.v < -10 ? 'Falling' : 'Stable', tone: c.v > 15 ? 'off' : 'on', d: p.d }; } },
+      { key: 'jobs', label: 'Unemployment rate (3-month change)', series: ['UNRATE'], why: 'A rising jobless rate is the classic recession signal.',
+        calc: (D, date) => { const p = D.at('UNRATE', date), c = D.chg('UNRATE', date, 3); if (!p || !c) return null;
+          return { value: `${f1(p.v)}%`, text: `${sg(c.v, 1)} pts in 3 months`, label: c.v >= 0.3 ? 'Rising' : c.v <= -0.2 ? 'Falling' : 'Stable', tone: c.v >= 0.3 ? 'off' : 'on', d: p.d }; } },
+      { key: 'banks', label: 'Banks tightening business-loan standards (Fed survey)', series: ['DRTSCILM'], why: 'Companies that need outside capital — his principle 7 — suffer first when banks pull back.',
+        calc: (D, date) => { const p = D.at('DRTSCILM', date); if (!p) return null;
+          return { value: `${sg(p.v, 1)}%`, text: quarterLabel(p.d), label: p.v > 10 ? 'Tightening' : p.v < 0 ? 'Easing' : 'Little change', tone: p.v > 10 ? 'off' : p.v < 0 ? 'on' : 'neutral', d: p.d }; } },
+      { key: 'infl', label: 'Core inflation (core PCE, y/y)', series: ['PCEPILFE'], why: 'Inflation above target is what keeps the Fed hiking.',
+        calc: (D, date) => { const p = D.yoy('PCEPILFE', date); if (!p) return null;
+          return { value: `${f2(p.v)}%`, text: monthLabel(p.d), label: p.v > 2.5 ? 'Above target' : 'Near target', tone: p.v > 2.5 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'curve', label: 'Yield curve (10-year minus 2-year)', series: ['T10Y2Y'], why: 'A flat or inverted curve is the bond market expecting tight policy to slow growth.',
+        calc: (D, date) => { const p = D.at('T10Y2Y', date); if (!p) return null;
+          return { value: `${sg(p.v)} pts`, text: p.v < 0 ? 'Inverted' : 'Upward sloping', label: p.v < 0 ? 'Inverted' : p.v < 0.3 ? 'Flat' : 'Normal', tone: p.v < 0.3 ? 'off' : 'on', d: p.d }; } },
+    ],
+  },
+  'dimon-stress-test': {
+    investor: 'Jamie Dimon',
+    article: 'how-jamie-dimon-thinks-about-risk',
+    title: 'The Dimon stress test',
+    seoTitle: 'Jamie Dimon stress test: how close are we to his worst-case scenarios?',
+    blurb: 'JPMorgan’s CEO plans for a 10-year yield near 7%, credit spreads several points wider, oil at $200 and stocks down 40%. These measures show how far today’s readings are from those scenarios, and how big the government-debt risk he worries about has grown.',
+    defaultVs: null,
+    series: ['DGS10', 'HQMCB10YR', 'GZSPREAD', 'DCOILWTICO', 'VIXCLS', 'FYFSGDA188S', 'UNRATE', 'GFDEGDQ188S', 'GFDEBTN', 'TDSP', 'DRTSCILM', 'STLFSI4'],
+    intro: [
+      'Jamie Dimon says JPMorgan does not run the bank on a forecast. It runs around a hundred stress scenarios a week — stocks down 40%, credit spreads gapping out, 10-year yields at 8%, oil at $200, wars — and makes sure it can survive all of them. He urges business owners to ask what a 7% 10-year yield and credit spreads 4–5 points wider would do to them.',
+      'He sees governments, not companies or consumers, as the weak point: record deficits run in good times, which he expects to end with volatile bond markets and the return of the “bond vigilantes.” The measures below show the distance to his scenarios and the size of that risk.',
+    ],
+    notTracked: ['Stock market drawdown from its peak — needs licensed index data (the VIX is used as a fear gauge instead)', 'High-yield bond yields — licensed index data'],
+    items: [
+      { key: 'ten', label: '10-year Treasury yield vs. his 7% scenario', series: ['DGS10'], why: 'He called a 7% 10-year yield quite possible; it would reprice every loan and mortgage.',
+        calc: (D, date) => { const p = D.at('DGS10', date); if (!p) return null; const gap = 7 - p.v;
+          return { value: `${f2(p.v)}%`, text: gap > 0 ? `${f2(gap)} pts below 7%` : `${f2(-gap)} pts above 7%`, label: gap <= 0 ? 'Scenario reached' : gap < 1.5 ? 'Getting close' : 'Far away', tone: gap < 1.5 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'borrow', label: 'Strong-company borrowing cost in his scenario (7% Treasury + 4–5 pts wider spreads)', series: ['HQMCB10YR', 'DGS10'], why: 'He warned this combination would bankrupt many leveraged companies.',
+        calc: (D, date) => { const c = D.at('HQMCB10YR', date), r = D.at('DGS10', date); if (!c || !r) return null; const sp = c.v - r.v, lo = 7 + sp + 4, hi = 7 + sp + 5;
+          return { value: `${f1(lo)}–${f1(hi)}%`, text: `vs. ${f2(c.v)}% today (${monthLabel(c.d)})`, label: c.v >= 7 ? 'Already expensive' : 'Scenario', tone: c.v >= 7 ? 'off' : 'neutral', d: c.d }; } },
+      { key: 'spread', label: 'Corporate credit spread (Fed GZ spread, 3-month change)', series: ['GZSPREAD'], why: 'He stress-tests spreads gapping out; the 2008 peak was near 8 points.',
+        calc: (D, date) => { const p = D.at('GZSPREAD', date), c = D.chg('GZSPREAD', date, 3); if (!p || !c) return null;
+          return { value: `${f2(p.v)} pts`, text: `${sg(c.v)} in 3 months · ${monthLabel(p.d)}`, label: p.v > 3 ? 'Stressed' : c.v > 0.25 ? 'Widening' : 'Calm', tone: p.v > 3 || c.v > 0.25 ? 'off' : 'on', d: p.d }; } },
+      { key: 'oil', label: 'Oil (WTI) vs. his $200 scenario', series: ['DCOILWTICO'], why: 'Oil at $200 is one of the shocks the bank tests against.',
+        calc: (D, date) => { const p = D.at('DCOILWTICO', date), c = D.pctChg('DCOILWTICO', date, 12); if (!p) return null;
+          return { value: `$${f2(p.v)}`, text: `${Math.round((p.v / 200) * 100)}% of the way to $200${c ? ` · ${sg(c.v, 0)}% in a year` : ''}`, label: p.v >= 150 ? 'Near scenario' : p.v >= 100 ? 'High' : 'Far away', tone: p.v >= 100 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'vix', label: 'Stock market fear (VIX)', series: ['VIXCLS'], why: 'A proxy for the “stocks down 40%” scenario: the VIX tends to spike above 30–40 in big sell-offs.',
+        calc: (D, date) => { const p = D.at('VIXCLS', date); if (!p) return null;
+          return { value: f1(p.v), text: 'Monthly average', label: p.v >= 30 ? 'Panic' : p.v >= 20 ? 'Nervous' : 'Calm', tone: p.v >= 20 ? 'off' : 'on', d: p.d }; } },
+      { key: 'goodtimes', label: 'Deficits in good times (budget balance with unemployment)', series: ['FYFSGDA188S', 'UNRATE'], why: 'His core worry: the largest peacetime deficits, run while the economy is strong.',
+        calc: (D, date) => { const b = D.at('FYFSGDA188S', date), u = D.at('UNRATE', date); if (!b || !u) return null; const flag = b.v <= -5 && u.v < 5;
+          return { value: `${f1(b.v)}% of GDP`, text: `Fiscal ${b.d.slice(0, 4)}, unemployment ${f1(u.v)}%`, label: flag ? 'Big deficit, good times' : b.v <= -5 ? 'Big deficit' : 'Moderate', tone: flag ? 'off' : 'neutral', d: b.d }; } },
+      { key: 'debtgdp', label: 'Federal debt as % of GDP', series: ['GFDEGDQ188S'], why: 'He notes average government debt in big economies is now around 100% of GDP.',
+        calc: (D, date) => { const p = D.at('GFDEGDQ188S', date), c = D.chg('GFDEGDQ188S', date, 12); if (!p) return null;
+          return { value: `${f1(p.v)}%`, text: c ? `${sg(c.v, 1)} pts in a year · ${quarterLabel(p.d)}` : quarterLabel(p.d), label: p.v >= 100 ? 'Very high' : 'High', tone: p.v >= 100 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'debtgrowth', label: 'Federal debt added over the past year', series: ['GFDEBTN'], why: 'He says the US is adding roughly $2 trillion a year.',
+        calc: (D, date) => { const p = D.at('GFDEBTN', date), c = D.chg('GFDEBTN', date, 12); if (!p || !c) return null;
+          return { value: `+$${f2(c.v)}T`, text: `Total $${f1(p.v)}T · ${quarterLabel(p.d)}`, label: c.v >= 2 ? 'Fast' : c.v >= 1 ? 'Rising' : 'Slower', tone: c.v >= 2 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'bondvol', label: 'Bond-market volatility (10-year yield move in 3 months)', series: ['DGS10'], why: 'He expects a debt reckoning to start with more volatile bond markets.',
+        calc: (D, date) => { const c = D.chg('DGS10', date, 3); if (!c) return null; const a = Math.abs(c.v);
+          return { value: `${sg(c.v)} pts`, text: 'Change in the monthly average over 3 months', label: a >= 0.5 ? 'Volatile' : a >= 0.25 ? 'Moving' : 'Quiet', tone: a >= 0.5 ? 'off' : 'neutral', d: c.d }; } },
+      { key: 'hh', label: 'Household debt payments as % of income', series: ['TDSP'], why: 'He says consumers are not in bad shape, though lower-income households are weakening.',
+        calc: (D, date) => { const p = D.at('TDSP', date); if (!p) return null;
+          return { value: `${f2(p.v)}%`, text: quarterLabel(p.d), label: p.v >= 12 ? 'Stretched' : p.v >= 10 ? 'Moderate' : 'Low', tone: p.v >= 12 ? 'off' : 'on', d: p.d }; } },
+      { key: 'banks', label: 'Banks tightening business-loan standards (Fed survey)', series: ['DRTSCILM'], why: 'He says JPMorgan is pulling back from some lending because standards have gone too far.',
+        calc: (D, date) => { const p = D.at('DRTSCILM', date); if (!p) return null;
+          return { value: `${sg(p.v, 1)}%`, text: quarterLabel(p.d), label: p.v > 10 ? 'Tightening' : p.v < 0 ? 'Easing' : 'Little change', tone: p.v > 10 ? 'off' : p.v < 0 ? 'neutral' : 'neutral', d: p.d }; } },
+      { key: 'stress', label: 'Financial stress (St. Louis Fed index)', series: ['STLFSI4'], why: 'He sees leverage in the financial system as high but not systemic, unlike 2007.',
+        calc: (D, date) => { const p = D.at('STLFSI4', date); if (!p) return null;
+          return { value: f2(p.v), text: p.v < 0 ? 'Below-average stress' : 'Above-average stress', label: p.v < -0.5 ? 'Calm' : p.v > 0.5 ? 'Elevated' : 'Normal', tone: p.v > 0.5 ? 'off' : 'on', d: p.d }; } },
     ],
   },
   'dalio-debt-cycle': {
@@ -193,8 +312,8 @@ export function netLiquiditySeries(obs) {
 // Today's headline reading from each playbook, for the playbooks index, the home page and the weekly email.
 export async function playbookSnapshot(env) {
   const today = isoDate(Date.now());
-  const dr = PLAYBOOKS['druckenmiller-checklist'], da = PLAYBOOKS['dalio-debt-cycle'];
-  const ids = [...new Set([...dr.series, ...da.series])];
+  const dr = PLAYBOOKS['druckenmiller-checklist'], da = PLAYBOOKS['dalio-debt-cycle'], ac = PLAYBOOKS['ackman-hedge-triggers'], di = PLAYBOOKS['dimon-stress-test'];
+  const ids = [...new Set([...dr.series, ...da.series, ...ac.series, ...di.series])];
   const [m, q, lq] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: ids, p_start: addMonths(today, -16), p_monthly: true }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: addMonths(today, -36), p_monthly: false }).catch(() => ({})),
@@ -210,5 +329,7 @@ export async function playbookSnapshot(env) {
     liq: last ? { v: last.net, d: last.d, ch1: last.net - back(1).net, ch4: last.net - back(4).net, ch13: last.net - back(13).net } : null,
     druck: count(dr),
     dalio: { ...count(da), rev: item(da, 'revenue') },
+    ackman: { ...count(ac), cds: item(ac, 'cds') },
+    dimon: { ...count(di), ten: item(di, 'ten') },
   };
 }
