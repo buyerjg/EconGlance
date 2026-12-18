@@ -2,6 +2,98 @@
 // Figures come from the official series shown on the linked pages; links point to the live data.
 export const ARTICLES = [
   {
+    slug: 'how-bill-ackman-reads-markets',
+    date: '2026-12-18',
+    title: 'How Bill Ackman reads the market: his stock checklist, his macro signals, and how to track them yourself',
+    dek: 'Pershing Square’s founder picks a dozen businesses on a strict checklist and only bets on the economy when he sees cheap insurance against a big risk. Here is the method, step by step, with the live data to apply it.',
+    tags: ['Investing', 'Markets', 'Federal Reserve'],
+    live: [
+      ['GZSPREAD', 'Price of corporate credit risk. Ackman hedged in 2020 when this was near its cheapest.'],
+      ['EBP', 'The part of credit spreads that reflects investor fear rather than default risk.'],
+      ['NFCI', 'Overall financial conditions. Below zero means looser than average.'],
+      ['STLFSI4', 'Financial stress. Rising toward zero means conditions are getting tighter.'],
+      ['DFEDTARU', 'The Fed’s policy rate. He warned that hiking much further risks a recession.'],
+      ['HQMCB10YR', 'What a strong company pays to borrow for 10 years: the cost of debt capital.'],
+      ['DFII10', 'Real (after-inflation) 10-year yield, the base rate in any discounted cash flow.'],
+      ['T10Y2Y', 'Yield curve slope. A flat or inverted curve signals tight policy ahead.'],
+      ['PCEPILFE', 'The Fed’s preferred inflation gauge; it decides how far the Fed goes.'],
+      ['DRTSCILM', 'Whether banks are tightening lending to businesses.'],
+      ['ICSA', 'Weekly layoffs, the fastest read on whether the economy is cracking.'],
+    ],
+    html: `
+<p>Bill Ackman runs Pershing Square, a firm that has compounded at roughly 16% a year since 2004, well ahead of the S&amp;P 500. He is best known for a handful of famous bets, but most of what he does is quieter: he owns about a dozen companies and holds them for years. In a long podcast interview in late 2026 he walked through how he thinks about stocks, the Fed, AI and risk. This article organizes that thinking into a method you can apply, and links each step to data you can check on this site.</p>
+<p>The key idea: Ackman works in two layers. <strong>Layer one</strong> is picking great businesses and valuing them. That is his day job, and it ignores short-term economic forecasts. <strong>Layer two</strong> is macro, and he uses it only to buy insurance when he sees a large risk the market is pricing too cheaply. He does not trade the economy month to month.</p>
+
+<h2>Layer one: what counts as a great business</h2>
+<p>Ackman’s definition is a company you would be comfortable owning even if the stock market closed for ten years or more, because you are confident it will be worth much more in 5, 10 or 20 years and that a pair of college dropouts in a garage will not displace it. By his estimate only about 15% of the companies in the S&amp;P 500 meet that bar, and many of those are too expensive most of the time.</p>
+<p>Pershing Square writes its standards down — literally, on a stone tablet in the office. The eight principles, as Ackman has described them publicly:</p>
+<ol>
+<li><strong>Simple and predictable.</strong> You can forecast revenue, margins and cash flow years out with reasonable confidence.</li>
+<li><strong>Free cash flow generative.</strong> The business produces more cash than it needs to run and grow.</li>
+<li><strong>Dominant market position.</strong></li>
+<li><strong>High barriers to entry</strong> — a moat that keeps competitors out.</li>
+<li><strong>High return on capital.</strong> Each dollar reinvested earns a lot.</li>
+<li><strong>Limited exposure to risks it can’t control</strong>, such as commodity prices, interest rates or regulation.</li>
+<li><strong>A strong balance sheet</strong> that does not depend on capital markets to survive.</li>
+<li><strong>Excellent management and good governance.</strong></li>
+</ol>
+<p>He has said that every time the firm drifted from these rules — most painfully in 2015–2016 — it lost money. That is the first lesson: write your rules down before you need them.</p>
+<p><strong>How to check this yourself:</strong> every <a href="/companies">company page</a> on EconGlance shows revenue, net income, free cash flow and margins from SEC filings over several years. Look for steady, rising free cash flow and stable margins (principles 1, 2 and 5). The <a href="/rankings/fcf">free cash flow ranking</a> and the <a href="/rankings/net_margin">profit margin ranking</a> are a quick way to find candidates.</p>
+
+<h2>Two tests he adds on top of the checklist</h2>
+<p><strong>The “dispersion of outcomes” test.</strong> Ackman asks how wide the range of plausible futures is. He explained that he does not own Nvidia, despite admiring the company, because he cannot confidently predict its gross margins five years out, or how new chip designers and big customers building their own chips will change its position. He prefers businesses like Microsoft, Amazon and Netflix whose revenue, margins and cash flow he can forecast with higher confidence — he compares them to bonds whose coupon grows every year. Upside surprises are welcome; what he avoids is a wide spread of bad outcomes.</p>
+<p>He applied the same test when he sold Netflix the first time: after the company reported subscriber losses and said it would introduce advertising, the range of outcomes had become too wide for him, so he left. Willingness to sell when the facts change is part of the method.</p>
+<p><strong>The “one metric that matters” test.</strong> When Netflix shares fell roughly 60% from their highs on worries that people were watching less, Ackman focused on a different number: whether subscribers were cancelling. Renewal rates stayed very high, and part of the drop in viewing time reflected growth in countries where people simply watch differently. He concluded the market was looking at the wrong metric and bought back in. For any company you own, ask: which single number would tell me the thesis is broken? Then watch that number, not the headlines.</p>
+
+<h2>Valuation: let earnings do the work</h2>
+<p>Ackman values businesses with a discounted cash flow model: estimate the cash a company will generate over many years, discount it back to today, and compare with the share price. If the gap is large, he buys and assumes it will close eventually, without trying to guess when.</p>
+<p>His Uber example shows the arithmetic in a simple form. Pershing bought Uber at about 24 times earnings a little over a year ago. By late 2026 the share price was not far from where it bought, but earnings had grown so much that the stock traded below 16 times earnings. If earnings grow another 30–35% in the next year, either the price rises or the multiple shrinks to around 12. He considers a 12 multiple very unlikely for a business like that.</p>
+<p>The general rule: <strong>if the price stays flat while earnings grow by g, the P/E falls by a factor of 1/(1+g).</strong> At 30% growth, a 16× P/E becomes about 12.3× in a year. Rapid earnings growth puts a floor under a stock — but only if the growth is reliable, which is why the checklist comes first.</p>
+<p>He also says price is secondary to long-term compounding: you can modestly overpay for a business and still do well if you are right about its growth for many years. The ideal is both — a fast-growing, durable business at an attractive price — and Pershing targets roughly 20% annual returns on each investment.</p>
+
+<h2>Why volatility creates the opportunity</h2>
+<p>Ackman argues the market has changed structurally in two ways. First, index funds now own so much of each large company that the shares actively traded — the real float — are smaller. Second, short-term traders control more capital than ever: multi-manager hedge funds run many small teams that are paid on short-term results, use leverage and cannot tolerate losses. Together these push prices around far more than business values change.</p>
+<p>For a patient investor, that is the opportunity. Ackman says swings in even the largest companies sometimes make great businesses available at prices that make no sense on a three- to five-year view. He holds roughly 12 to 15 stocks, because he can know each one deeply, respond fast to news, and be a large enough owner to influence management. The trade-off is that a concentrated, long-term portfolio will lag the market for stretches; he says 2026 was one of those years, partly because of a large position in Fannie Mae and Freddie Mac.</p>
+
+<h2>Layer two: when and how he bets on the economy</h2>
+<p>Ackman rarely makes macro bets, but when he does, they follow a pattern. He identifies one large risk, then finds the market where insurance against that risk is cheapest, and buys a hedge sized so the downside is small and the payoff is large. He keeps his stock portfolio and uses the hedge to protect it.</p>
+<ul>
+<li><strong>2020, COVID.</strong> In early 2020 he concluded that the virus would force a global economic shutdown. Instead of selling stocks, Pershing bought credit default swaps — insurance against corporate bond defaults — on investment-grade and high-yield indexes. The reasoning, as he described it, was that the price of credit risk was close to the cheapest it had ever been. About $27 million of premiums became roughly $2.6 billion as spreads blew out, and he used the proceeds to buy more of the companies he owned while they were 30% or more cheaper.</li>
+<li><strong>2021, inflation.</strong> About nine months later he worried about the opposite: zero interest rates, trillions in fiscal spending and a reopening demand surge colliding with broken supply chains. He bought interest-rate swaptions that would pay off if rates rose sharply. They did, and the hedges earned billions over 2021–2022.</li>
+<li><strong>2026, cyber risk.</strong> In the late-2026 interview he named cyber risk as his current worry and said Pershing holds a small hedge against it, without giving details.</li>
+</ul>
+<p>The method to copy is the question he asks, not the instruments: <em>What is the one risk that would really hurt what I own, and where is protection against it priced as if it could never happen?</em> Credit spreads near historic lows were his signal in 2020. You can watch the same gauges in the table below.</p>
+
+<h2>His macro view right now (December 2026)</h2>
+<p>In the interview Ackman said the Fed’s December quarter-point hike made sense, but that the further increases the Fed is signalling could be a mistake. His reasoning: the cost of both equity and debt capital has already risen sharply, financial conditions are tightening, and the market is already slowing the economy — so doing what the Fed says it will do risks tipping the US into recession. He put the S&amp;P 500 at roughly 17 times forward earnings or less, below recent years.</p>
+<p>The data partly back him up and partly do not. The cost of borrowing has clearly risen: a strong company’s 10-year borrowing rate is close to a full point higher than a year ago, and the real 10-year Treasury yield is up by a similar amount. The St. Louis Fed’s stress index has moved toward zero. But broad financial-conditions indexes are still looser than their long-run average, and corporate credit spreads remain low by history: the Fed’s GZ spread is lower than about 80% of months since 1973. In Ackman’s own framework, that is the condition in which credit insurance is cheap — worth knowing, though he has not said he is buying it now.</p>
+
+<h2>How AI changes the checklist</h2>
+<p>Ackman says disruption is the biggest risk a long-term investor faces, and AI has made it the first thing his team discusses. His argument: intelligence used to be a competitive advantage, but models — including very cheap open-weight ones — now make it widely available, so businesses need advantages that do not come from intelligence alone. AI-native start-ups can attack large incumbents from scratch. So for every holding, ask what protects it from an AI-native competitor: a network, a brand, distribution, a royalty-like position. He sees franchise restaurants such as Restaurant Brands as largely protected (AI improves the drive-through rather than replacing it), and big cloud platforms like Microsoft as beneficiaries.</p>
+<p>He also offered two related judgments. First, heavy capital spending that turns cash flow negative is not automatically bad: if a highly rated company can invest hundreds of billions at high returns to meet real customer demand, that is the kind of opportunity Warren Buffett would have welcomed. Second, companies that must keep raising outside capital — such as AI labs still burning cash, or debt-heavy “neocloud” data-center firms — carry a risk if capital markets tighten. That is principle 7 in action.</p>
+
+<h2>A checklist you can use</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Question</th><th>Ackman’s rule</th><th>Where to check</th></tr></thead>
+<tbody>
+<tr><td>Does the business throw off cash every year?</td><td>Free cash flow generative</td><td><a href="/companies">Company pages</a>, <a href="/rankings/fcf">FCF ranking</a></td></tr>
+<tr><td>Are margins high and stable?</td><td>Predictable, high return on capital</td><td><a href="/rankings/net_margin">Margin ranking</a></td></tr>
+<tr><td>Is earnings growth fast enough to shrink the P/E?</td><td>P/E falls by 1/(1+g) if the price is flat</td><td>Company pages (net income trend)</td></tr>
+<tr><td>How wide is the range of outcomes in five years?</td><td>Avoid wide downside dispersion</td><td>Your own judgment</td></tr>
+<tr><td>What one metric would break the thesis?</td><td>Watch it, not the headlines</td><td>Company filings and earnings</td></tr>
+<tr><td>Could an AI-native rival displace it?</td><td>Disruption is the biggest risk</td><td>Your own judgment</td></tr>
+<tr><td>Does it need outside capital to survive?</td><td>Strong balance sheet</td><td>Company pages; <a href="/indicator/HQMCB10YR">corporate borrowing costs</a></td></tr>
+<tr><td>Is protection against a big risk unusually cheap?</td><td>Hedge when insurance is mispriced</td><td><a href="/indicator/GZSPREAD">Credit spreads</a>, <a href="/indicator/NFCI">financial conditions</a></td></tr>
+<tr><td>Is the Fed tightening into a slowing economy?</td><td>Recession risk rises</td><td><a href="/fed-rate">Fed rate</a>, <a href="/recession-indicators">recession indicators</a></td></tr>
+</tbody></table></div>
+<p>You can also see what Pershing Square actually owns, from its quarterly 13F filings, on our <a href="/investor/pershing-square">Pershing Square portfolio page</a>.</p>
+
+<h2>What not to copy</h2>
+<p>Some of Ackman’s edge is not available to individuals. He has permanent capital that cannot be withdrawn in a panic, which he calls an enormous luxury; he can buy large stakes and push management to change; and his macro hedges use derivatives that are complex, can lose their entire premium and are generally unsuitable for individual investors. A 12-stock portfolio also means long stretches of underperformance. The transferable parts are the discipline — written rules, predictable cash flows, patience through volatility, and asking what one risk could hurt you most.</p>
+<p class="note">This article summarizes Bill Ackman’s public statements, including a late-2026 podcast interview, Pershing Square’s published investment principles and press coverage of past trades. It is for information only and is not investment advice. EconGlance has no affiliation with Pershing Square.</p>`,
+    links: [['/investor/pershing-square', 'Pershing Square’s current holdings (13F)'], ['/indicator/GZSPREAD', 'Corporate credit spread'], ['/indicator/NFCI', 'Financial conditions index'], ['/recession-indicators', 'Recession indicators'], ['/rankings/fcf', 'Companies with the most free cash flow'], ['/fed-rate', 'Fed funds rate']],
+  },
+  {
     slug: 'fed-december-2026-rate-hike',
     date: '2026-12-17',
     title: 'The Fed raised rates again in December 2026. What it means for borrowers and savers',
