@@ -2,6 +2,187 @@
 // Figures come from the official series shown on the linked pages; links point to the live data.
 export const ARTICLES = [
   {
+    slug: 'how-jamie-dimon-thinks-about-risk',
+    date: '2026-12-18',
+    title: 'How Jamie Dimon thinks about risk: prepare for the bad scenarios instead of predicting them',
+    dek: 'JPMorgan’s CEO does not try to forecast the economy. He runs about a hundred stress scenarios a week and builds the bank to survive all of them. Here is his framework, the risks he ranks highest, and the data to track them.',
+    tags: ['Risk', 'Banking', 'Debt and deficits'],
+    signals: ['dimon-borrowing-stress'],
+    live: [
+      ['DGS10', 'He says a 10-year yield of 7% is quite possible; it sets borrowing costs for everything.'],
+      ['HQMCB10YR', 'What a strong company pays to borrow for 10 years today.'],
+      ['GZSPREAD', 'Corporate credit spreads, which he warns could widen by 4–5 points.'],
+      ['EBP', 'The fear component of credit spreads.'],
+      ['GFDEBTN', 'Total federal debt, which he says is rising by about $2 trillion a year.'],
+      ['GFDEGDQ188S', 'Federal debt relative to the economy.'],
+      ['FYFSGDA188S', 'The deficit as a share of GDP — large even in good times, his core worry.'],
+      ['DCOILWTICO', 'Oil. His bank stress-tests oil at $200.'],
+      ['DTWEXBGS', 'The dollar, whose reserve status he ties to US military and economic strength.'],
+      ['TDSP', 'Household debt payments as a share of income: how stretched consumers are.'],
+      ['DRTSCILM', 'Whether banks are tightening business lending, as JPMorgan says it is in some areas.'],
+      ['STLFSI4', 'Financial stress across markets.'],
+    ],
+    html: `
+<p>Jamie Dimon has run JPMorgan Chase, the largest US bank, since 2005. His annual shareholder letters are read as a state-of-the-world report, and he speaks often about the economy. In a business-forum conversation in late 2026, shortly after Anthropic filed its IPO prospectus, he laid out how he thinks about uncertainty, government debt, the dollar, AI and cyber risk. Unlike a fund manager, Dimon is not trying to make a market call. His method is about surviving whatever comes — which makes it useful for anyone who runs a business, carries debt or invests for the long term.</p>
+
+<h2>Principle 1: Don’t guess — prepare</h2>
+<p>Dimon’s central point is that JPMorgan does not run the company on a forecast. Instead it prepares for many outcomes at once: low rates and high rates, stocks down 40%, credit spreads blowing out, 10-year bond yields at 8%, high-yield bonds yielding 15%, oil at $200, wars in different regions. The Fed’s annual stress test is one scenario a year; he says the bank runs around a hundred a week, tracing the first-, second-, third- and fourth-order effects on the bank and on clients, name by name.</p>
+<p>The goal is not to make money in every scenario but to stay healthy enough to keep serving clients and investing through good and bad times. He notes that JPMorgan has never pulled back its investment plans because of the economic cycle: the economy goes up and down, and they plan for both.</p>
+<p><strong>What to take from it:</strong> write down the three or four scenarios that would hurt you most — a big rise in borrowing costs, a 40% drop in stocks, a spike in fuel prices, losing a big customer — and check whether you could survive each one. Do not bet everything on one forecast.</p>
+
+<h2>Principle 2: Market history is full of 45% drops</h2>
+<p>Dimon reminds audiences that record highs mean little on their own. Stocks hit highs in 1972 and fell about 45% by 1974; hit highs in 1980 and fell sharply by 1982; and similar declines followed 1990, the internet bubble, the financial crisis and, briefly, COVID. His advice is blunt: read economic history, because these things happen.</p>
+<p>He bought his first stocks as a teenager — in 1974 by his account, in the middle of one of those crashes; his father was a stockbroker. He also recommends a humbling exercise: take a company’s annual report, rip out the pages showing the stock price, and decide what you think the business is worth. Most people, he says, are shocked at how far off they are.</p>
+
+<h2>Principle 3: Ask what higher rates would do to you</h2>
+<p>The specific scenario Dimon urges business owners to consider is a combination of a 10-year Treasury yield near 7% and credit spreads 4 to 5 percentage points wider than today. He says that would bankrupt many leveraged companies, and that it is quite possible — even if people react as though he were being alarmist. The automatic calculation below shows what that scenario would mean for a strong company’s borrowing cost compared with today’s.</p>
+<p>He separates where the risk sits today. Corporations, in his view, are in good financial shape and consumers are not in bad shape, though lower-income households are getting weaker. There is leverage in the financial system that he considers high but manageable, not systemic the way mortgage debt was in 2007. The real problem, he says, is governments.</p>
+
+<h2>Principle 4: Government deficits in good times are the tectonic risk</h2>
+<p>Dimon distinguishes the ordinary noise of every era — wars, politics, deficits, impeachments — from what he sees as genuine “moving tectonic plates” today: Ukraine, Iran and the Middle East, the US relationship with China, and the largest peacetime government deficits the world has seen, run during good times rather than recessions. He says the level of geopolitical risk has not been this high since before World War II.</p>
+<p>His argument about government spending is worth understanding. Deficit spending flows straight into business revenue — machine tools, restaurants, pools, homes — and because profits are made at the margin, a modest increase in sales can produce a large increase in profits. That makes everyone feel good. But if the spending is inflationary, he argues, the prosperity is partly an illusion. He compared it to a drug. He put US government borrowing and spending since 2020 at about $12 trillion, on top of trillions in quantitative easing, and said average government debt in many large economies is now around 100% of GDP.</p>
+<p>How does it end? Dimon doubts Congress will fix it proactively. More likely, in his view, it happens in stages: first, more volatile bond markets, with yields rising and everyone talking about the deficit; then a more sustained rise in rates as investors become reluctant to hold Treasuries or fear inflation — the return of the “bond vigilantes” that forces action. He does not predict it, but will not rule it out. The deficit, debt and Treasury yield figures in the tables below are the ones to watch.</p>
+
+<h2>Principle 5: Reserve-currency status rests on two pillars</h2>
+<p>On whether the dollar could lose its global role, Dimon’s view is simple: as long as the US has the strongest military and the strongest economy, the dollar remains the leading reserve currency. Dollar assets can be used freely and are protected by geography, the military and the rule of law — he joked about countries moving gold out of New York vaults to places within reach of foreign armies. If the US loses either pillar, he expects a more fragmented world with several reserve currencies. He also acknowledges that the US sometimes misuses its financial power through sanctions, which gives other countries reasons to avoid dollars, and notes that foreign central banks have been reducing their Treasury holdings even as sovereign wealth funds and pension funds have added a little.</p>
+
+<h2>Principle 6: AI is an industrial revolution — and a cyber risk</h2>
+<p>Dimon says JPMorgan has used AI since 2012 and now has thousands of uses, from fraud and risk to marketing and customer service. He considers it the equivalent of the industrial revolution, only much faster — a tsunami that no regulator can stop because the models are everywhere, open and closed, in many countries. He is optimistic about the long run: in his view it could help cure diseases, produce new materials and cut road deaths sharply, and in 30 years people might work three and a half or four days a week with far higher incomes.</p>
+<p>The near-term danger he stresses is cyber. Powerful models can find hundreds of serious vulnerabilities in code that companies thought was safe, including widely used open-source software. Large banks spend heavily on defense, but he says some sectors — water systems, some hospitals and some government agencies — are nearly unprotected, as are many companies’ vendors. AI agents that act on users’ behalf make it worse: giving an agent the ability to make payments means letting it into your bank account and trusting it to behave. His stance is to manage the risk hard rather than debate whether it is existential. <strong>For any business:</strong> check your vendors and your open-source dependencies, not just your own systems.</p>
+
+<h2>Principle 7: A fortress balance sheet and conservative accounting</h2>
+<p>Dimon is often called conservative, and he accepts it. Before the 2008 financial crisis, JPMorgan’s leverage was about a third to a half of other big banks’; critics said it was leaving money on the table, but it survived without needing a government rescue. Today, he says, the bank is deliberately pulling back from some types of lending because standards have gone too far, and he tells clients who want riskier terms to take the other bank’s deal.</p>
+<p>He applies the same rule to accounting: book profits later rather than earlier, build reserves up front, and write off what has no value — if $100 million of a $200 million software project was wasted, write off the $100 million now instead of deferring it. In a downturn, he warns, every aggressive accounting choice reverses, and that is exactly what happened in the financial crisis, particularly with trading profits booked up front. He says he is starting to see some of that behavior again.</p>
+<p><strong>For investors:</strong> when you read a company’s results, ask whether profits are being pulled forward, whether reserves look thin and whether the balance sheet carries assets that would not survive a downturn. Companies that account conservatively tend to have fewer nasty surprises.</p>
+
+<h2>Principle 8: Put your own money where your mouth is</h2>
+<p>When Dimon became CEO of Bank One in 2000, a struggling bank whose stock had halved and whose shareholders were unhappy, he put about half his net worth into its shares the same day. He says it was not because he thought the stock was a bargain, but to show everyone he was committed to fixing it. For investors, management’s own buying — visible in insider filings — is one signal of conviction, though not proof of value. EconGlance tracks <a href="/insider-trading">insider buying and selling</a> from Form 4 filings.</p>
+
+<h2>A risk checklist you can use</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Question</th><th>Dimon’s principle</th><th>Where to check</th></tr></thead>
+<tbody>
+<tr><td>Could I survive stocks down 40%?</td><td>Prepare, don’t predict</td><td>Your own plan</td></tr>
+<tr><td>Could I survive a 7% 10-year yield and spreads 4–5 points wider?</td><td>Stress your borrowing costs</td><td>Automatic check on this page; <a href="/treasury-yields">Treasury yields</a></td></tr>
+<tr><td>How much of my sales depends on government spending?</td><td>Deficit-fueled profits can be an illusion</td><td>Your own customers; <a href="/indicator/FYFSGDA188S">deficit data</a></td></tr>
+<tr><td>Are bond markets getting more volatile over the deficit?</td><td>Stage one of a debt reckoning</td><td><a href="/indicator/DGS10">10-year yield</a>, <a href="/indicator/GFDEBTN">federal debt</a></td></tr>
+<tr><td>What would $200 oil do to me?</td><td>Run the scenario</td><td><a href="/indicator/DCOILWTICO">Oil prices</a>, <a href="/gas-prices">gas prices</a></td></tr>
+<tr><td>Are my vendors and software exposed to AI-found vulnerabilities?</td><td>Cyber is the near-term AI risk</td><td>Your IT and vendor review</td></tr>
+<tr><td>Is a company booking profits early or reserving late?</td><td>Conservative accounting</td><td><a href="/companies">Company financials</a></td></tr>
+<tr><td>Are insiders putting their own money in?</td><td>Skin in the game</td><td><a href="/insider-trading">Insider trading</a></td></tr>
+</tbody></table></div>
+<p class="note">This article summarizes Jamie Dimon’s public remarks at a late-2026 business forum and in his widely reported statements. Figures he cited (such as government borrowing since 2020 or Europe’s income relative to the US) are his and are attributed as such. It is for information only and is not investment advice. EconGlance has no affiliation with JPMorgan Chase. See also: <a href="/analysis/how-bill-ackman-reads-markets">how Bill Ackman reads the market</a> and <a href="/analysis/how-stan-druckenmiller-reads-markets">how Stan Druckenmiller reads the market</a>.</p>`,
+    links: [['/treasury-yields', 'Treasury yields today'], ['/indicator/GZSPREAD', 'Corporate credit spread'], ['/indicator/GFDEBTN', 'Federal debt'], ['/indicator/FYFSGDA188S', 'Federal deficit as % of GDP'], ['/insider-trading', 'Insider trading'], ['/recession-indicators', 'Recession indicators']],
+  },
+  {
+    slug: 'how-stan-druckenmiller-reads-markets',
+    date: '2026-12-18',
+    title: 'How Stan Druckenmiller reads the market: liquidity, the 18-month view and the art of sizing',
+    dek: 'The macro investor who went three decades without a losing year explains what he watches, how he spots big trends early, and why he buys first and investigates later. Here is his method, with live data to apply it.',
+    tags: ['Investing', 'Markets', 'Federal Reserve'],
+    signals: ['three-warning-lights', 'yield-vs-nominal-gdp'],
+    live: [
+      ['NFCI', 'Financial conditions, his main “market animal” gauge. Below zero means looser than average.'],
+      ['STLFSI4', 'Financial stress. Rising toward zero means conditions are tightening.'],
+      ['GZSPREAD', 'Credit spreads. He called the Fed’s 2024 cut risky with spreads this tight.'],
+      ['DFEDTARU', 'The Fed’s policy rate. He makes most money from Fed mistakes.'],
+      ['M2SL', 'Money supply growth. Its 2020–21 surge was his inflation warning.'],
+      ['CPILFESL', 'Core inflation. He watches for a second 1970s-style wave.'],
+      ['PCEPILFE', 'The Fed’s preferred inflation gauge.'],
+      ['T10Y2Y', 'Yield curve slope.'],
+      ['DTWEXBGS', 'The dollar. He was bearish in early 2026 because it sat near the top of its range.'],
+      ['DEXKOUS', 'Won per dollar. He held big positions in Korea and Japan in 2026.'],
+      ['DEXJPUS', 'Yen per dollar.'],
+      ['WPU102502', 'Copper prices at the producer level. He was long copper in 2026.'],
+      ['DCOILWTICO', 'Oil, one of his three warning lights.'],
+      ['GFDEGDQ188S', 'Federal debt relative to the economy: his long-run worry.'],
+      ['FYFSGDA188S', 'The budget deficit as a share of GDP.'],
+    ],
+    html: `
+<p>Stan Druckenmiller ran Duquesne Capital from 1981 to 2010, compounding at roughly 30% a year without a single losing year, and for much of that time also ran George Soros’s Quantum Fund. Today he manages his own money at the Duquesne Family Office. He is known as a macro investor — currencies, bonds, central banks — but in two recent long interviews (with Norway’s sovereign wealth fund chief in late 2024, and on Morgan Stanley’s <em>Hard Lessons</em> series, recorded January 30, 2026) he explained that much of his process starts somewhere else entirely. This article lays out the method as a set of rules you can apply, with links to the data that supports each one.</p>
+
+<h2>Rule 1: Never invest in the present</h2>
+<p>The lesson Druckenmiller credits to his first mentor in Pittsburgh is to picture the world 18 to 24 months from now, ask how that will differ from today, and ask whether today’s prices reflect it. He calls investing on current conditions the biggest mistake investors make — skating to where the puck is rather than where it is going. The present, in his view, is already in the price.</p>
+<p>His simplest illustration is a cyclical industry. If companies are losing money and everyone is shutting capacity, it does not take a genius to see that in 18 to 24 months, with no new capacity, the survivors could be very profitable. The stock reflects the losses today, not the profits ahead.</p>
+<p>A 2025 example he described: Teva Pharmaceuticals, an Israeli generic-drug maker trading at about six times earnings. A new CEO was cutting costs and, more importantly, shifting the company toward biosimilars and new drugs. Druckenmiller noticed a mismatch in who owned it: value investors disliked the growth strategy and were selling, while growth investors would not touch it until the transition was proven. Once the strategy showed results, the stock roughly doubled, from about $16 to $32, and re-rated to about 12 times earnings. The question to ask is not “what is this company now?” but “how will investors see it once the change is visible?”</p>
+
+<h2>Rule 2: Do macro from the bottom up</h2>
+<p>Asked what data matters most, Druckenmiller said he listens primarily to companies. If businesses are not reporting material weakness, he does not expect an economic problem in the next three to six months, whatever the forecasts say. When he returned from a sabbatical in 2000, he called his clients — mostly small business owners — and heard that business was terrible. That anecdotal evidence, combined with the data, drove one of his best trades.</p>
+<p>For individual investors the equivalent is reading earnings reports and conference-call commentary, and watching the fastest hard data on the real economy, such as <a href="/indicator/ICSA">weekly jobless claims</a> and <a href="/retail-sales">retail sales</a>, rather than relying on economists’ forecasts.</p>
+
+<h2>Rule 3: Liquidity and the Fed move markets</h2>
+<p>Druckenmiller describes himself as more “market animal” than economist, and the market variable he watches most is financial conditions: how easy or hard it is to borrow, how high the dollar and interest rates are, how tight credit spreads are. Over his career he has said that liquidity from central banks matters more for the overall market than earnings. In late 2024 he noted that financial conditions were looser than when the Fed began raising rates, and had only tightened after the Fed’s first cut because the dollar and bond yields rose.</p>
+<p>He makes much of his money from central-bank mistakes, and he is specific about what he thinks the Fed’s job is: to avoid the really big errors — the 1970s inflation, the 2008 financial crisis, the 2021–22 inflation — rather than to fine-tune a “soft landing.” Two of his criticisms are worth knowing:</p>
+<ul>
+<li><strong>Forward guidance removes flexibility.</strong> Once a central bank promises a path, changing course looks like a loss of credibility, so it gets stuck. Druckenmiller says the opposite habit — changing his mind quickly when he is wrong — is the main reason for his record.</li>
+<li><strong>Beware a second inflation wave.</strong> In the 1970s, inflation fell sharply after the first oil shock and then came back even higher. In 2024 he worried the Fed was declaring victory too early by cutting half a point while credit spreads were tight, gold was at record highs and stocks were booming.</li>
+</ul>
+<p>The data to watch for this rule — financial conditions, financial stress, credit spreads, the money supply and core inflation — update automatically in the table at the end of this article.</p>
+
+<h2>Rule 4: Three warning lights — the dollar, rates and oil</h2>
+<p>In the summer of 2000, Druckenmiller took a sabbatical and refused to look at markets at all. When he came back in September, stocks had nearly recovered their highs, but the dollar, interest rates and oil had all risen. He considered that combination a historically deadly mix for markets. An economist he called ran the numbers: on a one-year-forward basis, those three factors pointed to a sharp drop in corporate earnings even as Wall Street expected growth. Druckenmiller bought Treasury bonds aggressively — eventually equal to 3.5 times the fund’s capital in 10-year-equivalent terms — and made about 40% in the fourth quarter as the economy weakened.</p>
+<p>He credits the clean slate: having stepped away, he looked only at the new evidence without defending old positions. The automatic check below shows whether the three lights are rising today. Treat it as a prompt to look closer, not a signal on its own.</p>
+
+<h2>Rule 5: Know where bond yields could go</h2>
+<p>Druckenmiller offers a simple anchor: if inflation returns while the economy keeps growing, the 10-year Treasury yield can drift up toward the growth rate of nominal GDP (real growth plus inflation). In late 2024 he said that if inflation reached about 4.5% with real growth of 2.5–3%, a 10-year yield of 6–7% would be consistent — while stressing he was not predicting it. He also noted that in the 1970s the bond market barely reacted until inflation had climbed back from about 3% to 12%.</p>
+<p>On the budget deficit, he separates the investor from the citizen. As a practitioner he cannot trade it on a three-to-six-month view; as an American he is very worried, because debt cannot rise faster than the economy forever. The reserve-currency status of the dollar has let the US run deficits other countries could not, and low mortgage rates locked in during the pandemic have delayed the pain. The trigger for a reckoning could be a failed Treasury auction or an inflation rebound that forces the Fed to raise rates again — and it could come in six months or six years.</p>
+<p>The automatic comparison of the 10-year yield with nominal GDP growth below shows how much room that gap leaves.</p>
+
+<h2>Rule 6: Find big trends early — and follow the people</h2>
+<p>Druckenmiller looks for trends that run two to four years, and his best recent example shows how he spots them. In 2022 his young partners kept talking about AI, and he noticed engineering students at Stanford and MIT shifting from crypto to AI — the same signal that had led him to Palantir years earlier, when it was where the best graduates wanted to work. He asked his team how to play it; they said Nvidia, which he says he barely knew. He bought a meaningful but not huge position. A few weeks later ChatGPT launched, and he doubled it. When a tech analyst on a Morgan Stanley call told a room of macro investors they were missing the biggest story of all, he doubled again.</p>
+<p>Once he owns the core idea, he maps the chain of effects. With AI that meant power and uranium; with the 1990 German reunification it meant a booming German economy, a strict Bundesbank and a stronger Deutsche mark. He calls a theme’s knock-on effects “the dominoes.”</p>
+<p>Other examples he gave: weight-loss drugs, where he reasoned that patients who stop gain the weight back, making it a recurring, razor-blade-style business; and biotech in 2025–26, where he combined three signals — a long bear market in the sector, momentum turning up on the charts, and his view (from 30 years on the board of Memorial Sloan Kettering) that drug discovery is one of AI’s best uses. He relies on specialists he trusts, and says their level of enthusiasm matters to him almost as much as the facts.</p>
+
+<h2>Rule 7: Invest, then investigate</h2>
+<p>Soros’s phrase, which Druckenmiller adopted: when he hears an idea he likes, he buys a real but not enormous position first, then does the work. If the work shows a mistake, he sells; if not, he adds. His reasoning is that markets are fast and getting faster. Spend three months analyzing and you may miss much of the move, and then it is psychologically hard to buy a stock at 160 that you were studying at 100, even if it is going to 400.</p>
+
+<h2>Rule 8: Sizing matters more than being right</h2>
+<p>The most important thing he says he learned from Soros was not how to predict currencies but how to size. It is not whether you are right or wrong, but how much you make when you are right and how much you lose when you are wrong. In baseball terms, Druckenmiller says he had the higher batting average, Soros the higher slugging percentage.</p>
+<p>The 1992 British pound trade shows the pattern. The pound was pegged to the Deutsche mark while Britain’s housing-driven economy was weakening and Germany’s was booming. Insuring against a break cost only about half a percent for six months, so Druckenmiller put on a position worth about 20–25% of the fund as an “invest, then investigate” bet. When the Bundesbank’s head signaled in the press that the two currencies need not stay linked, he moved to 100% of the fund; Soros told him a one-way bet that rare deserved 200%. The peg broke within a day. He then bought British government bonds and stocks, reasoning that a cheaper pound and lower rates were what the economy needed.</p>
+<p>The lessons: look for <strong>asymmetric bets</strong> where the cost of being wrong is small and known; go big only when conviction is high; and keep thinking about the second-order trades.</p>
+
+<h2>Rule 9: Use five buckets, not one</h2>
+<p>Druckenmiller attributes much of his never-a-losing-year record to being willing to trade stocks, bonds, currencies, credit and commodities. When the risk-reward in stocks is unclear, he can put equities “in the drawer” and focus where the opportunity is clearer — and the biggest moves in bonds and currencies tend to come during stock bear markets. Those markets are also more liquid, which makes it easier to change your mind. Concentrate, he says, but across several buckets.</p>
+<p>In early 2026 he built a “matrix” of positions that hedge one another: long an eclectic mix of stocks plus big positions in Japan and Korea, short the US dollar, long copper and some gold, and short Treasury bonds. The bond short was not a bet he expected to win on its own: if growth stayed strong without inflation he would roughly break even, and if growth turned inflationary he would make a lot — and either way it let him hold the risk assets.</p>
+
+<h2>Rule 10: Read the market’s own signals, but know which ones still work</h2>
+<ul>
+<li><strong>Narrowing leadership.</strong> He notes that bear markets have historically begun with leadership narrowing to a few stocks. Narrow leadership is a yellow light, not a red one.</li>
+<li><strong>Tops.</strong> To a technician, a top is when the rate of rise slows and the price flattens for a while. The hard part is that the same shape can be a pause before another leg up.</li>
+<li><strong>Signals that faded.</strong> He says technical analysis is now perhaps a fifth as effective as when few people used it, and the old rule that good news a stock fails to rally on signals coming trouble has also weakened, because everyone now knows it. There is no silver bullet; he relies on decades of pattern recognition instead.</li>
+</ul>
+
+<h2>Rule 11: Contrarianism is overrated</h2>
+<p>Druckenmiller quotes Soros: the crowd is right about 80% of the time; you just cannot be caught in the other 20%. He does not mind a crowded trade if the thesis is right and the trend is with him, though crowding matters for entry points. What gives him extra conviction is when he is very sure and no one else believes it. Volatility from short-term traders and new kinds of funds does not change his 18-month to three-year horizon; it mainly gives better entry points when prices move against a view he still holds.</p>
+
+<h2>Rule 12: Sell on the thesis, not the price</h2>
+<p>If the reason he bought is no longer true, he sells regardless of what he paid, and he is willing to buy something back at a higher price. He points out that chart resistance often exists because many people are waiting to get back to their purchase price — money that could have been working elsewhere. His own regrets are mostly about selling winners too early: Nvidia at roughly $800 (it kept climbing), Eli Lilly, and a large bet against bonds in 2021 that he closed after yields rose 1.5 points instead of the 5 they eventually moved. His worst episode was emotional: in 2000 he sold his tech stocks near the top, watched others keep winning, and bought them back within an hour of the peak.</p>
+
+<h2>How his early-2026 calls have played out</h2>
+<p>Druckenmiller said in January 2026 that he often changes his mind within weeks, so his positions then are not a guide to his positions now. Still, comparing his views with the data is instructive. He expected the Fed not to hike and probably to cut; instead the Fed raised rates twice in 2026, the second time in December. His short-bond position fared well, with the 10-year yield up about two-thirds of a point over the year. Copper producer prices were up about 19% from a year earlier in November. On the dollar the picture is mixed: the broad trade-weighted dollar was higher than a year earlier, though it weakened sharply against the Korean won. The live tables below track all of these.</p>
+
+<h2>A checklist you can use</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Question</th><th>His rule</th><th>Where to check</th></tr></thead>
+<tbody>
+<tr><td>What will this look like in 18–24 months, and is that in the price?</td><td>Never invest in the present</td><td>Company pages, <a href="/economic-calendar">release calendar</a></td></tr>
+<tr><td>What are companies saying about demand?</td><td>Macro from the bottom up</td><td>Earnings calls; <a href="/indicator/ICSA">jobless claims</a>, <a href="/retail-sales">retail sales</a></td></tr>
+<tr><td>Are financial conditions loosening or tightening?</td><td>Liquidity moves markets</td><td><a href="/indicator/NFCI">Financial conditions</a>, <a href="/indicator/STLFSI4">financial stress</a></td></tr>
+<tr><td>Is the Fed easing into strength or tightening into weakness?</td><td>Profit from Fed mistakes</td><td><a href="/fed-rate">Fed rate</a>, <a href="/fomc">FOMC decisions</a></td></tr>
+<tr><td>Are the dollar, rates and oil all rising?</td><td>Three warning lights</td><td>Automatic check on this page</td></tr>
+<tr><td>Could inflation come back in a second wave?</td><td>Watch the 1970s pattern</td><td><a href="/cpi">CPI</a>, <a href="/pce">PCE</a>, <a href="/indicator/M2SL">money supply</a></td></tr>
+<tr><td>How far could bond yields go?</td><td>Toward nominal GDP growth</td><td><a href="/treasury-yields">Treasury yields</a>, <a href="/gdp">GDP</a></td></tr>
+<tr><td>Where are the best young people going?</td><td>Follow the talent</td><td>Your own network</td></tr>
+<tr><td>Is the risk small and the payoff large?</td><td>Size big only on asymmetric, high-conviction bets</td><td>Your own judgment</td></tr>
+<tr><td>Is the reason I bought still true?</td><td>Sell on the thesis, not the price</td><td>Your own notes</td></tr>
+</tbody></table></div>
+
+<h2>What not to copy</h2>
+<p>Druckenmiller says plainly that much of his skill is innate and that he had two exceptional mentors. His trades used leverage — the 1992 pound position was the size of the whole fund, and Soros wanted double — and his bond positions were several times his capital. Shorting currencies and bonds, rolling commodity futures and borrowing to concentrate can produce large losses quickly, and he says even he felt physically sick during drawdowns. The transferable parts are the habits: look 18 months ahead, watch liquidity, follow the evidence rather than your purchase price, size by conviction and asymmetry, and change your mind fast when you are wrong. He also suggests that the best investor of the future will be an intuitive human using AI as a co-pilot, not a machine alone.</p>
+<p class="note">This article summarizes Stan Druckenmiller’s public statements, including a late-2024 interview on Norges Bank Investment Management’s <em>In Good Company</em> podcast and Morgan Stanley’s <em>Hard Lessons</em> episode recorded January 30, 2026, plus his well-known earlier remarks. It is for information only and is not investment advice. EconGlance has no affiliation with Duquesne or Morgan Stanley. See also: <a href="/analysis/how-bill-ackman-reads-markets">how Bill Ackman reads the market</a> and <a href="/analysis/how-jamie-dimon-thinks-about-risk">how Jamie Dimon thinks about risk</a>.</p>`,
+    links: [['/indicator/NFCI', 'Financial conditions index'], ['/fed-rate', 'Fed funds rate'], ['/treasury-yields', 'Treasury yields'], ['/indicator/DTWEXBGS', 'Broad dollar index'], ['/indicator/WPU102502', 'Copper producer prices'], ['/recession-indicators', 'Recession indicators']],
+  },
+  {
     slug: 'how-bill-ackman-reads-markets',
     date: '2026-12-18',
     title: 'How Bill Ackman reads the market: his stock checklist, his macro signals, and how to track them yourself',
@@ -90,7 +271,7 @@ export const ARTICLES = [
 
 <h2>What not to copy</h2>
 <p>Some of Ackman’s edge is not available to individuals. He has permanent capital that cannot be withdrawn in a panic, which he calls an enormous luxury; he can buy large stakes and push management to change; and his macro hedges use derivatives that are complex, can lose their entire premium and are generally unsuitable for individual investors. A 12-stock portfolio also means long stretches of underperformance. The transferable parts are the discipline — written rules, predictable cash flows, patience through volatility, and asking what one risk could hurt you most.</p>
-<p class="note">This article summarizes Bill Ackman’s public statements, including a late-2026 podcast interview, Pershing Square’s published investment principles and press coverage of past trades. It is for information only and is not investment advice. EconGlance has no affiliation with Pershing Square.</p>`,
+<p class="note">This article summarizes Bill Ackman’s public statements, including a late-2026 podcast interview, Pershing Square’s published investment principles and press coverage of past trades. It is for information only and is not investment advice. EconGlance has no affiliation with Pershing Square. See also: <a href="/analysis/how-stan-druckenmiller-reads-markets">how Stan Druckenmiller reads the market</a> and <a href="/analysis/how-jamie-dimon-thinks-about-risk">how Jamie Dimon thinks about risk</a>.</p>`,
     links: [['/investor/pershing-square', 'Pershing Square’s current holdings (13F)'], ['/indicator/GZSPREAD', 'Corporate credit spread'], ['/indicator/NFCI', 'Financial conditions index'], ['/recession-indicators', 'Recession indicators'], ['/rankings/fcf', 'Companies with the most free cash flow'], ['/fed-rate', 'Fed funds rate']],
   },
   {
