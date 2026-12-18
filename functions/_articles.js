@@ -8,7 +8,7 @@ export const ARTICLES = [
     dek: 'Pershing Square’s founder picks a dozen businesses on a strict checklist and only bets on the economy when he sees cheap insurance against a big risk. Here is the method, step by step, with the live data to apply it.',
     tags: ['Investing', 'Markets', 'Federal Reserve'],
     live: [
-      ['GZSPREAD', 'Price of corporate credit risk. Ackman hedged in 2020 when this was near its cheapest.'],
+      ['GZSPREAD', 'Price of corporate credit risk. Ackman hedged in 2020 because credit insurance was priced near its cheapest.'],
       ['EBP', 'The part of credit spreads that reflects investor fear rather than default risk.'],
       ['NFCI', 'Overall financial conditions. Below zero means looser than average.'],
       ['STLFSI4', 'Financial stress. Rising toward zero means conditions are getting tighter.'],
