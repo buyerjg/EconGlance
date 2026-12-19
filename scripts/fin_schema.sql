@@ -101,8 +101,10 @@ begin
   create temp table _m on commit drop as
     select fv.* from fin_values fv join companies c on c.cik = fv.cik and c.in_universe
     where fv.period ~ '^CY\d{4}(Q\dI)?$';
+  -- Latest full fiscal year. Prefer the latest year that has revenue: a stray annual-looking
+  -- net_income fact (e.g. a trailing-12-month figure in a 10-Q) must not hide the real fiscal year.
   with latest as (
-    select cik, max(period) p from _m
+    select cik, coalesce(max(period) filter (where metric = 'revenue'), max(period)) p from _m
     where metric in ('revenue','net_income') and period ~ '^CY\d{4}$' and end_date > current_date - 730
     group by cik
   ), la as (
