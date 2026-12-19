@@ -60,7 +60,9 @@ export async function onRequestGet(context) {
   const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   // Largest single buy among the most recent 13F filings.
   let fund = null, buy = null;
-  for (const f of f13 || []) for (const b of f.buys || []) if (!buy || Math.abs(b.flow) > Math.abs(buy.flow)) { fund = f; buy = b; }
+  // A fund "buying" its own affiliate (e.g. Pershing Square receiving Pershing Square Inc. shares) is not a real buy.
+  const own = (f, b) => { const k = String(f.display_name || '').toLowerCase().split(/[\s,]+/).slice(0, 2).join(' '); return k.length > 4 && String(b.name || '').toLowerCase().includes(k); };
+  for (const f of f13 || []) for (const b of f.buys || []) if (!own(f, b) && (!buy || Math.abs(b.flow) > Math.abs(buy.flow))) { fund = f; buy = b; }
   if (buy) tiles.push(['/investor/' + encodeURIComponent(fund.slug), 'Latest big-investor buy', buy.ticker || companyName(buy.name), `${fund.person || fund.display_name} ${buy.change === 'new' ? 'opened a new' : 'added to a'} ${money(Math.abs(buy.flow))} position, ${quarterName(fund.period)}`]);
   const ib = (ins || [])[0];
   if (ib) tiles.push([ib.has_page ? `/insider-trading/${encodeURIComponent(ib.ticker)}` : '/insider-trading', 'Biggest insider buy this week', ib.ticker || companyName(ib.issuer), `${companyName(ib.owner)} bought ${money(ib.value)}, ${day(ib.d1 || ib.filed)}`]);
