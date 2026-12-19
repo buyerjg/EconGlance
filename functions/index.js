@@ -10,11 +10,11 @@ import { gaugeTiles } from './playbooks/index.js';
 export async function onRequestGet(context) {
   const { env, request } = context;
   let data;
-  const [obs, cos, etfs, invs, mk, snap] = await Promise.all([
+  const [obs, f13, ins, earn, mk, snap] = await Promise.all([
     Promise.resolve({}),
-    rpc(env, 'tt_companies', { p_sort: 'revenue', p_limit: 1 }).catch(() => []),
-    rpc(env, 'tt_etfs', { p_limit: 1 }).catch(() => []),
-    rpc(env, 'tt_investors').catch(() => []),
+    rpc(env, 'tt_13f_feed', { p_limit: 1 }).catch(() => []),
+    rpc(env, 'tt_insider_feed', { p_days: 7, p_code: 'P', p_limit: 1, p_min: 0 }).catch(() => []),
+    rpc(env, 'tt_earnings_calendar', { p_back: 0, p_ahead: 30 }).catch(() => ({})),
     rpc(env, 'tt_home_markets').catch(() => []),
     playbookSnapshot(env).catch(() => ({})),
   ]);
@@ -55,12 +55,15 @@ export async function onRequestGet(context) {
 
   // Four doors into the rest of the site, each showing a live figure.
   const tiles = [];
-  const top = (cos || [])[0];
-  if (top) tiles.push(['/companies', 'Largest US company by revenue', top.ticker, `${companyName(top.name)}, ${money(top.revenue)}`]);
-  const etf = (etfs || [])[0];
-  if (etf) tiles.push(['/etfs', 'Largest ETF', etf.ticker, `${money(etf.net_assets)} in ${etf.n_holdings ?? '—'} holdings`]);
-  const brk = (invs || []).find((m) => m.slug === 'berkshire-hathaway') || (invs || [])[0];
-  if (brk && brk.top) tiles.push(['/investor/' + encodeURIComponent(brk.slug), `${brk.person || brk.display_name}’s largest holding`, brk.top.ticker || companyName(brk.top.issuer), `${brk.top.pct != null ? (+brk.top.pct).toFixed(0) + '% of the portfolio' : ''}, ${quarterName(brk.period)}`]);
+  // These change every week, so returning visitors see something new: a fresh 13F buy,
+  // the week's largest insider purchase, and the next big earnings report.
+  const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const fund = (f13 || [])[0], buy = fund && (fund.buys || [])[0];
+  if (buy) tiles.push(['/investor/' + encodeURIComponent(fund.slug), 'Latest big-investor buy', buy.ticker || companyName(buy.name), `${fund.person || fund.display_name} ${buy.change === 'new' ? 'opened a new' : 'added to a'} ${money(Math.abs(buy.flow))} position, ${quarterName(fund.period)}`]);
+  const ib = (ins || [])[0];
+  if (ib) tiles.push([ib.has_page ? `/insider-trading/${encodeURIComponent(ib.ticker)}` : '/insider-trading', 'Biggest insider buy this week', ib.ticker || companyName(ib.issuer), `${companyName(ib.owner)} bought ${money(ib.value)}, ${day(ib.d1 || ib.filed)}`]);
+  const next = ((earn && earn.expected) || [])[0];
+  if (next) tiles.push([`/company/${encodeURIComponent(next.ticker)}`, 'Next big earnings report', next.ticker, `${companyName(next.name)}, ${day(next.expected)}${next.when ? ` ${next.when}` : ''}`]);
   const explore = tiles.length ? `<nav class="explore" aria-label="Explore">${tiles.map(([u, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)}</div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav>` : '';
 
   const body = `
