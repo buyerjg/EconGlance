@@ -1,3 +1,4 @@
+import { stateMap } from './_map.js';
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { lineChart } from './_svg.js';
@@ -42,6 +43,7 @@ export async function onRequestGet({ env, request }) {
 <div class="stat"><div class="stat-label">1 year ago</div><div class="stat-value">${p1(us.year_ago)}</div></div>
 <div class="stat"><div class="stat-label">2020 peak</div><div class="stat-value">${p1(us.peak2020)}</div></div>
 </div>
+${stateMap(Object.fromEntries(states.map((x) => [x.st, +x.value])), { title: `Unemployment rate by state, ${date ? month(date) : ''}`, fmt: (v) => `${v.toFixed(1)}%`, link: (st, slug) => `/unemployment-rate/${slug(st)}` })}
 <h2 id="states">State unemployment rates</h2>
 <div class="table-wrap"><table><thead><tr><th class="num">Rank</th><th>State</th><th class="num">Rate</th><th class="num">1 month</th><th class="num">1 year</th><th class="num">2020 peak</th><th class="num">Low since 2000</th></tr></thead><tbody>${rows}</tbody></table></div>
 <h2 id="faq">Questions</h2>

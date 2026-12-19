@@ -48,11 +48,10 @@ export async function onRequestGet(context) {
   };
 
   const official = data.official || [];
-  let lastCat = null;
-  const officialRows = official.map((o) => {
-    const head = o.category !== lastCat ? `<tr class="cat"><td colspan="5">${e((lastCat = o.category))}</td></tr>` : '';
-    return `${head}<tr><td><a href="${slug(o.series_id)}">${e(o.name)}</a>${o.unit.startsWith('thousands') ? ` <span class="muted">(${e(o.unit)})</span>` : ''}</td><td class="num">${e(officialValue(o.value, o.unit))}</td><td class="num ${dir(o.chg)}">${e(officialValue(o.chg, o.unit, true))}</td><td class="num">${e(officialValue(o.year_ago, o.unit))}</td><td class="num muted">${e(asOf(o.as_of, o.frequency))}</td></tr>`;
-  }).join('');
+  // Official data grouped into one card per category.
+  const cats = [];
+  for (const o of official) { let c = cats.find((x) => x.name === o.category); if (!c) cats.push((c = { name: o.category, rows: [] })); c.rows.push(o); }
+  const officialCards = cats.map((c) => `<div class="panel cat-card"><h3>${e(c.name)}</h3><ul class="mini">${c.rows.map((o) => `<li><span><a href="${slug(o.series_id)}">${e(o.name)}</a> <span class="muted small">${e(asOf(o.as_of, o.frequency))}</span></span><span><strong>${e(officialValue(o.value, o.unit))}</strong> <span class="small ${dir(o.chg)}">${e(officialValue(o.chg, o.unit, true))}</span></span></li>`).join('')}</ul></div>`).join('');
 
   // Four doors into the rest of the site, each showing a live figure.
   const tiles = [];
@@ -85,7 +84,7 @@ ${hubHtml(e)}
   </section>` : ''}
   <section class="panel" id="releases">
     <h2>Latest releases</h2>
-    ${releases.length ? `<ul class="mini">${releases.slice(0, 8).map((r) => `<li><span><a href="${slug(r.series_id)}">${e(r.name)}</a> <span class="muted">${e(asOf(r.period, r.frequency))}</span></span><span class="${dir(r.chg)}">${e(officialValue(r.value, r.unit))}</span></li>`).join('')}</ul>` : '<p class="note">No new official releases in the last two weeks.</p>'}
+    ${releases.length ? `<div class="rel-strip" role="list" aria-label="Latest official releases">${releases.slice(0, 14).map((r) => `<a role="listitem" class="rel-card" href="${slug(r.series_id)}"><span class="muted small">${e(asOf(r.period, r.frequency))}</span><span class="rel-name">${e(r.name)}</span><strong>${e(officialValue(r.value, r.unit))}</strong><span class="small ${dir(r.chg)}">${e(officialValue(r.chg, r.unit, true))}</span></a>`).join('')}</div>` : '<p class="note">No new official releases in the last two weeks.</p>'}
     <p class="note"><a href="/indicators">All indicators</a> · <a href="/compare">Compare</a> · <a href="/calculators">Calculators</a></p>
   </section>
 </div>
@@ -110,7 +109,7 @@ ${(b.econ || []).length ? `<section id="econ">
 <section id="official">
   <h2>Official economic data</h2>
   <p class="note">Latest readings from U.S. government sources via FRED. Click any indicator for its chart.</p>
-  <div class="table-wrap"><table><thead><tr><th>Indicator</th><th>Latest</th><th>Change</th><th>Year ago</th><th>As of</th></tr></thead><tbody>${officialRows}</tbody></table></div>
+  <div class="cat-grid">${officialCards}</div>
 </section>
 
 <section id="trends">

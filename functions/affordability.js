@@ -1,3 +1,4 @@
+import { stateMap } from './_map.js';
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { STATES, stateSlug } from './home-prices.js';
@@ -39,6 +40,7 @@ export async function onRequestGet({ env, request }) {
 <p class="lede">${e(lede)}</p>
 <p><a class="btn" href="/calculators/home-affordability">How much house can I afford?</a></p>
 <h2 id="states">Housing affordability by state</h2>
+${stateMap(Object.fromEntries(Object.entries(PT_STATES).filter(([st]) => STATES[st]).map(([st, d]) => { const r = row(STATES[st], d, rate, ''); return [st, r ? r.share : null]; })), { title: 'Share of median household income needed to own the median home', fmt: (v) => `${v.toFixed(0)}%`, link: (st, slug) => `/home-affordability/${slug(st)}` })}
 ${table(rows, 'State')}
 <div class="faq"><h3>What is the least affordable state to buy a home?</h3><p>${e(`${rows[0].n}: the median home costs ${usd(rows[0].v)}, ${rows[0].pti.toFixed(1)} times the median household income, and owning it would take about ${rows[0].share.toFixed(0)}% of that income at today’s mortgage rates.`)}</p>
 <h3>What is a good price-to-income ratio?</h3><p>A common benchmark is about three times annual household income. Ratios above five are often described as severely unaffordable, because a typical household would struggle to save a down payment and carry the mortgage.</p></div>

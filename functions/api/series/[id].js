@@ -1,9 +1,10 @@
 import { rpc, json, cached, getUser, SERIES_ID } from '../../_lib.js';
 
-// GET /api/series/:id?range=1y|5y|10y|max
+// GET /api/series/:id?range=1y|2y|5y|10y|max
 // Visitors who are not signed in get the last year only; full history needs a free account.
-const RANGES = { '1y': 1, '5y': 5, '10y': 10, max: 50 };
-const PUBLIC_RANGES = new Set(['1y']);
+const RANGES = { '1y': 1, '2y': 2, '5y': 5, '10y': 10, max: 50 };
+// 2y is only used by the compare page's year-over-year view, which needs a year of history before the visible one.
+const PUBLIC_RANGES = new Set(['1y', '2y']);
 
 export async function onRequestGet(context) {
   const { request, env, params } = context;

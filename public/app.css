@@ -283,3 +283,22 @@ a.card:hover { border-color: var(--fg); }
 .article-list a strong { font-size: 18px; }
 .pager { margin-top: 28px; }
 .home-reads ul { margin: 6px 0 0; }
+table.heat td { text-align: right; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--accent) var(--h, 0%), transparent); }
+table.heat th, table.heat td { padding: 4px 6px; font-size: 13px; }
+.chart rect.recession { fill: var(--muted); opacity: .16; }
+.cmp-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.controls .check { display: inline-flex; align-items: center; gap: 6px; }
+.state-map { margin: 16px 0 20px; }
+.state-map figcaption { font-weight: 600; margin-bottom: 8px; }
+.state-map ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(8, auto); gap: 3px; max-width: 720px; }
+.state-map li > a, .state-map li > span { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 4px; text-decoration: none; color: var(--fg); background: color-mix(in srgb, var(--accent) var(--h, 10%), var(--panel)); font-size: 11px; line-height: 1.1; }
+.state-map li > a:hover, .state-map li > a:focus-visible { outline: 2px solid var(--fg); }
+.state-map .st { font-weight: 700; }
+.state-map .v { font-size: 10px; }
+@media (max-width: 520px) { .state-map .v { display: none; } }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.cat-card h3 { margin: 0 0 6px; font-size: 15px; }
+.rel-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+.rel-card { flex: 0 0 150px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--fg); background: var(--raise, var(--panel)); }
+.rel-card .rel-name { font-size: 13px; line-height: 1.25; min-height: 2.5em; }
+.rel-card:hover, .rel-card:focus-visible { border-color: var(--accent); }

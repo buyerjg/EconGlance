@@ -1,3 +1,4 @@
+import { stateMap } from './_map.js';
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { lineChart } from './_svg.js';
@@ -25,6 +26,7 @@ export async function onRequestGet({ env, request }) {
   const body = `<h1>Home prices by state: how much values have changed</h1>
 <p class="lede">${e(lede)}</p>
 <p><a class="btn" href="/calculators/home-equity">How much equity do I have?</a> <a href="/home-prices/metro">Home prices by metro area</a> · <a href="/housing-market">Housing starts and new home sales</a></p>
+${stateMap(Object.fromEntries(states.map((s) => [s.st, +s.chg1])), { title: 'Home price change over the past year, by state (FHFA)', fmt: (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`, link: (st, slug) => `/home-prices/${slug(st)}` })}
 <div class="table-wrap"><table><thead><tr><th>State</th><th class="num">1 year</th><th class="num">5 years</th><th class="num">10 years</th><th class="num">Since 2000</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">${SOURCE} Latest data: ${date ? qtr(date) : '—'}. See also <a href="/mortgage-rates">mortgage rates</a>.</p>`;
   return html(page({
