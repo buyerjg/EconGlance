@@ -10,7 +10,7 @@ export function gaugeTiles(x) {
   if (x.buffett) t.push(['/playbooks/buffett-indicator', 'Warren Buffett', 'Buffett Indicator', `${x.buffett.v.toFixed(0)}%`, `Stock market value vs. GDP, ${x.buffett.q}`]);
   if (x.liq) t.push(['/playbooks/fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', T(x.liq.v), `${B(x.liq.ch13)} in 3 months`]);
   if (x.druck && x.druck.n) t.push(['/playbooks/druckenmiller-checklist', 'Stanley Druckenmiller', 'Druckenmiller checklist', `${x.druck.on} of ${x.druck.n}`, `signals favor risk-taking; ${x.druck.off} point the other way`]);
-  if (x.ackman && x.ackman.n) t.push(['/playbooks/ackman-hedge-triggers', 'Bill Ackman', 'Ackman hedge triggers', `${x.ackman.off} of ${x.ackman.n}`, x.ackman.cds ? `warning signs; credit insurance ${x.ackman.cds.label.toLowerCase()}` : 'measures flashing warning signs']);
+  if (x.ackman && x.ackman.n) t.push(['/playbooks/ackman-hedge-triggers', 'Bill Ackman', 'Ackman hedge triggers', `${x.ackman.off} of ${x.ackman.n}`, x.ackman.cds ? `warning signs; credit ${x.ackman.cds.label.toLowerCase()}` : 'measures flashing warning signs']);
   if (x.dimon && x.dimon.n) t.push(['/playbooks/dimon-stress-test', 'Jamie Dimon', 'Dimon stress test', x.dimon.ten ? x.dimon.ten.value : `${x.dimon.off} of ${x.dimon.n}`, x.dimon.ten ? `10-year yield, ${x.dimon.ten.text}; ${x.dimon.off} of ${x.dimon.n} warning signs` : 'measures flashing warning signs']);
   if (x.dalio && x.dalio.n) t.push(['/playbooks/dalio-debt-cycle', 'Ray Dalio', 'Dalio debt cycle', x.dalio.rev ? x.dalio.rev.value : `${x.dalio.off} of ${x.dalio.n}`, x.dalio.rev ? `of federal revenue goes to interest; ${x.dalio.off} of ${x.dalio.n} warning signs` : 'measures flashing warning signs']);
   return t;

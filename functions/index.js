@@ -12,7 +12,7 @@ export async function onRequestGet(context) {
   let data;
   const [obs, f13, ins, earn, mk, snap] = await Promise.all([
     Promise.resolve({}),
-    rpc(env, 'tt_13f_feed', { p_limit: 1 }).catch(() => []),
+    rpc(env, 'tt_13f_feed', { p_limit: 12 }).catch(() => []),
     rpc(env, 'tt_insider_feed', { p_days: 7, p_code: 'P', p_limit: 1, p_min: 0 }).catch(() => []),
     rpc(env, 'tt_earnings_calendar', { p_back: 0, p_ahead: 30 }).catch(() => ({})),
     rpc(env, 'tt_home_markets').catch(() => []),
@@ -58,7 +58,9 @@ export async function onRequestGet(context) {
   // These change every week, so returning visitors see something new: a fresh 13F buy,
   // the week's largest insider purchase, and the next big earnings report.
   const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const fund = (f13 || [])[0], buy = fund && (fund.buys || [])[0];
+  // Largest single buy among the most recent 13F filings.
+  let fund = null, buy = null;
+  for (const f of f13 || []) for (const b of f.buys || []) if (!buy || Math.abs(b.flow) > Math.abs(buy.flow)) { fund = f; buy = b; }
   if (buy) tiles.push(['/investor/' + encodeURIComponent(fund.slug), 'Latest big-investor buy', buy.ticker || companyName(buy.name), `${fund.person || fund.display_name} ${buy.change === 'new' ? 'opened a new' : 'added to a'} ${money(Math.abs(buy.flow))} position, ${quarterName(fund.period)}`]);
   const ib = (ins || [])[0];
   if (ib) tiles.push([ib.has_page ? `/insider-trading/${encodeURIComponent(ib.ticker)}` : '/insider-trading', 'Biggest insider buy this week', ib.ticker || companyName(ib.issuer), `${companyName(ib.owner)} bought ${money(ib.value)}, ${day(ib.d1 || ib.filed)}`]);
