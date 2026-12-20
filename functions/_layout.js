@@ -120,6 +120,7 @@ ${body}
       <p class="foot-brand">EconGlance</p>
       <p class="foot-social">Follow: <a href="https://x.com/econglance" rel="me">X</a> · <a href="https://bsky.app/profile/econglance.bsky.social" rel="me">Bluesky</a> · <a href="mailto:hello@econglance.com">hello@econglance.com</a></p>
       <p>${TAGLINE}. Economic data from U.S. government agencies; company and fund data from SEC filings. For information only, not investment advice.</p>
+      <p class="foot-fred">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Use of FRED data is subject to the <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" rel="noopener">FRED API Terms of Use</a>, which apply to users of this site.</p>
     </div>
     <nav aria-label="Explore">
       <a href="/analysis">Economic analysis</a>
