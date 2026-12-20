@@ -169,7 +169,8 @@ export default {
 
     // HTTPS only: Google picked http://econglance.com/ as the canonical home because plain
     // HTTP was served without a redirect.
-    if (url.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)(:|$)/.test(url.host)) {
+    const plain = url.protocol === 'http:' || request.headers.get('x-forwarded-proto') === 'http' || /"scheme":"http"/.test(request.headers.get('cf-visitor') || '');
+    if (plain && !/^(localhost|127\.0\.0\.1)(:|$)/.test(url.host)) {
       url.protocol = 'https:';
       return Response.redirect(url.toString(), 301);
     }
