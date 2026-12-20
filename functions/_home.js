@@ -83,7 +83,7 @@ export function updateFeed({ updatedAt, releases, f13, insider, articles }) {
   for (const a of (articles || []).slice(0, 2)) if (a.date) items.push([a.date + 'T12:00:00Z', 'Analysis', a.title, `/analysis/${a.slug}`, true]);
   items.sort((a, b) => (a[0] < b[0] ? 1 : -1));
   const seen = new Set();
-  const top = items.filter((x) => (seen.has(x[2]) ? false : seen.add(x[2]))).slice(0, 8);
+  const top = items.filter((x) => (seen.has(x[2]) ? false : seen.add(x[2]))).slice(0, 7);
   if (!top.length) return '';
   return `<section class="panel feed" aria-label="Just updated"><h2>Just updated</h2><ol>${top.map(([t, k, text, href, dayOnly]) => `<li><time datetime="${e(t)}"${dayOnly ? ' data-day' : ''}>${e(String(t).slice(0, 10))}</time><span class="feed-k">${e(k)}</span><a href="${href}">${e(text)}</a></li>`).join('')}</ol></section>`;
 }
