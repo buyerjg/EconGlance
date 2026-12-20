@@ -5,15 +5,16 @@ import { hubHtml } from './_hub.js';
 import { allArticles } from './_articles.js';
 import { playbookSnapshot } from './_playbooks.js';
 import { gaugeTiles } from './playbooks/index.js';
+import { marketStrip, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
 export async function onRequestGet(context) {
   const { env, request } = context;
   let data;
   const [obs, f13, ins, earn, mk, snap] = await Promise.all([
-    Promise.resolve({}),
+    rpc(env, 'tt_obs', { p_ids: CHART_SERIES.map((x) => x[0]), p_start: new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_13f_feed', { p_limit: 12 }).catch(() => []),
-    rpc(env, 'tt_insider_feed', { p_days: 7, p_code: 'P', p_limit: 1, p_min: 0 }).catch(() => []),
+    rpc(env, 'tt_insider_feed', { p_days: 7, p_code: 'P', p_limit: 3, p_min: 0 }).catch(() => []),
     rpc(env, 'tt_earnings_calendar', { p_back: 0, p_ahead: 30 }).catch(() => ({})),
     rpc(env, 'tt_home_markets').catch(() => []),
     playbookSnapshot(env).catch(() => ({})),
@@ -70,25 +71,36 @@ export async function onRequestGet(context) {
   if (next) tiles.push([`/company/${encodeURIComponent(next.ticker)}`, 'Next big earnings report', next.ticker, `${companyName(next.name)}, ${day(next.expected)}${next.when ? ` ${next.when}` : ''}`]);
   const explore = tiles.length ? `<nav class="explore" aria-label="Explore">${tiles.map(([u, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)}</div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav>` : '';
 
-  const body = `
-<section class="hero">
-  ${b.market_date ? `<p class="eyebrow">Market close, ${e(new Date(b.market_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }))}</p>` : ''}
-  <h1>What happened in markets today</h1>
-  <p class="lede">${e(b.summary || '')}</p>
-</section>
-${explore}
-<section class="home-reads" id="analysis"><h2>Latest analysis</h2><ul class="list">${reads.map((a) => `<li><a href="/analysis/${a.slug}">${e(a.title)}</a></li>`).join('')}</ul><p class="note"><a href="/analysis">All analysis</a> · <a href="/briefs">Past daily briefs</a></p></section>
-${(() => { const g = gaugeTiles(snap || {}); return g.length ? `<section id="investor-gauges"><h2>What top investors watch</h2><nav class="explore" aria-label="Investor gauges">${g.map(([u, who, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)} <span class="muted small">· ${e(who)}</span></div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav><p class="note"><a href="/playbooks">All investor playbooks</a></p></section>` : ''; })()}
-${hubHtml(e)}
-
-<div class="top-row">
-  ${mood ? `<section class="panel" id="mood">
+  const moodPanel = mood ? `<section class="panel mood" id="mood" aria-label="Market stress gauge">
     <h2>Market stress gauge</h2>
     <div><span class="mood-score">${e(mood.score)}</span><span class="mood-label">${e(mood.label)}</span></div>
     <div class="gauge" role="img" aria-label="Gauge at ${e(mood.score)} of 100"><div class="gauge-marker" style="left:${Math.min(Math.max(+mood.score || 0, 0), 100)}%"></div></div>
     <div class="gauge-scale"><span>High stress</span><span>Neutral</span><span>Very calm</span></div>
-    <p class="note">Week ago ${e(mood.week_ago ?? '—')} · Month ago ${e(mood.month_ago ?? '—')} · Year ago ${e(mood.year_ago ?? '—')}. Based on the St. Louis Fed Financial Stress Index (week of ${e(asOf(mood.as_of, 'daily'))}), ranked against readings since 2016.</p>
-  </section>` : ''}
+    <p class="note">Week ago ${e(mood.week_ago ?? '—')} · Month ago ${e(mood.month_ago ?? '—')} · Year ago ${e(mood.year_ago ?? '—')}. St. Louis Fed Financial Stress Index (week of ${e(asOf(mood.as_of, 'daily'))}), ranked against readings since 2016.</p>
+  </section>` : '';
+
+  const body = `
+${marketStrip(b.markets, b.market_date)}
+<div class="home-top">
+  <section class="hero">
+    ${b.market_date ? `<p class="eyebrow">Market close, ${e(new Date(b.market_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }))}${data.updated_at ? ` · updated <time datetime="${e(data.updated_at)}">${e(String(data.updated_at).slice(0, 10))}</time>` : ''}</p>` : ''}
+    <h1>What happened in markets today</h1>
+    <p class="lede">${e(b.summary || '')}</p>
+    ${releaseSpotlight(releases)}
+  </section>
+  ${moodPanel}
+</div>
+${explore}
+<div class="home-grid">
+  ${homeChart(obs || {})}
+  ${updateFeed({ updatedAt: data.updated_at, releases, f13, insider: ins, articles: reads })}
+</div>
+<section class="home-reads" id="analysis"><h2>Latest analysis</h2><ul class="list">${reads.map((a) => `<li><a href="/analysis/${a.slug}">${e(a.title)}</a></li>`).join('')}</ul><p class="note"><a href="/analysis">All analysis</a> · <a href="/briefs">Past daily briefs</a></p></section>
+${(() => { const g = gaugeTiles(snap || {}); return g.length ? `<section id="investor-gauges"><h2>What top investors watch</h2><nav class="explore" aria-label="Investor gauges">${g.map(([u, who, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)} <span class="muted small">· ${e(who)}</span></div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav><p class="note"><a href="/playbooks">All investor playbooks</a></p></section>` : ''; })()}
+
+
+<div class="top-row one">
+
   <section class="panel" id="releases">
     <h2>Latest releases</h2>
     ${releases.length ? `<div class="rel-strip" role="list" aria-label="Latest official releases">${releases.slice(0, 14).map((r) => `<a role="listitem" class="rel-card" href="${slug(r.series_id)}"><span class="muted small">${e(asOf(r.period, r.frequency))}</span><span class="rel-name">${e(r.name)}</span><strong>${e(officialValue(r.value, r.unit))}</strong><span class="small ${dir(r.chg)}">${e(officialValue(r.chg, r.unit, true))}</span></a>`).join('')}</div>` : '<p class="note">No new official releases in the last two weeks.</p>'}
@@ -123,12 +135,14 @@ ${(b.econ || []).length ? `<section id="econ">
   <h2>What America searched</h2>
   <p class="note">Top Google Trends searches in the US${b.trend_time ? `, captured ${e(b.trend_time)}` : ''}.</p>
   <ol class="trends">${(b.trends || []).map((t) => `<li><span class="rk">${e(t.rank)}</span><span class="kw">${e(t.keyword)}${t.context ? `<small>${e(t.context)}</small>` : ''}</span>${t.traffic ? `<span class="tr">${e(t.traffic)} searches</span>` : ''}</li>`).join('')}</ol>
-</section>`;
+</section>
+<details class="hub-wrap"><summary>All tools and data by topic</summary>${hubHtml(e)}</details>`;
 
   return html(page({
     title: `${SITE_NAME}: today’s markets, economic data and company financials`,
     description: (b.summary || 'Daily market brief: stocks, rates, oil, official economic data and what America searched.').slice(0, 300),
     canonical: `${origin}/`,
     body,
+    scripts: '<script src="/home.js" defer></script>',
   }), { maxAge: 600 });
 }
