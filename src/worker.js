@@ -175,8 +175,6 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    if (url.pathname === '/__proto') return new Response(JSON.stringify({ url: request.url, xfp: request.headers.get('x-forwarded-proto'), visitor: request.headers.get('cf-visitor'), build: 'after-redirect' }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
-
     // One host: send www. and the workers.dev address to the main domain once SITE_URL is set.
     if (env.SITE_URL) {
       const home = new URL(env.SITE_URL);
