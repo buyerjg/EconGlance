@@ -167,6 +167,13 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // HTTPS only: Google picked http://econglance.com/ as the canonical home because plain
+    // HTTP was served without a redirect.
+    if (url.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)(:|$)/.test(url.host)) {
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
+
     // One host: send www. and the workers.dev address to the main domain once SITE_URL is set.
     if (env.SITE_URL) {
       const home = new URL(env.SITE_URL);
