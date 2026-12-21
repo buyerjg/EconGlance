@@ -25,7 +25,7 @@ export const GRAHAM_MARKET = {
   lookback: 66,
   book: true,
   related: ['/playbooks/graham-stock-screen', 'The Graham stock screen: which companies pass his tests'],
-  series: ['NCBEILQ027S', 'NFCPATAX', 'A464RC1Q027SBEA', 'B471RC1Q027SBEA', 'TNWHCBSNNCB', 'BCNSDODNS', 'BOGZ1FA106121075Q', 'BOGZ1FL663067003Q', 'HQMCB10YR', 'GDP', 'CPIAUCSL', 'GZSPREAD'],
+  series: ['NCBEILQ027S', 'NFCPATAX', 'A464RC1Q027SBEA', 'B471RC1Q027SBEA', 'TNWHCBSNNCB', 'BCNSDODNS', 'BOGZ1FA106121075Q', 'BOGZ1FL663067003Q', 'HQMCB10YR', 'GDP', 'CPIAUCSL', 'GZSPREAD', 'T10YIE'],
   intro: [
     'Graham did not try to forecast the market. He asked a narrower question: at today’s prices, is a buyer of ordinary large-company stocks being paid enough compared with the owner of a good bond? If not, he wanted investors to hold back, never below a quarter of their money in stocks and never above three quarters.',
     'The table applies his yardsticks to all US nonfinancial corporations together, using national accounts data instead of a stock index. The page opens with a comparison to June 2009, just after the financial-crisis low, to show what the same measures look like when stocks are out of favor.',
@@ -47,6 +47,9 @@ export const GRAHAM_MARKET = {
     { key: 'dy', label: 'Dividend yield as a share of the bond yield', series: ['BOGZ1FA106121075Q', 'NCBEILQ027S', 'HQMCB10YR'], why: 'He suggested a cautious investor could sit at 25% in stocks and wait for this to reach about two thirds before going back to half.',
       calc: (D, date) => { const m = eq(D, date), b = bond(D, date), dv = m && avg(D, 'BOGZ1FA106121075Q', m.asOf, 4); if (!dv || !b) return null; const y = dv / 1000 / m.v * 100, r = y / b.v * 100;
         return { value: `${Math.round(r)}%`, text: `${f2(y)}% dividends vs. ${f2(b.v)}% bonds`, label: r >= 66.7 ? 'Reached' : 'Not reached', tone: r >= 66.7 ? 'on' : 'off', d: m.d }; } },
+    { key: 'ret', label: 'Rough long-run stock return, if valuations stay put', series: ['BOGZ1FA106121075Q', 'NCBEILQ027S', 'T10YIE', 'HQMCB10YR'], why: 'From Jason Zweig’s 2003 commentary on the book: add real profit growth of 1.5–2% a year, expected inflation and the dividend yield. Buybacks are not counted, so it may run low.',
+      calc: (D, date) => { const m = eq(D, date), b = bond(D, date), i = D.at('T10YIE', date), dv = m && avg(D, 'BOGZ1FA106121075Q', m.asOf, 4); if (!dv || !b || !i) return null; const y = dv / 1000 / m.v * 100, lo = 1.5 + i.v + y, mid = lo + 0.25;
+        return { value: `${f1(lo)}–${f1(lo + 0.5)}%`, text: `${f1(i.v)}% inflation, ${f1(y)}% dividends; bonds pay ${f1(b.v)}%`, label: mid >= b.v + 1 ? 'Beats bonds' : mid >= b.v ? 'About even' : 'Below bonds', tone: mid >= b.v + 1 ? 'on' : mid >= b.v ? 'neutral' : 'off', d: m.d }; } },
     { key: 'boot', label: 'Where 5 years of gains came from', series: ['NCBEILQ027S', 'NFCPATAX'], why: 'When prices outrun profits, he said the market is lifting itself by its own bootstraps: opinion changed, not the businesses.',
       calc: (D, date) => { const m = eq(D, date), m0 = eq(D, back(date, 60)); const p = m && D.at('NFCPATAX', m.asOf), p0 = m0 && D.at('NFCPATAX', m0.asOf); if (!p || !p0) return null; const a = (m.v / m0.v - 1) * 100, b = (p.v / p0.v - 1) * 100;
         return { value: `${sg(a, 0)}% price`, text: `vs. ${sg(b, 0)}% profits`, label: a > b + 15 ? 'Opinion' : a < b - 15 ? 'Profits lead' : 'In step', tone: a > b + 15 ? 'off' : a < b - 15 ? 'on' : 'neutral', d: m.d }; } },
