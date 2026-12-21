@@ -291,10 +291,15 @@ def graham_rows(conn):
         for cik, m, p, v in cur:
             ann.setdefault(cik, {}).setdefault(int(p[2:]), {})[m] = float(v)
         cur.execute("""select distinct on (cik, metric) cik, metric, end_date, val from fv where period ~ 'I$'
-                       and metric in ('current_assets','current_liabilities','liabilities','equity','long_term_debt','assets')
+                       and metric in ('current_assets','current_liabilities','liabilities','equity','long_term_debt','ltd_lease','assets')
                        and end_date > current_date - 400 order by cik, metric, end_date desc""")
         for cik, m, d, v in cur:
             inst.setdefault(cik, {})[m] = (d, float(v))
+        # Share count implied by the newest quarter (net income / diluted EPS): shows splits made since the annual report.
+        cur.execute("""select distinct on (n.cik) n.cik, n.end_date, n.val, q.val from fv n join fv q on q.cik = n.cik and q.period = n.period
+                       and q.metric = 'eps_diluted' where n.metric = 'net_income' and n.period ~ '^CY[0-9]{4}Q[0-9]$'
+                       and abs(q.val) >= 0.1 and n.val * q.val > 0 order by n.cik, n.end_date desc""")
+        newest = {cik: (d, float(ni) / float(e)) for cik, d, ni, e in cur}
         cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year
                        from company_latest l left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
         base = cur.fetchall()
@@ -315,14 +320,24 @@ def graham_rows(conn):
             prev = y
         val = lambda k: b[k][1] if k in b else None  # noqa: E731
         shares = a.get(y1, {}).get('diluted_shares')
+        ni, e1 = a.get(y1, {}).get('net_income'), a.get(y1, {}).get('eps_diluted')
+        implied = ni / e1 if ni and e1 and abs(e1) >= 0.1 and ni * e1 > 0 else None
+        if implied and (not shares or not 0.5 < implied / shares < 2):
+            shares = implied  # reported in thousands or millions by mistake, or missing
+        since = 1.0
+        if shares and cik in newest and fy_end and newest[cik][0] > fy_end:
+            since = split_factor(newest[cik][1] / shares, None)
+            if since != 1.0:
+                shares *= since
+                eps = {y: v / since for y, v in eps.items()}
         num = lambda v, n=0: None if v is None else round(v, n) if n else int(round(v))  # noqa: E731
         out.append([cik, ticker, name, fy, str(fy_end) if fy_end else None, num(float(revenue)),
-                    num(val('current_assets')), num(val('current_liabilities')), num(val('liabilities')), num(val('long_term_debt')),
+                    num(val('current_assets')), num(val('current_liabilities')), num(val('liabilities')), num(val('long_term_debt') if 'long_term_debt' in b else val('ltd_lease')),
                     num(val('equity')), num(val('assets')), str(max((v[0] for v in b.values()), default='')) or None,
                     num(shares), [None if y not in eps else round(eps[y], 3) for y in range(y1 - 9, y1 + 1)],
-                    streak, div_last])
+                    streak, div_last, since])
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'revenue', 'ca', 'cl', 'liab', 'ltd', 'equity', 'assets', 'bs_date',
-                     'shares', 'eps', 'div_streak', 'div_last'], 'built': dt.date.today().isoformat(), 'rows': out}
+                     'shares', 'eps', 'div_streak', 'div_last', 'split'], 'built': dt.date.today().isoformat(), 'rows': out}
 
 
 def main():

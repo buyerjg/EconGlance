@@ -18,6 +18,9 @@ export function evaluate(r, px, minSales) {
   const wc = has(r.ca) && has(r.cl) ? r.ca - r.cl : null;
   const cr = has(r.ca) && r.cl > 0 ? r.ca / r.cl : null;
   const ltd = has(r.ltd) ? r.ltd : null;
+  // If long-term debt is not reported, everything owed beyond a year is an upper limit for it.
+  const beyond = has(r.liab) && has(r.cl) ? r.liab - r.cl : null;
+  const debt = has(ltd) ? ltd : beyond, unsure = !has(ltd) && !(has(beyond) && beyond <= wc);
   const last3 = eps.slice(-3), eps3 = last3.length === 3 && last3.every(has) ? mean(last3) : null;
   const first3 = full ? mean(eps.slice(0, 3)) : null;
   const growth = first3 > 0 && has(eps3) ? (eps3 / first3 - 1) * 100 : null;
@@ -28,7 +31,7 @@ export function evaluate(r, px, minSales) {
   const fin = !has(cr); // banks, insurers and others that do not report current assets
   const t = {
     size: r.revenue >= minSales,
-    finance: fin ? null : cr >= 2 && (has(ltd) ? ltd <= wc : null) !== false && wc > 0,
+    finance: fin ? null : cr < 2 || wc <= 0 || (has(debt) && debt > wc && !unsure) ? false : unsure ? null : true,
     stable: full ? deficits === 0 : null,
     dividend: paying && r.div_streak >= 10,
     growth: has(growth) ? growth >= 33.3 : full ? false : null,
@@ -37,11 +40,11 @@ export function evaluate(r, px, minSales) {
   // Highest price that satisfies both price rules: 15 x average earnings, and P/E x P/B no more than 22.5.
   const cap = eps3 > 0 && bvps > 0 ? Math.min(15 * eps3, Math.sqrt(22.5 * eps3 * bvps)) : null;
   const pe = px > 0 && eps3 > 0 ? px / eps3 : null, pb = px > 0 && bvps > 0 ? px / bvps : null;
-  const odd = pe !== null && pe < 4; // usually a split after the last annual report, or another share class
+  const odd = (pe !== null && pe < 4) || (pb !== null && pb < 0.1); // usually a split after the last annual report, or another share class
   const cheap = cap !== null && px > 0 && !odd ? px <= cap : null;
   const ncav = has(r.ca) && has(r.liab) && r.shares > 0 ? (r.ca - r.liab) / r.shares : null;
   const e5 = eps.slice(-5);
-  const enter = !fin && cr >= 1.5 && wc > 0 && (!has(ltd) || ltd <= 1.1 * wc) && e5.every(has) && e5.every((v) => v > 0) && paying && e5[4] > e5[0]
+  const enter = !fin && cr >= 1.5 && wc > 0 && has(debt) && debt <= 1.1 * wc && e5.every(has) && e5.every((v) => v > 0) && paying && e5[4] > e5[0]
     && px > 0 && !odd && e5[4] > 0 && px / e5[4] <= 10 && pb !== null && pb <= 1.2;
   return { t, quality, cr, wc, ltd, eps3, first3, growth, deficits, full, bvps, cap, pe, pb, odd, cheap, ncav, enter, fin, paying };
 }
@@ -86,7 +89,7 @@ export async function grahamScreen(env, url) {
 <p><strong>Passes ${passed} of the 5 quality tests.</strong> ${x.cap ? `On its last three years of earnings and its book value, the most Graham’s rules would pay is <strong>${usd(x.cap)}</strong> a share.` : 'His price rules cannot be applied, because average earnings or book value is not positive or not available.'}</p>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Test</th><th>${e(r.ticker)}</th><th>Result</th></tr></thead><tbody>
 ${line('1. Large enough', `Sales of at least ${sizeText} ($100 million in 1972 dollars)`, money(r.revenue), x.t.size)}
-${line('2. Strong finances', 'Current assets at least twice current liabilities; long-term debt no more than working capital', x.fin ? 'Does not report current assets (typical for banks and insurers)' : `${x2(x.cr)} to 1; long-term debt ${has(r.ltd) ? money(r.ltd) : 'not reported'} vs. working capital ${money(x.wc)}`, x.t.finance)}
+${line('2. Strong finances', 'Current assets at least twice current liabilities; long-term debt no more than working capital', x.fin ? 'Does not report current assets (typical for banks and insurers)' : `${x2(x.cr)} to 1; long-term debt ${has(r.ltd) ? money(r.ltd) : 'not reported separately'} vs. working capital ${money(x.wc)}`, x.t.finance)}
 ${line('3. Steady profits', 'A profit in each of the last 10 years', x.full ? (x.deficits ? `${x.deficits} losing year${x.deficits > 1 ? 's' : ''}` : 'No losing years') : 'Fewer than 10 years of data', x.t.stable)}
 ${line('4. Dividend record', '10 straight years (he asked for 20; our SEC data starts around 2012)', r.div_streak ? `${r.div_streak} year${r.div_streak > 1 ? 's' : ''} in our data` : 'None found', x.t.dividend)}
 ${line('5. Earnings growth', 'Per-share earnings up at least a third over 10 years, comparing three-year averages', has(x.growth) ? `${x.growth >= 0 ? '+' : ''}${x.growth.toFixed(0)}%` : '—', x.t.growth)}
@@ -119,7 +122,7 @@ ${x.cap ? `<form class="controls" data-graham data-eps="${x.eps3}" data-bv="${x.
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Benjamin Graham</p>
-<h1>The Graham stock screen: ${quality.length} companies pass his quality tests, ${all7.length} pass on price too</h1>
+<h1>The Graham stock screen: ${quality.length} companies pass his quality tests, ${all7.length || 'none'} ${all7.length === 1 ? 'passes' : 'pass'} on price too</h1>
 <p class="lede">In The Intelligent Investor, Benjamin Graham gave cautious investors seven tests to run before buying a stock: five about the business and two about the price. We run them on ${n.toLocaleString('en-US')} US companies using their SEC filings.</p>
 <p class="note">The method, explained: <a href="/analysis/graham-seven-stock-tests">Graham’s seven stock tests</a>. For the market as a whole, see the <a href="/playbooks/graham-market-check">Graham market check</a>.</p>
 <form class="controls" method="get" action="/playbooks/graham-stock-screen#result"><label>Check a company <input type="text" name="t" value="${e(raw)}" placeholder="Ticker, e.g. KO" autocomplete="off" maxlength="12" required></label><button type="submit" class="btn">Run the tests</button></form>
@@ -141,7 +144,7 @@ ${nets.length ? `<div class="table-wrap"><table><thead><tr><th>Company</th><th c
 <h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
 <h2>How we calculate it</h2>
-<p class="note">Annual and balance-sheet figures come from company XBRL filings with the SEC (frames API), rebuilt daily; last built ${e(data.built || '')}. Earnings are diluted earnings per share; earlier years are restated for stock splits we detect from share counts, so a few companies may be misread. Book value is shareholders’ equity divided by diluted shares and includes goodwill. If a company does not report long-term debt separately, only its current ratio is tested. Prices are the median value per share in 13F filings for ${e(pday)}. This page applies ideas from The Intelligent Investor (Benjamin Graham, revised edition 1973) in our own words and is not affiliated with the book’s publisher or Graham’s estate. A screen is a starting point for research, not a recommendation to buy or sell. Not investment advice.</p>`;
+<p class="note">Annual and balance-sheet figures come from company XBRL filings with the SEC (frames API), rebuilt daily; last built ${e(data.built || '')}. Earnings are diluted earnings per share; earlier years are restated for stock splits we detect from share counts and the latest quarter, so a few companies may be misread. Book value is shareholders’ equity divided by diluted shares and includes goodwill. If a company does not report long-term debt separately, we use everything it owes beyond a year as an upper limit; if that is more than its working capital, the test is marked “No data.” Prices are the median value per share in 13F filings for ${e(pday)}. This page applies ideas from The Intelligent Investor (Benjamin Graham, revised edition 1973) in our own words and is not affiliated with the book’s publisher or Graham’s estate. A screen is a starting point for research, not a recommendation to buy or sell. Not investment advice.</p>`;
   return html(page({
     title: `Benjamin Graham Stock Screen: Companies That Pass His 7 Tests | ${SITE_NAME}`,
     description: `Benjamin Graham’s seven tests from The Intelligent Investor, run on ${n.toLocaleString('en-US')} US companies. ${quality.length} pass the quality tests; see the highest price his rules allow for each, or check any ticker.`,
