@@ -209,7 +209,7 @@ table.narrow-table { max-width: 360px; }
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
 .pill.up { color: var(--up); border-color: currentColor; } .pill.down { color: var(--down); border-color: currentColor; }
 .num-big { font-family: var(--serif); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 4px; }
-table.playbook th[scope=row] { width: 42%; font-weight: 600; color: var(--fg); font-size: 15px; }
+table.playbook th[scope=row] { width: 42%; white-space: normal; font-weight: 600; color: var(--fg); font-size: 15px; }
 table.playbook tr.changed { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .quick-links a { margin-right: 12px; font-size: 14px; } .quick-links a.active { font-weight: 700; text-decoration: underline; }
 
