@@ -358,7 +358,7 @@ table.heat th, table.heat td { padding: 4px 6px; font-size: 13px; }
 .feed-k { font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; justify-self: start; }
 .feed a { color: var(--fg); }
 .feed a:hover { color: var(--accent); }
-.top-row.one { grid-template-columns: 1fr; }
+.top-row.one { grid-template-columns: minmax(0, 1fr); }
 /* Collapsed topic index */
 .hub-wrap { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 14px; }
 .hub-wrap summary { cursor: pointer; font-weight: 600; font-size: 17px; }
