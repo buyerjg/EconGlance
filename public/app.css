@@ -314,7 +314,7 @@ table.heat th, table.heat td { padding: 4px 6px; font-size: 13px; }
 /* Home: hero + stress gauge */
 .home-top { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
 .home-top .mood { margin-top: 8px; }
-@media (max-width: 900px) { .home-top { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .home-top { grid-template-columns: minmax(0, 1fr); } }
 /* Release spotlight */
 .spot { margin-top: 18px; border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; max-width: 34em; }
 .spot-k { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
@@ -335,7 +335,7 @@ table.heat th, table.heat td { padding: 4px 6px; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .spot.rot li { animation: none; } }
 /* Home: chart + feed */
 .home-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; margin-top: 28px; }
-@media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
 .hc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .hc-tabs input { position: absolute; opacity: 0; pointer-events: none; }
 .hc-tabs label { font-size: 14px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; color: var(--muted); }
