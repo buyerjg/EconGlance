@@ -2,6 +2,7 @@ import { rpc, escapeHtml as e } from '../_lib.js';
 import { page, html, SITE_NAME } from '../_layout.js';
 import { PLAYBOOKS, makeData, buffettSeries, netLiquiditySeries, addMonths, isoDate, monthLabel, quarterLabel } from '../_playbooks.js';
 import { lineChart } from '../_svg.js';
+import { grahamScreen } from '../_graham.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
@@ -13,6 +14,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   if (name === 'buffett-indicator') return buffett(env, url);
   if (name === 'fed-liquidity') return liquidity(env, url);
+  if (name === 'graham-stock-screen') return grahamScreen(env, url);
   const pb = PLAYBOOKS[name];
   if (!pb) return html(page({ title: `Not found | ${SITE_NAME}`, description: '', body: '<h1>Playbook not found</h1><p><a href="/playbooks">All playbooks</a></p>' }), { maxAge: 300 });
 
@@ -20,7 +22,7 @@ export async function onRequestGet(context) {
   const vsParam = url.searchParams.get('vs');
   const vs = vsParam && DATE.test(vsParam) && vsParam < today && vsParam >= '1991-01-01' ? vsParam : (pb.defaultVs || addMonths(today, -12));
   let obs = {};
-  try { obs = await rpc(env, 'tt_obs', { p_ids: pb.series, p_start: addMonths(vs, -15), p_monthly: true }); } catch (err) { obs = {}; }
+  try { obs = await rpc(env, 'tt_obs', { p_ids: pb.series, p_start: addMonths(vs, -(pb.lookback || 12) - 3), p_monthly: true }); } catch (err) { obs = {}; }
   const D = makeData(obs);
 
   let on = 0, off = 0, n = 0;
@@ -45,6 +47,7 @@ export async function onRequestGet(context) {
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · ${e(pb.investor)}</p>
 <h1>${e(pb.title)}</h1>
 ${pb.intro.map((p) => `<p class="lede">${e(p)}</p>`).join('')}
+${pb.related ? `<p class="note">Next: <a href="${pb.related[0]}">${e(pb.related[1])}</a>.</p>` : ''}
 ${pb.portfolio ? `<p class="note">What the fund owns now: <a href="/investor/${pb.portfolio}">latest 13F portfolio</a>.</p>` : ''}
 ${pb.article ? `<p class="note">The full method, explained: <a href="/analysis/${pb.article}">read the analysis</a>.</p>` : ''}
 ${pb.source ? `<p class="note">Source: <a href="${e(pb.source.url)}" rel="noopener" target="_blank">${e(pb.source.label)}</a></p>` : ''}
@@ -54,7 +57,7 @@ ${pb.source ? `<p class="note">Source: <a href="${e(pb.source.url)}" rel="noopen
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Signal</th><th>${e(vsLabel)}</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">Rows highlighted have changed since ${e(vsLabel)}. Each reading uses the latest data for that period available in our database; past readings use revised data, so they can differ slightly from what was known at the time.</p>
 ${pb.notTracked && pb.notTracked.length ? `<h2>Not tracked here</h2><ul class="list">${pb.notTracked.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
-<section><h2>About this page</h2><p class="note">This page summarizes publicly stated views of ${e(pb.investor)} and measures them with official data from the Federal Reserve, BEA, BLS and the Treasury. The labels (such as “Loose” or “Tightening”) are our own simple rules, not ${e(pb.investor)}’s. ${e(pb.investor)} is not affiliated with and does not endorse EconGlance. Not investment advice.</p></section>`;
+<section><h2>About this page</h2><p class="note">${pb.book ? `This page applies ideas from The Intelligent Investor (Benjamin Graham, revised edition 1973) in our own words, with current official data from the Federal Reserve, BEA, BLS and the Treasury. Where he gave a number, we use it; the other cut-offs and all labels are ours. EconGlance is not affiliated with the book’s publisher or Graham’s estate.` : `This page summarizes publicly stated views of ${e(pb.investor)} and measures them with official data from the Federal Reserve, BEA, BLS and the Treasury. The labels (such as “Loose” or “Tightening”) are our own simple rules, not ${e(pb.investor)}’s. ${e(pb.investor)} is not affiliated with and does not endorse EconGlance.`} Not investment advice.</p></section>`;
 
   return html(page({
     title: `${pb.seoTitle} | ${SITE_NAME}`,

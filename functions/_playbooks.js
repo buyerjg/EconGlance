@@ -1,4 +1,5 @@
 import { rpc } from './_lib.js';
+import { GRAHAM_MARKET, earningsYield } from './_graham_market.js';
 // "Investor playbooks": indicators well-known investors have said they watch, computed from official data.
 // Values are for the period they describe (not as first published), so past readings can differ slightly
 // from what was known on that day.
@@ -60,6 +61,7 @@ function trend(D, id, date) {
 }
 
 export const PLAYBOOKS = {
+  'graham-market-check': GRAHAM_MARKET,
   'druckenmiller-checklist': {
     investor: 'Stanley Druckenmiller',
     title: 'The Druckenmiller checklist',
@@ -312,15 +314,17 @@ export function netLiquiditySeries(obs) {
 // Today's headline reading from each playbook, for the playbooks index, the home page and the weekly email.
 export async function playbookSnapshot(env) {
   const today = isoDate(Date.now());
-  const dr = PLAYBOOKS['druckenmiller-checklist'], da = PLAYBOOKS['dalio-debt-cycle'], ac = PLAYBOOKS['ackman-hedge-triggers'], di = PLAYBOOKS['dimon-stress-test'];
+  const dr = PLAYBOOKS['druckenmiller-checklist'], da = PLAYBOOKS['dalio-debt-cycle'], ac = PLAYBOOKS['ackman-hedge-triggers'], di = PLAYBOOKS['dimon-stress-test'], gr = PLAYBOOKS['graham-market-check'];
   const ids = [...new Set([...dr.series, ...da.series, ...ac.series, ...di.series])];
-  const [m, q, lq] = await Promise.all([
+  const [m, q, lq, gm] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: ids, p_start: addMonths(today, -16), p_monthly: true }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: addMonths(today, -36), p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD'], p_start: addMonths(today, -14), p_monthly: false }).catch(() => ({})),
+    rpc(env, 'tt_obs', { p_ids: gr.series, p_start: addMonths(today, -gr.lookback - 3), p_monthly: true }).catch(() => ({})),
   ]);
   const D = makeData(m);
-  const count = (pb) => { let on = 0, off = 0, n = 0; for (const it of pb.items) { let r = null; try { r = it.calc(D, today); } catch (err) { r = null; } if (r) { n++; if (r.tone === 'on') on++; if (r.tone === 'off') off++; } } return { on, off, n }; };
+  const G = makeData(gm);
+  const count = (pb, D0 = D) => { let on = 0, off = 0, n = 0; for (const it of pb.items) { let r = null; try { r = it.calc(D0, today); } catch (err) { r = null; } if (r) { n++; if (r.tone === 'on') on++; if (r.tone === 'off') off++; } } return { on, off, n }; };
   const item = (pb, key) => { try { return pb.items.find((x) => x.key === key).calc(D, today); } catch (err) { return null; } };
   const bi = buffettSeries(q).pop();
   const L = netLiquiditySeries(lq), last = L[L.length - 1], back = (w) => L[Math.max(0, L.length - 1 - w)];
@@ -331,5 +335,6 @@ export async function playbookSnapshot(env) {
     dalio: { ...count(da), rev: item(da, 'revenue') },
     ackman: { ...count(ac), cds: item(ac, 'cds') },
     dimon: { ...count(di), ten: item(di, 'ten') },
+    graham: { ...count(gr, G), ey: earningsYield(G, today), bond: G.at('HQMCB10YR', today) },
   };
 }

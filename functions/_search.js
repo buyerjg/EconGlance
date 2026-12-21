@@ -29,6 +29,7 @@ let STATIC;
 function staticItems() {
   if (STATIC) return STATIC;
   const out = [{ u: '/playbooks/buffett-indicator', t: 'Buffett Indicator', s: 'Stock market value vs GDP', k: 'Playbook', w: 'buffett warren valuation market cap gdp' }];
+  out.push({ u: '/playbooks/graham-stock-screen', t: 'The Graham stock screen', s: 'Benjamin Graham', k: 'Playbook', w: 'graham intelligent investor value stocks defensive net current asset margin of safety' });
   for (const [slug, p] of Object.entries(PLAYBOOKS)) out.push({ u: `/playbooks/${slug}`, t: p.title, s: p.investor, k: 'Playbook', w: norm(p.investor) });
   for (const [slug, c] of Object.entries(CALCS)) out.push({ u: `/calculators/${slug}`, t: c.h1, s: 'Calculator', k: 'Calculator', w: slug.replace(/-/g, ' ') });
   for (const [topic, links] of HUB) for (const [u, t] of links) out.push({ u, t, s: topic, k: 'Page', w: norm(`${topic} ${u.replace(/[/-]/g, ' ')}`) });

@@ -8,6 +8,7 @@ const T = (v) => `$${v.toFixed(2)}T`, B = (v) => `${v >= 0 ? '+' : '−'}$${Math
 export function gaugeTiles(x) {
   const t = [];
   if (x.buffett) t.push(['/playbooks/buffett-indicator', 'Warren Buffett', 'Buffett Indicator', `${x.buffett.v.toFixed(0)}%`, `Stock market value vs. GDP, ${x.buffett.q}`]);
+  if (x.graham && x.graham.ey) t.push(['/playbooks/graham-market-check', 'Benjamin Graham', 'Graham market check', `${x.graham.off} of ${x.graham.n}`, `tests flash caution; stocks earn ${x.graham.ey.v.toFixed(1)}%${x.graham.bond ? ` vs. ${x.graham.bond.v.toFixed(1)}% on bonds` : ''}`]);
   if (x.liq) t.push(['/playbooks/fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', T(x.liq.v), `${B(x.liq.ch13)} in 3 months`]);
   if (x.druck && x.druck.n) t.push(['/playbooks/druckenmiller-checklist', 'Stanley Druckenmiller', 'Druckenmiller checklist', `${x.druck.on} of ${x.druck.n}`, `signals favor risk-taking; ${x.druck.off} point the other way`]);
   if (x.ackman && x.ackman.n) t.push(['/playbooks/ackman-hedge-triggers', 'Bill Ackman', 'Ackman hedge triggers', `${x.ackman.off} of ${x.ackman.n}`, x.ackman.cds ? `warning signs; credit ${x.ackman.cds.label.toLowerCase()}` : 'measures flashing warning signs']);
@@ -24,15 +25,16 @@ export async function onRequestGet(context) {
   const cards = [
     ['buffett-indicator', 'Warren Buffett', 'The Buffett Indicator', 'Total stock market value against the size of the economy — the valuation gauge Buffett once called probably the best single measure.'],
     ['fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', 'The Fed’s balance sheet minus Treasury cash and reverse repos, weekly — the liquidity Druckenmiller says moves markets.'],
+    ['graham-stock-screen', 'Benjamin Graham', 'The Graham stock screen', 'Which US companies pass the seven tests in The Intelligent Investor, with the highest price his rules would allow for each.'],
     ...Object.entries(PLAYBOOKS).map(([k, p]) => [k, p.investor, p.title, p.blurb]),
   ].map(([k, who, t, b]) => { const l = live[`/playbooks/${k}`]; return `<a href="/playbooks/${k}"><strong>${e(t)}</strong>${l ? `<span class="x-v">${e(l[3])}</span><span class="muted small">${e(l[4])}</span>` : ''}<span>${e(who)} · ${e(b)}</span></a>`; }).join('');
-  const body = `<h1>Investor playbooks: what Buffett, Druckenmiller, Dalio, Ackman and Dimon watch</h1>
+  const body = `<h1>Investor playbooks: what Graham, Buffett, Druckenmiller, Dalio, Ackman and Dimon watch</h1>
 <p class="lede">The indicators famous investors have said they watch, rebuilt from free official data and updated automatically — with today’s reading on each card.</p>
 <div class="cards-link">${cards}</div>
 <p class="note">These pages describe publicly stated views and frameworks. The investors named are not affiliated with and do not endorse EconGlance. Not investment advice.</p>`;
   return html(page({
-    title: `Investor playbooks: Buffett, Druckenmiller, Dalio, Ackman and Dimon indicators today | ${SITE_NAME}`,
-    description: 'The Buffett Indicator, Fed net liquidity and Stanley Druckenmiller’s macro checklist, Ray Dalio’s debt-cycle measures, Bill Ackman’s hedge triggers and Jamie Dimon’s stress test, computed daily from official US data.',
+    title: `Investor playbooks: Graham, Buffett, Druckenmiller, Dalio, Ackman and Dimon indicators today | ${SITE_NAME}`,
+    description: 'Benjamin Graham’s value tests, the Buffett Indicator, Fed net liquidity and Stanley Druckenmiller’s macro checklist, Ray Dalio’s debt-cycle measures, Bill Ackman’s hedge triggers and Jamie Dimon’s stress test, computed daily from official US data.',
     canonical: `${new URL(context.request.url).origin}/playbooks`,
     body,
   }), { maxAge: 3600 });

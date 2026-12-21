@@ -1,0 +1,250 @@
+// Four articles on Benjamin Graham's The Intelligent Investor (revised edition, 1973), organized by the
+// questions a reader has, written in our own words. No text is reproduced from the book.
+const NOTE = '<p class="note">This article explains ideas from <em>The Intelligent Investor</em> by Benjamin Graham (revised edition, 1973, later reissued with commentary by Jason Zweig) in our own words, with our own examples and current data. It is not a substitute for the book, which is worth reading in full. EconGlance is not affiliated with its publisher or with Graham’s estate. For information only, not investment advice.</p>';
+const SERIES = '<p class="note">More in this series: <a href="/analysis/how-benjamin-graham-invests">how much to hold in stocks</a> · <a href="/analysis/graham-seven-stock-tests">the seven stock tests</a> · <a href="/analysis/graham-mr-market-margin-of-safety">Mr. Market and margin of safety</a> · <a href="/analysis/graham-reading-company-earnings">reading company earnings</a></p>';
+
+export const GRAHAM_ARTICLES = [
+  {
+    slug: 'how-benjamin-graham-invests',
+    date: '2026-12-22',
+    title: 'Benjamin Graham’s plan for ordinary investors: how much to hold in stocks, and when to change it',
+    dek: 'Warren Buffett’s teacher thought most people should own two simple things and rebalance them. Here is the plan from The Intelligent Investor, why it works on your nerves as much as your money, and what today’s numbers say.',
+    tags: ['Investing', 'Benjamin Graham', 'Bonds'],
+    live: [
+      ['HQMCB10YR', 'What a high-quality company pays to borrow for 10 years: the bond yield stocks have to beat.'],
+      ['DGS10', 'The same comparison with no credit risk.'],
+      ['DFII10', 'A Treasury yield guaranteed to stay ahead of inflation. Nothing like it existed for Graham’s readers.'],
+      ['T10YIE', 'The inflation rate the bond market expects.'],
+      ['CPIAUCSL', 'Actual inflation. He planned on about 3%.'],
+      ['GZSPREAD', 'The reward for lending to weaker companies.'],
+    ],
+    html: `
+<p>Benjamin Graham taught Warren Buffett, ran an investment fund for three decades and helped invent the job of security analyst. The advice he gave ordinary savers was surprisingly plain. Own good bonds and the stocks of large, sound companies, keep the two in balance, and stop there unless you are ready to treat investing as a second job.</p>
+
+<h2>First decide which kind of investor you are</h2>
+<p>Graham split his readers in two, and the dividing line was effort, not courage. The <strong>defensive</strong> investor wants to avoid big mistakes and be left alone. The <strong>enterprising</strong> investor is willing to spend real time studying individual securities. He did not accept the usual idea that higher returns come from taking more risk. In his view they come from doing more, and better, work.</p>
+<p>He also warned against the middle. Someone who puts in half the work should not expect half the extra reward; a bit of knowledge plus a lot of confidence often does worse than a simple plan. Age and wealth matter less than people think. A widow, a busy doctor and a young saver could all sensibly end up with the same basic portfolio.</p>
+
+<h2>Know when you are speculating</h2>
+<p>For Graham, a purchase counts as an investment only if you have studied it, your money is reasonably safe, and the return you expect is adequate rather than spectacular. Everything else is speculation. He did not say never to speculate. He said to know when you are doing it, use a small separate account, and never top that account up because it has been winning.</p>
+
+<h2>The 50–50 plan</h2>
+<p>The core of the plan is a range. Keep between 25% and 75% of your money in stocks, and the rest in high-grade bonds. Half and half is the natural resting point.</p>
+<ul>
+<li><strong>Rebalance on drift, not on news.</strong> If a rising market pushes stocks from 50% to about 55%, sell enough to get back to half. If a falling market takes them to 45%, buy.</li>
+<li><strong>Move toward 75% only when prices are low</strong> after a long decline, and toward 25% only when they look dangerously high.</li>
+<li><strong>Go above half only if you could sit through a deep fall.</strong> Between 1968 and 1970 leading stocks lost more than a third. If that would make you sell, you own too much.</li>
+</ul>
+<p>The mechanical rule has a hidden benefit: it gives restless people something useful to do. You end up trimming when everyone is cheerful and buying when they are not. You can try it with your own balances in the <a href="/playbooks/graham-stock-screen#mix">rebalancing helper</a>.</p>
+
+<h2>Are stocks worth it against bonds?</h2>
+<p>Graham’s test for the whole market takes one division. Turn the price-to-earnings ratio upside down to get the <strong>earnings yield</strong>, then compare it with the yield on high-grade corporate bonds. A stock portfolio ought to earn at least as much on its price as the bonds pay. When stocks earned 9% and bonds paid 4%, as in some earlier years, the gap built up a large cushion within a decade. By the early 1970s that cushion had gone, and he said so.</p>
+<p>Our <a href="/playbooks/graham-market-check">Graham market check</a> runs this comparison for all US nonfinancial corporations. In the third quarter of 2026 their after-tax profits were about 3.5% of their market value, while high-quality 10-year corporate bonds paid well over 5%. By his standard, buyers of the average stock had no margin of safety. That is a reason for restraint, not a forecast: he had called the market expensive in 1959 and watched it climb for two more years.</p>
+
+<h2>What about inflation?</h2>
+<p>The common claim is that stocks protect you from inflation and bonds do not. Graham looked at five decades of data and found no reliable short-term link between rising prices and rising profits. Companies earned no more on their capital when inflation ran faster, and they piled up debt along the way. He still insisted on owning some stocks, as partial insurance against a rate of inflation nobody expects. He was equally unwilling to rely on gold or collectibles, although gold rose enormously in the decade after he wrote, and he underestimated how bad the 1970s would get.</p>
+<p>Investors now have something close to a tool he wished for: <a href="/indicator/DFII10">Treasury inflation-protected securities</a>, whose principal rises with consumer prices.</p>
+
+<h2>Choosing the bonds</h2>
+<ul>
+<li><strong>Do the tax arithmetic.</strong> Compare a tax-free municipal yield with what a taxable bond leaves you after tax.</li>
+<li><strong>Decide how much price movement you can stand.</strong> Bonds maturing in about seven years or less barely move. Long bonds can fall as hard as stocks when interest rates jump, even if the borrower is perfectly sound.</li>
+<li><strong>Do not reach for yield.</strong> An extra point or two is poor pay for risking your principal. Weak bonds are interesting only at a deep discount, and only for specialists. The <a href="/indicator/GZSPREAD">corporate credit spread</a> shows how much extra the market is paying.</li>
+<li><strong>Read the call terms.</strong> If the issuer can repay early, it will do so exactly when your bond has become valuable.</li>
+<li><strong>Be wary of preferred stock.</strong> It has neither the bondholder’s legal claim nor the shareholder’s upside.</li>
+</ul>
+
+<h2>Choosing the stocks without picking stocks</h2>
+<p>A defensive investor who does want individual names should hold roughly 10 to 30 large, conservatively financed companies with long dividend records, and refuse to pay more than about 25 times their seven-year average earnings or 20 times the latest year’s. Our <a href="/playbooks/graham-stock-screen">stock screen</a> applies his stricter, later version.</p>
+<p>He was just as comfortable with a fund. He observed that professional managers as a group could not beat the market, since they largely were the market, and that funds with dazzling recent records had usually taken risks that would show up later. Low-cost index funds, which arrived shortly after his last edition, fit his reasoning closely. Buying a fixed dollar amount every month also suits the plan, because it buys more shares when prices are low, provided you will keep going through a bad stretch.</p>
+
+<h2>Getting advice</h2>
+<p>If you rely on someone else’s judgment, Graham’s rule was to keep them to standard, conservative investments. Follow a more original idea only if you understand it yourself or know the adviser exceptionally well. Expect an adviser to protect you from mistakes. Nobody sells a map to easy wealth, and you should be careful with anyone who earns a commission each time you trade.</p>
+${SERIES}
+${NOTE}`,
+    links: [['/playbooks/graham-market-check', 'The Graham market check (live)'], ['/playbooks/graham-stock-screen', 'The Graham stock screen (live)'], ['/treasury-yields', 'Treasury yields today'], ['/indicator/HQMCB10YR', 'High-quality corporate bond yield'], ['/inflation-rate', 'Inflation rate'], ['/i-bond-rate', 'I bond rate'], ['/etfs', 'Largest ETFs and what they hold']],
+  },
+  {
+    slug: 'graham-seven-stock-tests',
+    date: '2026-12-22',
+    title: 'Benjamin Graham’s seven stock tests, explained and updated for today',
+    dek: 'Size, finances, profits, dividends, growth and two price limits: the checklist from The Intelligent Investor, what each test protects you from, and which ones need adjusting half a century later.',
+    tags: ['Investing', 'Benjamin Graham', 'Stocks'],
+    html: `
+<p>Near the end of his career Benjamin Graham boiled stock selection for cautious investors down to seven checks. Five ask whether the business is solid. Two ask whether the price leaves room for error. A company has to pass all of them. We run the tests on roughly 1,800 US companies in the <a href="/playbooks/graham-stock-screen">Graham stock screen</a>, where you can also look up any ticker.</p>
+
+<h2>The five quality tests</h2>
+<h3>1. Big enough to take a punch</h3>
+<p>Graham’s floor was $100 million of annual sales. That was 1972 money; adjusted for consumer prices it is a little over $800 million now, which is what our screen uses. Smaller companies can be fine investments, but one lost customer can sink them, so he left them to people who do more research.</p>
+<h3>2. Able to pay its bills twice over</h3>
+<p>Current assets (cash, receivables, inventory) should be at least double the bills due within a year. Long-term debt should be smaller than what is left after those bills are covered. Of all his tests this one ages worst. Many strong modern businesses collect from customers before they pay suppliers and deliberately run lean. Failing it is a reason to look at the cash flow, not proof of weakness.</p>
+<h3>3. Ten years without a loss</h3>
+<p>Any company can look good for three years. A decade normally contains a recession, an industry slump or both.</p>
+<h3>4. A dividend that never stopped</h3>
+<p>Twenty unbroken years was his standard, because a long record is hard to fake. Machine-readable SEC data starts too recently for that, so our screen asks for ten. You can see each record on our <a href="/dividends">dividend pages</a>.</p>
+<h3>5. Some growth</h3>
+<p>Earnings per share should be at least a third higher than ten years earlier, comparing a three-year average at each end. That is only about 3% a year. The point is to remove companies in decline, not to find stars.</p>
+
+<h2>The two price tests</h2>
+<h3>6. No more than 15 times average earnings</h3>
+<p>The average covers the last three years, so one exceptional year cannot flatter the price. For the whole portfolio he wanted something tighter: an earnings yield at least equal to the yield on high-grade bonds. The higher bond yields are, the lower the P/E you should accept. At a 5% bond yield that means an average P/E of 20 at the very most; at 7.5%, about 13.</p>
+<h3>7. No more than one and a half times book value</h3>
+<p>A lower P/E can earn a higher price-to-book, as long as the two multiplied together stay at or below 22.5. A stock at 9 times earnings could sell for 2.5 times book. Solve that for price and you get the figure often called the Graham number.</p>
+
+<h2>A worked example</h2>
+<p>Take a company that earned $4, $5 and $6 a share over three years and has a book value of $40 a share. Average earnings are $5.</p>
+<ul>
+<li>The earnings rule allows up to 15 × $5 = $75.</li>
+<li>The combined rule allows up to the square root of 22.5 × $5 × $40, which is about $67.</li>
+<li>The lower figure wins, so $67 is the most he would pay. Note that using only the latest year’s $6 would have suggested $90.</li>
+</ul>
+
+<h2>Why he avoided growth stocks</h2>
+<p>Graham liked fast-growing companies. He objected to their prices. When a wonderful future is already in the price, you can be right about the business and still lose money, and the slightest disappointment hurts twice: earnings fall short and so does the multiple. IBM, the great success story of his day, lost about half its market value twice within a decade while the business kept growing.</p>
+<p>To see what a price assumes, he offered a rough formula: take twice the yearly growth you expect for the coming decade or so, add 8.5, and that is a fair P/E. Turn it around and a stock at 40 times earnings is counting on almost 16% growth a year for most of a decade. He meant it as a reality check and warned readers not to treat its output as a forecast.</p>
+
+<h2>What active investors can do differently</h2>
+<p>For readers prepared to work, Graham described three hunting grounds. All share one trait: most people do not want to be there.</p>
+<ul>
+<li><strong>Large companies out of favor.</strong> Big firms have the resources to recover and enough followers for the recovery to be noticed. Buying the lowest-P/E stocks in the Dow beat the average in most periods he studied from the late 1930s through the 1960s, though not in the last one he checked.</li>
+<li><strong>True bargains.</strong> He wanted a value at least 50% above the price. The clearest cases sold for less than their working capital after subtracting every debt. He bought these by the dozen, since any single one could fail.</li>
+<li><strong>Special situations,</strong> such as mergers and liquidations. He considered this work for professionals even then.</li>
+</ul>
+<p>He loosened the tests for this group: a current ratio of 1.5, five years without a loss, any dividend at all, and a price below 10 times earnings and close to tangible book value. The screen lists companies that qualify.</p>
+
+<h2>How to use the tests now</h2>
+<ol>
+<li>Treat them as a filter that removes trouble, then research what is left.</li>
+<li>Buy a group. He suggested 10 to 30 holdings because some will disappoint.</li>
+<li>Check why a company fails. Missing on size or price is different from missing on finances.</li>
+<li>Review once a year. A good list should not need frequent changes.</li>
+<li>Do not relax the price tests because nothing passes. A short list is information about the market.</li>
+</ol>
+${SERIES}
+${NOTE}`,
+    links: [['/playbooks/graham-stock-screen', 'Run the seven tests on any company'], ['/playbooks/graham-market-check', 'The Graham market check'], ['/companies', 'Company financials from SEC filings'], ['/dividends', 'Dividend growth streaks'], ['/investor/berkshire-hathaway', 'What Graham’s best-known student owns'], ['/playbooks/buffett-indicator', 'The Buffett Indicator']],
+  },
+  {
+    slug: 'graham-mr-market-margin-of-safety',
+    date: '2026-12-22',
+    title: 'Mr. Market and margin of safety: Benjamin Graham’s two ideas for surviving a volatile market',
+    dek: 'Prices swing far more than businesses do. Graham’s answer was a way of thinking about price swings and a rule for how much to pay. Here is how to use both, and the warning signs he watched near market tops.',
+    tags: ['Investing', 'Benjamin Graham', 'Markets'],
+    live: [
+      ['VIXCLS', 'How agitated Mr. Market is right now.'],
+      ['STLFSI4', 'Financial stress. Bargains tend to appear when it is high.'],
+      ['GZSPREAD', 'Credit fear. Wide spreads mean lenders want a bigger margin of safety.'],
+      ['HQMCB10YR', 'The bond yield that sets the bar for stocks.'],
+    ],
+    html: `
+<p>In his preface to <em>The Intelligent Investor</em>, Warren Buffett singles out two chapters above the rest: the one on market swings and the one on margin of safety. The first is about controlling yourself. The second is about surviving being wrong.</p>
+
+<h2>The partner who shouts a price every day</h2>
+<p>Graham asked readers to imagine owning a slice of a private business with an unusual partner, Mr. Market. Every day he names a price at which he will buy your share or sell you his. On some days the figure is sensible. On others he is giddy or terrified, and the figure is absurd. He never minds being ignored, and he always comes back tomorrow.</p>
+<p>The stock market is that partner. His quotes are useful when they are silly enough to trade on. The rest of the time they tell you about his mood and nothing about your company. An investor who feels poorer whenever the quote drops has turned an advantage, the option to trade at any moment, into a source of misery.</p>
+<p>A practical version: before reacting to a price, ask whether you would have done anything if the market had been closed this month. If the business has not changed, the answer is usually no.</p>
+
+<h2>Expect the swings in advance</h2>
+<p>Graham told investors to assume that most of their stocks would, at some point in the next five years, rise by half from a low and fall by a third from a high. He called that likely, not merely possible. If you plan for it, a fall is an event you were waiting for. If you do not, it feels like an emergency.</p>
+<p>He used the grocery chain A&amp;P to show how far quotes can stray. In 1938 the market valued the country’s largest retailer at less than its working capital. By 1961 it was paying 30 times earnings for the same company, just before profits went into a long decline. The crowd was wrong twice, in opposite directions.</p>
+
+<h2>Pricing, not timing</h2>
+<p>There are two ways to try to profit from swings. <strong>Timing</strong> means guessing where the market goes next. <strong>Pricing</strong> means buying when something costs less than it is worth and holding off when it costs more. Graham thought ordinary investors could do the second and that attempting the first would turn them into speculators.</p>
+<p>He distrusted formulas as well. Systems for calling the market attract followers because they worked in the past, and tend to stop working about when they become popular. He admitted that this had happened to one of his own.</p>
+<p>His rule of thumb for behavior is easy to remember: do not buy right after a big rise or sell right after a big drop.</p>
+
+<h2>Margin of safety</h2>
+<p>Asked to compress sound investing into three words, Graham chose “margin of safety.” Pay enough less than something is worth that you can be wrong, or unlucky, and still come out all right. An engineer does the same when a bridge meant for 10-ton trucks is built to hold 30.</p>
+<p>The idea looks different in each corner of a portfolio:</p>
+<ul>
+<li><strong>Bonds:</strong> a company that earns many times its interest bill can suffer a serious slump and still pay you. For an industrial company he wanted average pretax earnings of about seven times interest.</li>
+<li><strong>Ordinary stocks:</strong> the margin is the gap between the earnings yield and the bond yield, accumulated over years. See <a href="/playbooks/graham-market-check">today’s gap</a>.</li>
+<li><strong>Bargain stocks:</strong> it is the difference between price and a careful estimate of value. He looked for prices no higher than two thirds of value.</li>
+<li><strong>Growth stocks:</strong> the margin depends on forecasts, so the forecasts have to be modest. Often the price leaves nothing over.</li>
+</ul>
+<p>Two consequences follow. Risk depends on price: a mediocre bond at a steep discount can be safer than a fine company at a silly multiple. And the margin works on averages. It tilts the odds, as the zeros on a roulette wheel tilt them toward the casino, so it needs many bets to show. That is why diversification goes with it.</p>
+
+<h2>Where the big losses come from</h2>
+<p>You might expect Graham to say that investors lose most by overpaying for great companies. He thought the larger damage came from buying <em>poor</em> companies in good times, when a couple of strong years are mistaken for lasting earning power.</p>
+
+<h2>Signs of an overheated market</h2>
+<p>Looking back over many cycles, he noted that market peaks tended to share the same features:</p>
+<ol>
+<li>Prices high compared with their own history.</li>
+<li>High price-to-earnings ratios.</li>
+<li>Dividend yields that look small beside bond yields.</li>
+<li>A lot of buying with borrowed money.</li>
+<li>A rush of new stock offerings of declining quality.</li>
+</ol>
+<p>The first four can be tracked in our <a href="/playbooks/graham-market-check">market check</a>. The fifth he took especially seriously. New issues come with a sales force attached, and companies choose to sell shares when conditions suit the seller. When small, unproven firms go public at higher valuations than established ones, he thought the end of the rise was near. His advice was to let others have the quick profits.</p>
+
+<h2>Four habits from the business world</h2>
+<p>Graham’s closing argument was that investing works best when it is run like a business. In our words:</p>
+<ul>
+<li>Understand what you own as well as a shopkeeper understands the stock on the shelves.</li>
+<li>Let someone else manage your money only if you can check their work or have exceptional reason to trust them.</li>
+<li>Commit money only when the arithmetic favors you, and stay away from deals with little to gain and a lot to lose.</li>
+<li>When your facts and reasoning are sound, act on them. Other people disagreeing does not make you wrong, or right.</li>
+</ul>
+<p>He was encouraging about the odds. A satisfactory result is easier to get than most people assume. A brilliant one is harder than it looks.</p>
+${SERIES}
+${NOTE}`,
+    links: [['/playbooks/graham-market-check', 'The Graham market check (live)'], ['/playbooks/graham-stock-screen', 'The Graham stock screen (live)'], ['/vix', 'VIX today'], ['/playbooks/buffett-indicator', 'The Buffett Indicator'], ['/investor/berkshire-hathaway', 'Berkshire Hathaway’s holdings'], ['/recession-indicators', 'Recession indicators']],
+  },
+  {
+    slug: 'graham-reading-company-earnings',
+    date: '2026-12-22',
+    title: 'How Benjamin Graham read an earnings report: seven traps in the headline number',
+    dek: 'One-off charges, dilution, changing accounting rules and tax quirks can all bend earnings per share. Graham’s warnings are half a century old and still describe this quarter’s press releases.',
+    tags: ['Investing', 'Benjamin Graham', 'Company financials'],
+    html: `
+<p>Benjamin Graham gave two pieces of advice about earnings and admitted that they pull in different directions. Do not take any single year seriously. And if you must look at short-term figures, check them for traps. Here are the traps, with the modern version of each and where to find the numbers. You can follow along with any company on our <a href="/companies">company pages</a>, which use figures taken directly from SEC filings.</p>
+
+<h2>1. “Special” charges that keep happening</h2>
+<p>A large company is always closing something, selling something or losing a lawsuit. When those costs are labeled unusual and left out of the headline figure, reported profit describes only the good news. Look back five or ten years. If special items turn up in most of them, they are a cost of doing business and belong in earnings.</p>
+
+<h2>2. The big bath</h2>
+<p>When a year is already ruined, managers may be tempted to pile future costs into it. Investors have written the year off, and the following years look better than they should because the costs have been booked in advance. Graham saw a wave of this at the end of 1970. Be skeptical of a sharp recovery that follows an enormous write-off.</p>
+
+<h2>3. Dilution</h2>
+<p>Convertible bonds, warrants and employee stock options can all become new shares, and each one shrinks your slice. Use <strong>diluted</strong> earnings per share, the figure we show, not basic. He disliked warrants so much that he wanted them restricted by law. Today’s closest equivalent is heavy stock-based pay: check whether the share count is falling after all those buybacks or merely standing still.</p>
+
+<h2>4. Borrowed tax breaks</h2>
+<p>A company with past losses may pay little tax for a few years, which inflates profit until the credits run out. Value the business as if it paid the normal rate, then add something extra for the temporary benefit.</p>
+
+<h2>5. Changes in method</h2>
+<p>Slower depreciation, a different inventory rule, or spreading development costs over several years can raise profit without anyone selling an extra unit. Graham pointed to one manufacturer whose impressive 20% gain owed about half to a switch in depreciation. The notes to the annual report disclose such changes. That is the place to look.</p>
+
+<h2>6. Profits bought with acquisitions and debt</h2>
+<p>He took apart several companies that grew by buying others with borrowed money or freshly issued securities. Sales soared and so did interest costs. Growth that needs constant deals deserves more suspicion than growth that pays for itself. Compare <a href="/rankings/fcf">free cash flow</a> with net income: if profit rises for years while cash does not, ask why.</p>
+
+<h2>7. Precision about the future</h2>
+<p>The more a valuation rests on distant forecasts, the more mathematical it tends to look and the less it should be trusted. A small change in an assumed growth rate, carried forward 15 years, can halve the answer. Graham said that after decades on Wall Street he had not seen a dependable valuation that needed more than arithmetic and simple algebra.</p>
+
+<h2>What to do instead</h2>
+<ul>
+<li><strong>Average.</strong> Seven to ten years of earnings, special items included, says more about earning power than the latest quarter.</li>
+<li><strong>Measure growth from averages.</strong> Compare the latest three-year average with the one ten years earlier.</li>
+<li><strong>Separate the past from the forecast.</strong> Work out what the record alone would justify, then decide how much to add or subtract for the future. You will see exactly how much of the price is hope.</li>
+<li><strong>Look at debt first.</strong> When the Penn Central railroad collapsed in 1970, basic checks such as interest coverage had been failing for years, and the company had long been paying almost no income tax on the profits it reported.</li>
+</ul>
+
+<h2>Judging the people in charge</h2>
+<p>Graham thought good management shows up in the results, so counting it again as a separate reason to pay more leads to overpaying. He still wanted shareholders to behave like owners. Ask questions when returns are poor, worse than those of similar companies, and the share price has lagged for years.</p>
+<p>Dividends were part of that test. He argued that a company should either pay out a good share of its profits, around two thirds in his day, or show that the money it kept has raised earnings per share. Keeping cash to expand a mediocre business did not count. Many companies now return cash through buybacks instead. The same question applies: did each dollar kept or spent leave the remaining owners better off? Our <a href="/dividends">dividend pages</a> show payout ratios and whether free cash flow covers them, and <a href="/insider-trading">insider filings</a> show what executives do with their own shares.</p>
+
+<h2>A ten-minute routine</h2>
+<ol>
+<li>Open ten years of diluted earnings per share. Any losses? Any wild jumps?</li>
+<li>Average the last three years and compare with the headline number.</li>
+<li>Check the share count: up, down or flat?</li>
+<li>Compare free cash flow with net income.</li>
+<li>Compare long-term debt with working capital and with yearly profit.</li>
+<li>Read the notes on accounting changes, special items and lawsuits.</li>
+<li>Only then look at the price. The <a href="/playbooks/graham-stock-screen">Graham stock screen</a> does the arithmetic.</li>
+</ol>
+${SERIES}
+${NOTE}`,
+    links: [['/playbooks/graham-stock-screen', 'The Graham stock screen'], ['/companies', 'Company financials from SEC filings'], ['/earnings-calendar', 'Earnings calendar'], ['/rankings/fcf', 'Companies with the most free cash flow'], ['/dividends', 'Dividends and payout ratios'], ['/insider-trading', 'Insider trading']],
+  },
+];

@@ -1,6 +1,9 @@
 // Written analysis. Each article: slug, date (published), updated (optional), title, dek, tags, html.
 // Figures come from the official series shown on the linked pages; links point to the live data.
+import { GRAHAM_ARTICLES } from './_articles_graham.js';
+
 export const ARTICLES = [
+  ...GRAHAM_ARTICLES,
   {
     slug: 'how-jamie-dimon-thinks-about-risk',
     date: '2026-12-18',
