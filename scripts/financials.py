@@ -262,6 +262,69 @@ def load_ref(conn):
     return tags
 
 
+# ---------- Graham screen ----------
+SPLITS = (1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50)
+
+
+def split_factor(ratio, rev_ratio):
+    """Forward (or reverse) split implied by a jump in the diluted share count, else 1.
+
+    Annual per-share figures are kept as last reported, so years before a split are on the old basis. A jump
+    close to a usual split ratio counts only if revenue did not jump too (which would point to a merger)."""
+    if ratio is None or ratio <= 0:
+        return 1.0
+    big = ratio if ratio > 1 else 1 / ratio
+    if big < 1.4 or (rev_ratio and rev_ratio > 1.35):
+        return 1.0
+    best = min(SPLITS, key=lambda x: abs(big / x - 1))
+    if abs(big / best - 1) > 0.08:
+        return 1.0
+    return best if ratio > 1 else 1 / best
+
+
+def graham_rows(conn):
+    """Inputs for the Benjamin Graham stock tests (functions/_graham.js applies the thresholds)."""
+    ann, inst = {}, {}
+    with conn.cursor() as cur:
+        cur.execute("""select cik, metric, period, val from fv where period ~ '^CY[0-9]{4}$'
+                       and metric in ('eps_diluted','diluted_shares','net_income','revenue')""")
+        for cik, m, p, v in cur:
+            ann.setdefault(cik, {}).setdefault(int(p[2:]), {})[m] = float(v)
+        cur.execute("""select distinct on (cik, metric) cik, metric, end_date, val from fv where period ~ 'I$'
+                       and metric in ('current_assets','current_liabilities','liabilities','equity','long_term_debt','assets')
+                       and end_date > current_date - 400 order by cik, metric, end_date desc""")
+        for cik, m, d, v in cur:
+            inst.setdefault(cik, {})[m] = (d, float(v))
+        cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year
+                       from company_latest l left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
+        base = cur.fetchall()
+    out = []
+    for cik, ticker, name, fy, fy_end, revenue, streak, div_last in base:
+        a, b = ann.get(cik, {}), inst.get(cik, {})
+        y1 = int(fy[2:])
+        # eps by year, oldest first, restated to today's share basis
+        years = [y for y in range(y1 - 9, y1 + 1) if a.get(y, {}).get('eps_diluted') is not None]
+        eps, f, prev = {}, 1.0, None
+        for y in sorted(years, reverse=True):
+            if prev is not None and prev == y + 1:
+                s0, s1 = a[y].get('diluted_shares'), a[prev].get('diluted_shares')
+                r0, r1 = a[y].get('revenue'), a[prev].get('revenue')
+                if s0 and s1:
+                    f *= split_factor(s1 / s0, (r1 / r0) if r0 and r1 and r0 > 0 else None)
+            eps[y] = a[y]['eps_diluted'] / f
+            prev = y
+        val = lambda k: b[k][1] if k in b else None  # noqa: E731
+        shares = a.get(y1, {}).get('diluted_shares')
+        num = lambda v, n=0: None if v is None else round(v, n) if n else int(round(v))  # noqa: E731
+        out.append([cik, ticker, name, fy, str(fy_end) if fy_end else None, num(float(revenue)),
+                    num(val('current_assets')), num(val('current_liabilities')), num(val('liabilities')), num(val('long_term_debt')),
+                    num(val('equity')), num(val('assets')), str(max((v[0] for v in b.values()), default='')) or None,
+                    num(shares), [None if y not in eps else round(eps[y], 3) for y in range(y1 - 9, y1 + 1)],
+                    streak, div_last])
+    return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'revenue', 'ca', 'cl', 'liab', 'ltd', 'equity', 'assets', 'bs_date',
+                     'shares', 'eps', 'div_streak', 'div_last'], 'built': dt.date.today().isoformat(), 'rows': out}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--publish', action='store_true', help='write results to Supabase and R2')
@@ -315,6 +378,8 @@ def main():
             hist[cik] = body
             manifest[str(cik)] = hashlib.md5(body).hexdigest()
     log('histories', len(hist))
+    graham = json.dumps(_clean(graham_rows(conn)), separators=(',', ':'), default=str).encode()
+    log('graham rows', len(json.loads(graham)['rows']), len(graham), 'bytes')
     raw_gz = dump_raw_csv(conn)
     report['raw_csv_gz_bytes'] = len(raw_gz)
     report['history_files'] = len(hist)
@@ -325,6 +390,7 @@ def main():
         for k, v in small.items():
             json.dump(v, open(f'{OUT}/{k}.json', 'w'), default=str)
         open(f'{OUT}/raw.csv.gz', 'wb').write(raw_gz)
+        open(f'{OUT}/graham.json', 'wb').write(graham)
         for cik in list(hist)[:25]:
             open(f'{OUT}/company/{cik}.json', 'wb').write(hist[cik])
         try:
@@ -349,6 +415,7 @@ def main():
             if i % 500 == 0:
                 log('R2 company files', i, '/', len(changed))
     r2_put(R, 'fin/raw.csv.gz', raw_gz, 'application/gzip')
+    r2_put(R, 'fin/graham.json', graham, 'application/json')
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
     for k, rows in small.items():
