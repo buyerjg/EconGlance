@@ -15,6 +15,7 @@
     btn.addEventListener('click', function () {
       paused = !paused; label();
       document.documentElement.classList.toggle('no-motion', paused);
+      if (tv) tv.toggleAttribute('disable-scroll', paused);
       try { localStorage.setItem('eg-motion', paused ? 'off' : 'on'); } catch (e) { /* storage off */ }
     });
   }
@@ -61,6 +62,29 @@
   if (db) {
     var dv = $('.clk-v', db), debt = function () { dv.textContent = '$' + Math.round(+db.dataset.base + +db.dataset.rate * (Date.now() - +db.dataset.at) / 1000).toLocaleString('en-US'); };
     debt(); setInterval(debt, still ? 1000 : 100);
+  }
+
+  // ---- live prices (TradingView ticker tape), loaded only after our own page is ready ----
+  var tape = $('.tape'), tv = null;
+  if (tape && window.customElements && !(navigator.connection && navigator.connection.saveData)) {
+    var PAGE = { SPXUSD: '/etf/SPY', NSXUSD: '/etf/QQQ', DJI: '/etf/DIA', GOLD: '/etf/GLD', USOIL: '/oil-prices', EURUSD: '/exchange-rates/usd-to-eur', USDJPY: '/exchange-rates/usd-to-jpy', BTCUSD: '/etf/IBIT', ETHUSD: '/etf/ETHA' };
+    tape.hidden = false; // keeps its height from the start, so nothing jumps later
+    var addTape = function () {
+      tv = document.createElement('tv-ticker-tape');
+      tv.setAttribute('symbols', tape.dataset.symbols); tv.setAttribute('item-size', 'compact');
+      if (paused) tv.setAttribute('disable-scroll', '');
+      $('.tape-w', tape).append(tv);
+      var sc = document.createElement('script'); sc.type = 'module'; sc.src = 'https://widgets.tradingview-widget.com/w/en/tv-ticker-tape.js';
+      sc.onerror = function () { tape.hidden = true; }; // blocked or offline
+      document.head.append(sc);
+      // A price opens our own page on it; TradingView's logo and name still open TradingView.
+      tape.addEventListener('tv-link-open', function (ev) {
+        var sym = ev.detail && ev.detail.context && ev.detail.context.symbol, to = sym && PAGE[String(sym).split(':').pop()];
+        if (to) { ev.preventDefault(); location.href = to; }
+      });
+    };
+    var soon = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(addTape, { timeout: 2500 }); };
+    if (document.readyState === 'complete') soon(); else window.addEventListener('load', soon);
   }
 
   // ---- relative times ----

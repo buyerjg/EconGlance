@@ -38,6 +38,13 @@ export function marketBoard(markets, marketDate, hist = {}) {
   return `<section class="board" aria-label="Market closing prices"><div class="board-h"><span>${day ? `Closing prices, ${e(day)}` : 'Latest closing prices'}</span><button type="button" class="motion" hidden>Pause motion</button></div><div class="board-g" style="--n:${cols}">${rows.map(tile).join('')}</div></section>`;
 }
 
+// Moving live prices: TradingView's free ticker tape, added by home.js after the page has loaded.
+// Its attribution (logo and "by TradingView" line) must stay as designed: tradingview.com/policies.
+const TAPE = ['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD', 'FOREXCOM:DJI', 'TVC:GOLD', 'TVC:USOIL', 'FX:EURUSD', 'FX:USDJPY', 'BITSTAMP:BTCUSD', 'BITSTAMP:ETHUSD'];
+export function liveTape() {
+  return `<section class="tape" aria-label="Live prices from TradingView" data-symbols="${TAPE.join(',')}" hidden><div class="tape-w"></div><p class="tape-n">Live around the clock. US500, NAS100 and US30 are contracts that follow the S&amp;P 500, Nasdaq-100 and Dow, so they can differ from the official index.</p></section>`;
+}
+
 // Three clocks: the stock market's open or close, the next big data release, and the national debt.
 export function clocks({ events, debt }) {
   const cells = [`<a class="clk" href="/economic-calendar" data-clock="market"><span class="clk-k"><i class="dot"></i><b>US stock market</b></span><span class="clk-v">9:30 to 4:00</span><span class="clk-t">Eastern time, weekdays except holidays</span></a>`];

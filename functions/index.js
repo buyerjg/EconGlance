@@ -8,7 +8,7 @@ import { gaugeTiles } from './playbooks/index.js';
 import { teaser, eastern } from './_forecast.js';
 import { events } from './econ-calendar.js';
 import { liveFilings } from './_live.js';
-import { marketBoard, clocks, debtPace, stressGauge, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
+import { liveTape, marketBoard, clocks, debtPace, stressGauge, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
 export async function onRequestGet(context) {
@@ -83,6 +83,7 @@ export async function onRequestGet(context) {
   const explore = tiles.length ? `<nav class="explore${tiles.length === 3 ? ' n3' : ''}" aria-label="Explore">${tiles.map(([u, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)}</div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav>` : '';
 
   const body = `
+${liveTape()}
 ${marketBoard(b.markets, b.market_date, hist || {})}
 ${clocks({ events: upcoming, debt: debtPace(debtPts) })}
 <div class="home-top">
@@ -151,6 +152,6 @@ ${(b.econ || []).length ? `<section id="econ">
     description: (b.summary || 'Daily market brief: stocks, rates, oil, official economic data and what America searched.').slice(0, 300),
     canonical: `${origin}/`,
     body,
-    scripts: '<script src="/home.js?v=1222f" defer></script>',
+    scripts: '<script src="/home.js?v=1222g" defer></script>',
   }), { maxAge: 600 });
 }
