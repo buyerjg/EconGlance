@@ -126,6 +126,39 @@ def periods(t, today):
     return sorted({f'CY{d.year}Q{(d.month - 1) // 3 + 1}I' for d in ends})
 
 
+# Companies that moved to a new SEC registrant (holding-company reorganization): old CIK -> new CIK.
+# The old registrant's facts are stored under the new CIK, so the history stays in one place.
+MOVED = {34088: 2115436}  # Exxon Mobil Corp -> ExxonMobil Holdings Corp
+
+
+def carry_over(conn, tags):
+    """Copy the old registrant's history to the new CIK, once (facts carry the same period names as frames)."""
+    out = {}
+    by_tag = {(t['taxonomy'], t['tag']): t for t in tags}
+    for old, new in MOVED.items():
+        with conn.cursor() as cur:
+            cur.execute("select count(distinct period) from fin_raw where cik = %s and period ~ '^CY[0-9]{4}$'", (new,))
+            if cur.fetchone()[0] >= 5:
+                continue
+        resp = sec(f'https://data.sec.gov/api/xbrl/companyfacts/CIK{old:010d}.json')
+        if resp.status_code != 200:
+            out[new] = f'http {resp.status_code}'
+            continue
+        n = 0
+        facts = resp.json()['facts']
+        with conn.cursor() as cur:
+            for (tax, tag), t in by_tag.items():
+                for f in facts.get(tax, {}).get(tag, {}).get('units', {}).get(t['uom'].replace('-per-', '/'), []):
+                    if f.get('frame'):
+                        cur.execute("""insert into fin_raw (cik, tag, period, start_date, end_date, val, accn, fetched_at)
+                                       values (%s,%s,%s,%s,%s,%s,%s,now()) on conflict do nothing""",
+                                    (new, tag, f['frame'], f.get('start'), f['end'], f['val'], f.get('accn')))
+                        n += cur.rowcount
+        conn.commit()
+        out[new] = n
+    return out
+
+
 def fetch_frames(conn, tags, today):
     n = 0
     with conn.cursor() as cur:
@@ -140,8 +173,12 @@ def fetch_frames(conn, tags, today):
             if resp.status_code != 200:
                 log('SEC', t['tag'], p, resp.status_code)
                 continue
-            rows = [(d['cik'], t['tag'], p, d.get('start'), d.get('end'), d.get('val'), d.get('accn'))
-                    for d in resp.json().get('data', []) if d.get('cik') in universe]
+            data = {}
+            for d in resp.json().get('data', []):
+                cik = MOVED.get(d.get('cik'), d.get('cik'))
+                if cik in universe and (cik not in data or d['cik'] == cik):  # the new registrant's own figure wins
+                    data[cik] = (cik, t['tag'], p, d.get('start'), d.get('end'), d.get('val'), d.get('accn'))
+            rows = list(data.values())
             if not rows:
                 continue
             with conn.cursor() as cur:
@@ -368,6 +405,8 @@ def main():
 
     report = {'raw_before': n_raw}
     if not a.no_fetch:
+        report['carried_over'] = carry_over(conn, tags)
+        log('carried over to new CIKs', report['carried_over'])
         report['frames_changed'] = fetch_frames(conn, tags, dt.date.today())
         log('SEC frames changed rows', report['frames_changed'])
         report['repair'] = repair(conn, tags)
@@ -417,6 +456,7 @@ def main():
         except Exception as err:  # noqa: BLE001
             report['compare'] = f'skipped: {err}'
         json.dump(report, open(f'{OUT}/report.json', 'w'), indent=2, default=str)
+        log('moved companies', json.dumps([r for r in small['company_latest'] if r['cik'] in MOVED.values()], default=str))
         log('dry run report', json.dumps(report, default=str))
         return
 

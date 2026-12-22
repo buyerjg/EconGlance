@@ -1,0 +1,36 @@
+name: Foreign company financials
+
+# Annual reports only change once a year per company, so once a week is enough. A manual run without "publish" only prints.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Write results to R2'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '25 21 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "psycopg[binary]==3.2.3" requests==2.32.3 boto3==1.35.70
+      - name: Run
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.publish }}" = "true" ] || [ "${{ github.event_name }}" = "schedule" ]; then ARGS="--publish"; fi
+          python scripts/foreign.py $ARGS
