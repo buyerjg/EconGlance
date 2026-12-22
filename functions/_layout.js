@@ -1,4 +1,5 @@
 import { escapeHtml as e } from './_lib.js';
+import { indexable } from './_indexable.js';
 
 const ADSENSE = 'ca-pub-3392503690477115';
 export const SITE_NAME = 'EconGlance';
@@ -30,6 +31,7 @@ const NAV = [
 export function page({ title, description, canonical, body, scripts = '', crumbs = null, jsonld = null, path = '', noindex = false }) {
   let origin = '';
   try { origin = canonical ? new URL(canonical).origin : ''; } catch (err) { origin = ''; }
+  if (canonical && !indexable(new URL(canonical).pathname)) noindex = true;
   const here = path || (canonical ? new URL(canonical).pathname : '');
   const seg = here.split('/')[1] || '';
   const section = SECTION[seg];
