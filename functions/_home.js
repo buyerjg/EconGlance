@@ -40,9 +40,11 @@ export function marketBoard(markets, marketDate, hist = {}) {
 
 // Moving live prices: TradingView's free ticker tape, added by home.js after the page has loaded.
 // Its attribution (logo and "by TradingView" line) must stay as designed: tradingview.com/policies.
+// The sentence under it was agreed in writing with TradingView Korea on 2026-12-22 (not in the footer). Tell them before
+// adding another widget. Whether the free widget may stay once AdSense ads run is still unanswered.
 const TAPE = ['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD', 'FOREXCOM:DJI', 'TVC:GOLD', 'TVC:USOIL', 'FX:EURUSD', 'FX:USDJPY', 'BITSTAMP:BTCUSD', 'BITSTAMP:ETHUSD'];
 export function liveTape() {
-  return `<section class="tape" aria-label="Live prices from TradingView" data-symbols="${TAPE.join(',')}" hidden><div class="tape-w"></div><p class="tape-n">Live prices. The index figures are contracts that follow the S&amp;P 500, Nasdaq-100 and Dow; they trade nearly around the clock on weekdays and can differ from the official index.</p></section>`;
+  return `<section class="tape" aria-label="Live prices from TradingView" data-symbols="${TAPE.join(',')}" hidden><div class="tape-w"></div><p class="tape-n">Live prices by TradingView, the platform where you can follow the <a href="https://www.tradingview.com/symbols/SPX/" target="_blank" rel="noopener">S&amp;P 500</a> and even more indices in real-time to sync with global markets.</p><p class="tape-n">The index figures are contracts that follow the S&amp;P 500, Nasdaq-100 and Dow; they trade nearly around the clock on weekdays and can differ from the official index.</p></section>`;
 }
 
 // Three clocks: the stock market's open or close, the next big data release, and the national debt.
