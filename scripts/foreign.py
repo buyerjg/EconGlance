@@ -5,6 +5,7 @@ Reads the list in functions/_data_foreign.js, takes each company's annual facts 
 fin/foreign/<ticker>.json (page data) and fin/foreign.json (list). Without --publish it only prints the figures.
 """
 import argparse, datetime as dt, json, os, re, sys
+import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from financials import log, r2, r2_put, sec  # noqa: E402
 
@@ -16,10 +17,10 @@ TAGS = {
         'net_income': (D, ['ProfitLossAttributableToOwnersOfParent', 'ProfitLoss']),
         'operating_income': (D, ['ProfitLossFromOperatingActivities']),
         'gross_profit': (D, ['GrossProfit']),
-        'eps_diluted': (D, ['DilutedEarningsLossPerShare']),
+        'eps_diluted': (D, ['DilutedEarningsLossPerShare', 'BasicAndDilutedEarningsLossPerShare']),
         'rnd': (D, ['ResearchAndDevelopmentExpense']),
         'op_cash_flow': (D, ['CashFlowsFromUsedInOperatingActivities']),
-        'capex': (D, ['PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities']),
+        'capex': (D, ['PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities', 'PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets']),
         'dividends': (D, ['DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities', 'DividendsPaidClassifiedAsFinancingActivities']),
         'buybacks': (D, ['PaymentsToAcquireOrRedeemEntitysShares']),
         'assets': (I, ['Assets']), 'liabilities': (I, ['Liabilities']),
@@ -41,16 +42,63 @@ TAGS = {
 day = dt.date.fromisoformat
 
 
+def filed_xbrl(cik, after):
+    """Facts read from the annual filings themselves, in companyfacts shape. SEC's API has not added IFRS filings
+    made since about April 2026 (seen 2026-12), so newer 20-F and 40-F reports come from their own XBRL document."""
+    resp = sec(f'https://data.sec.gov/submissions/CIK{cik:010d}.json')
+    if resp.status_code != 200:
+        return []
+    rec = resp.json()['filings']['recent']
+    out = []
+    todo = [i for i, form in enumerate(rec['form']) if form in FORMS and rec['isXBRL'][i] and rec['filingDate'][i] > after][:3]
+    for i in reversed(todo):
+        accn, base = rec['accessionNumber'][i], f"https://www.sec.gov/Archives/edgar/data/{cik}/{rec['accessionNumber'][i].replace('-', '')}/"
+        idx = sec(base + 'index.json')
+        if idx.status_code != 200:
+            continue
+        names = [x['name'] for x in idx.json()['directory']['item']]
+        doc = next((n for n in names if n.endswith('_htm.xml')), None) or next((n for n in names if re.fullmatch(r'[a-z0-9\-]+-\d{8}\.xml', n)), None)
+        if not doc:
+            continue
+        root = ET.fromstring(sec(base + doc).content)
+        X = '{http://www.xbrl.org/2003/instance}'
+        ctx, units = {}, {}
+        for c in root.iter(X + 'context'):
+            if c.find('.//{http://xbrl.org/2006/xbrldi}explicitMember') is not None or c.find('.//{http://xbrl.org/2006/xbrldi}typedMember') is not None:
+                continue  # a segment or other breakdown, not the company total
+            g = lambda k: (c.findtext(f'{X}period/{X}{k}') or '').strip()[:10] or None  # noqa: E731, B023
+            ctx[c.get('id')] = (g('startDate'), g('endDate') or g('instant'))
+        for u in root.iter(X + 'unit'):
+            m = [x.text.strip().split(':')[-1] for x in u.iter(X + 'measure')]
+            units[u.get('id')] = '/'.join(m)
+        for el in root:
+            m = re.match(r'\{([^}]*)\}(.+)', el.tag if isinstance(el.tag, str) else '')
+            c = ctx.get(el.get('contextRef'))
+            if not m or not c or not c[1] or el.get('unitRef') not in units or not (el.text or '').strip():
+                continue
+            tax = 'ifrs-full' if 'ifrs-full' in m[1] else 'us-gaap' if 'us-gaap' in m[1] else 'own'
+            out.append((tax, m[2], units[el.get('unitRef')], {'start': c[0], 'end': c[1], 'val': float(el.text), 'form': rec['form'][i], 'filed': rec['filingDate'][i], 'accn': accn, 'fp': 'FY'}))
+    return out
+
+
+def add_newer(cik, facts):
+    dates = [f['filed'] for tax in ('ifrs-full', 'us-gaap') for tag in ('Assets',) for u in facts.get(tax, {}).get(tag, {}).get('units', {}).values() for f in u if f.get('form') in FORMS]
+    new = filed_xbrl(cik, max(dates, default='2023-01-01'))
+    for tax, tag, unit, f in new:
+        facts.setdefault(tax, {}).setdefault(tag, {}).setdefault('units', {}).setdefault(unit, []).append(f)
+    return len({f['accn'] for *_, f in new})
+
+
 def annual_facts(facts, tax, tag, unit, kind):
     """{end date: (value, filed, accn)}, the most recently filed figure for each fiscal year."""
     out = {}
     for f in facts.get(tax, {}).get(tag, {}).get('units', {}).get(unit, []):
-        if f.get('form') not in FORMS or f.get('val') is None:
+        if f.get('val') is None or not (f.get('form') in FORMS or (f.get('form') == '6-K' and f.get('fp') == 'FY' and kind == D)):
             continue
         if kind == D and not (f.get('start') and 340 <= (day(f['end']) - day(f['start'])).days <= 380):
             continue
-        if f['end'] not in out or f['filed'] >= out[f['end']][1]:
-            out[f['end']] = (f['val'], f['filed'], f.get('accn'))
+        if f['end'] not in out or (f['form'] != '6-K', f['filed']) >= (out[f['end']][3] != '6-K', out[f['end']][1]):
+            out[f['end']] = (f['val'], f['filed'], f.get('accn'), f['form'])
     return out
 
 
@@ -71,17 +119,33 @@ def build(ticker, name, cik, facts):
     data, used = {}, {}
     for metric, (kind, tags) in TAGS[tax].items():
         unit = cur + '/shares' if metric == 'eps_diluted' else cur
+        got = [(tag, annual_facts(facts, tax, tag, unit, kind)) for tag in tags]
+        got = [(tag, g) for tag, g in got if g]
         merged = {}
-        for tag in reversed(tags):  # earlier tags win
-            got = annual_facts(facts, tax, tag, unit, kind)
-            merged.update(got)
-            if got:
-                used.setdefault(metric, []).append(tag)
+        if got:
+            # One tag per metric, the one still in use; other tags only fill years if they agree where both report.
+            newest = max(max(g) for _, g in got)
+            tag, merged = next((t, dict(g)) for t, g in got if max(g) == newest)
+            used[metric] = [tag]
+            for t, g in got:
+                both = [e for e in g if e in merged]
+                if t != tag and both and all(abs(g[e][0] - merged[e][0]) <= 0.02 * abs(merged[e][0]) for e in both):
+                    merged.update({e: x for e, x in g.items() if e not in merged})
+                    used[metric].append(t)
         data[metric] = merged
     ends = sorted(set(data['net_income']) | set(data['revenue']), reverse=True)
     if not ends or (dt.date.today() - day(ends[0])).days > 700:
         return None, f'latest annual report too old ({ends[0] if ends else None})'
     ends = ends[:10]
+    if ends[0] not in data['revenue']:
+        data['revenue'] = {}
+        big = {}
+        for tx in facts:
+            for tag in facts[tx]:
+                g = annual_facts(facts, tx, tag, cur, D).get(ends[0])
+                if g and g[0] > 0:
+                    big[f'{tx}:{tag}'] = g[0] / 1e9
+        log(ticker, 'no revenue tag; largest figures', sorted(big.items(), key=lambda x: -x[1])[:25])
     row = lambda end, keys: {k: data[k][end][0] for k in keys if end in data[k]}  # noqa: E731
     dur = [m for m, (k, _) in TAGS[tax].items() if k == D]
     ins = [m for m, (k, _) in TAGS[tax].items() if k == I]
@@ -118,10 +182,9 @@ def main():
     done = []
     for ticker, name, _, cik in comps:
         resp = sec(f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json')
-        if resp.status_code != 200:
-            log(ticker, 'SKIP http', resp.status_code)
-            continue
-        d, why = build(ticker, name, cik, resp.json()['facts'])
+        facts = resp.json()['facts'] if resp.status_code == 200 else {}
+        added = add_newer(cik, facts)
+        d, why = build(ticker, name, cik, facts)
         if not d:
             log(ticker, 'SKIP', why)
             continue
