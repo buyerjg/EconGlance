@@ -45,7 +45,6 @@ export const FOREIGN = [
   ["UBS", "UBS Group", "bank switzerland credit suisse", 1610520],
   ["MUFG", "Mitsubishi UFJ Financial", "bank japan", 67088],
   ["SAN", "Banco Santander", "bank spain", 891478],
-  ["HDB", "HDFC Bank", "bank india", 1144967],
   ["KB", "KB Financial Group", "bank korea kookmin", 1445930],
   ["SHG", "Shinhan Financial Group", "bank korea", 1263043],
   ["PKX", "POSCO Holdings", "steel korea", 889132],

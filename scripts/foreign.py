@@ -40,7 +40,7 @@ TAGS = {
     },
 }
 # Banks: cash flow and gross profit say little, and these tag "revenue" in ways that are not comparable, so it is left out.
-BANKS = {'RY', 'TD', 'HSBC', 'UBS', 'MUFG', 'SAN', 'HDB', 'KB', 'SHG', 'NU'}
+BANKS = {'RY', 'TD', 'HSBC', 'UBS', 'MUFG', 'SAN', 'KB', 'SHG', 'NU'}
 NO_REVENUE = {'MUFG', 'SAN', 'KB', 'SHG'}
 day = dt.date.fromisoformat
 
