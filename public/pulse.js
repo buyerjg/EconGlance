@@ -42,3 +42,22 @@
   tick();
   setInterval(tick, 20000);
 })();
+
+// Main menu: one panel open at a time, closes on outside click or Escape; a Menu button on phones.
+(function () {
+  var nav = document.getElementById('site-nav'), btn = document.getElementById('menu-btn');
+  if (!nav) return;
+  var items = [].slice.call(nav.querySelectorAll('details.menu')), wide = window.matchMedia('(min-width: 861px)');
+  var close = function (but) { items.forEach(function (d) { if (d !== but) d.open = false; }); };
+  items.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open && wide.matches) close(d); }); });
+  document.addEventListener('click', function (ev) { if (wide.matches && !nav.contains(ev.target)) close(); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var o = items.filter(function (d) { return d.open; })[0];
+    if (o) { close(); o.querySelector('summary').focus(); }
+  });
+  if (btn) {
+    btn.hidden = false;
+    btn.addEventListener('click', function () { var on = nav.classList.toggle('open'); btn.setAttribute('aria-expanded', on); btn.textContent = on ? 'Close' : 'Menu'; });
+  }
+})();

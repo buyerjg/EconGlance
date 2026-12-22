@@ -14,6 +14,8 @@ import { PT_COUNTIES } from './_data_property.js';
 import { countySlug } from './property-tax.js';
 import { CCY } from './fx.js';
 import { CC_STATES } from './childcare.js';
+import { MENU } from './_menu.js';
+import { FOREIGN, FOREIGN_READY } from './_data_foreign.js';
 
 // Plain-word aliases so "inflation" finds CPI and "jobs" finds payrolls.
 const ALIASES = {
@@ -23,6 +25,7 @@ const ALIASES = {
   GDP: 'gdp economy', ICSA: 'jobless claims unemployment', STLFSI4: 'stress fear',
 };
 
+export const secLink = (cik) => `https://www.sec.gov/edgar/browse/?CIK=${+cik}`;
 const norm = (s) => String(s || '').toLowerCase();
 
 let STATIC;
@@ -33,6 +36,8 @@ function staticItems() {
   for (const [slug, p] of Object.entries(PLAYBOOKS)) out.push({ u: `/playbooks/${slug}`, t: p.title, s: p.investor, k: 'Playbook', w: norm(p.investor) });
   for (const [slug, c] of Object.entries(CALCS)) out.push({ u: `/calculators/${slug}`, t: c.h1, s: 'Calculator', k: 'Calculator', w: slug.replace(/-/g, ' ') });
   for (const [topic, links] of HUB) for (const [u, t] of links) out.push({ u, t, s: topic, k: 'Page', w: norm(`${topic} ${u.replace(/[/-]/g, ' ')}`) });
+  const known = new Set(out.map((x) => x.u));
+  for (const [topic, cols] of MENU) for (const [t2, links] of cols) for (const [u, t] of links) if (!known.has(u)) out.push({ u, t, s: topic, k: 'Page', w: norm(`${topic} ${t2} ${u.replace(/[/-]/g, ' ')}`) });
   // State pages for every topic that has them.
   const ST_TOPICS = [['paycheck-calculator', 'paycheck calculator', 'take home pay salary tax'], ['property-tax', 'property taxes', 'property tax rate'], ['home-prices', 'home prices', 'house values'], ['rent-prices', 'rent', 'average rent apartment'], ['unemployment-rate', 'unemployment rate', 'jobs jobless'], ['home-affordability', 'home affordability', 'afford house'], ['health-insurance', 'health insurance', 'aca obamacare marketplace']];
   for (const [st, n] of Object.entries(STATES)) {
@@ -59,11 +64,13 @@ export async function siteSearch(env, q, limit = 10) {
   const words = ql.split(/\s+/).filter(Boolean);
   const hit = (text) => words.every((w) => text.includes(w));
 
-  const [cos, etfs, cat, invs] = await Promise.all([
+  const [cos, etfs, cat, invs, members, others] = await Promise.all([
     rpc(env, 'tt_companies', { p_sort: 'revenue', p_limit: 6, p_q: q }).catch(() => []),
     rpc(env, 'tt_etfs', { p_limit: 4, p_q: q }).catch(() => []),
     rpc(env, 'tt_catalog').catch(() => []),
     rpc(env, 'tt_investors').catch(() => []),
+    q.length > 2 ? rpc(env, 'tt_congress_members').catch(() => []) : [],
+    rpc(env, 'tt_company_lookup', { p_q: q }).catch(() => []),
   ]);
 
   const exact = [], secs = [], people = [], inds = [], pages = [];
@@ -72,6 +79,11 @@ export async function siteSearch(env, q, limit = 10) {
   for (const m of invs || []) {
     if (hit(norm(`${m.person} ${m.display_name}`))) people.push({ u: `/investor/${encodeURIComponent(m.slug)}`, t: m.person || m.display_name, s: m.display_name, k: 'Investor' });
   }
+  for (const m of members || []) if (hit(norm(`${m.member} congress politician`))) people.push({ u: `/congress-trades/${encodeURIComponent(m.slug)}`, t: m.member, s: `${m.trades} stock trades`, k: 'Congress' });
+  if (FOREIGN_READY)   for (const [t, n, w] of FOREIGN) if (t === up || (q.length > 2 && hit(norm(`${t} ${n} ${w || ''}`)))) (t === up ? exact : secs).push({ u: `/company/${t}`, t, s: n, k: 'Stock' });
+  // Listed companies we have no page for: send people to their official filings instead of "no matches".
+  const covered = new Set([...exact, ...secs].map((x) => x.t));
+  const filings = (others || []).filter((r) => !covered.has(r.ticker)).slice(0, 3).map((r) => ({ u: secLink(r.cik), t: r.ticker, s: `${companyName(r.name)}: filings on SEC.gov`, k: 'SEC.gov' }));
   for (const o of cat || []) {
     const text = norm(`${o.name} ${o.series_id} ${o.category} ${ALIASES[o.series_id] || ''}`);
     if (hit(text)) (o.series_id === up ? exact : inds).push({ u: `/indicator/${encodeURIComponent(o.series_id)}`, t: o.name, s: o.category, k: 'Indicator' });
@@ -91,7 +103,8 @@ export async function siteSearch(env, q, limit = 10) {
 
   // A short all-letters query is probably a ticker; anything else is probably a name or topic.
   const tickerLike = /^[A-Za-z.\-]{1,5}$/.test(q);
-  const ordered = tickerLike ? [...exact, ...secs, ...people, ...pages, ...inds] : [...exact, ...people, ...pages, ...inds, ...secs];
+  const own = filings.filter((r) => r.t === up), rest = filings.filter((r) => r.t !== up);
+  const ordered = tickerLike ? [...exact, ...own, ...secs, ...people, ...pages, ...inds, ...rest] : [...exact, ...people, ...pages, ...inds, ...secs, ...rest];
   const seen = new Set();
   return ordered.filter((r) => (seen.has(r.u) ? false : seen.add(r.u))).slice(0, limit);
 }

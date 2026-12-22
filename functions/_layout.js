@@ -1,5 +1,6 @@
 import { escapeHtml as e } from './_lib.js';
 import { indexable } from './_indexable.js';
+import { menuHtml } from './_menu.js';
 
 const ADSENSE = 'ca-pub-3392503690477115';
 export const SITE_NAME = 'EconGlance';
@@ -16,17 +17,6 @@ const SECTION = {
   'mortgage-rates': ['Rates', '/mortgage-rates'], mortgage: ['Rates', '/mortgage-rates'], 'treasury-yields': ['Rates', '/mortgage-rates'], 'inflation-rate': ['Economy', '/indicators'], 'cd-rates': ['Rates', '/mortgage-rates'], 'earnings-calendar': ['Companies', '/companies'], dividends: ['Companies', '/companies'], 'tax-brackets': ['Rates', '/mortgage-rates'], 'social-security-cola': ['Economy', '/indicators'], 'credit-card-interest-rates': ['Rates', '/mortgage-rates'], 'home-prices': ['Economy', '/indicators'], 'health-insurance': ['Rates', '/mortgage-rates'], 'property-tax': ['Economy', '/indicators'], 'cost-of-living': ['Economy', '/indicators'], 'net-worth-by-age': ['Economy', '/indicators'], 'retirement-savings-by-age': ['Economy', '/indicators'], 'tax-refund-calculator': ['Rates', '/mortgage-rates'], 'eitc-calculator': ['Rates', '/mortgage-rates'], 'sales-tax-calculator': ['Rates', '/mortgage-rates'], 'car-sales-tax-calculator': ['Rates', '/mortgage-rates'], 'retirement-calculator': ['Rates', '/mortgage-rates'], 'rent-prices': ['Economy', '/indicators'], 'gas-prices': ['Economy', '/indicators'], 'electricity-rates': ['Economy', '/indicators'], 'medicare-costs': ['Rates', '/mortgage-rates'], 'minimum-wage': ['Economy', '/indicators'], 'student-loan-calculator': ['Rates', '/mortgage-rates'], 'grocery-prices': ['Economy', '/indicators'], 'contribution-limits': ['Rates', '/mortgage-rates'], 'car-insurance-cost': ['Rates', '/mortgage-rates'], 'i-bond-rate': ['Rates', '/mortgage-rates'], 'unemployment-rate-by-state': ['Economy', '/indicators'], 'unemployment-rate': ['Economy', '/indicators'], 'social-security-benefits': ['Economy', '/indicators'], 'home-affordability-by-state': ['Economy', '/indicators'], 'home-affordability': ['Economy', '/indicators'], 'state-tax-deadlines': ['Rates', '/mortgage-rates'], 'child-care-costs': ['Economy', '/indicators'], 'salary-by-occupation': ['Economy', '/indicators'], 'inflation-calculator': ['Economy', '/indicators'], 'tax-burden-by-state': ['Rates', '/mortgage-rates'], 'homeowners-insurance-cost': ['Rates', '/mortgage-rates'], vix: ['Economy', '/indicators'], 'recession-indicators': ['Economy', '/indicators'], 'fed-rate': ['Rates', '/mortgage-rates'], 'exchange-rates': ['Economy', '/indicators'], 'oil-prices': ['Economy', '/indicators'], fomc: ['Rates', '/mortgage-rates'], 'send-money-abroad': ['Economy', '/indicators'], cpi: ['Economy', '/indicators'], 'economic-calendar': ['Economy', '/indicators'], forecast: ['Economy', '/indicators'], 'this-week': ['Economy', '/indicators'], 'new-tax-deductions': ['Taxes', '/tax-brackets'], 'no-tax-on-tips': ['Taxes', '/tax-brackets'], 'no-tax-on-overtime': ['Taxes', '/tax-brackets'], 'car-loan-interest-deduction': ['Taxes', '/tax-brackets'], 'senior-tax-deduction': ['Taxes', '/tax-brackets'], 'trump-account-calculator': ['Calculators', '/calculators'], 'social-security-trust-fund': ['Retirement', '/social-security-benefits'], 'rap-calculator': ['Calculators', '/calculators'], 'tariff-revenue': ['Economy', '/indicators'], 'tariff-refunds': ['Economy', '/indicators'], 'aca-subsidy-calculator': ['Calculators', '/calculators'], 'salt-deduction-calculator': ['Taxes', '/tax-brackets'], 'child-tax-credit-calculator': ['Taxes', '/tax-brackets'], 'savers-match-calculator': ['Calculators', '/calculators'], 'roth-catch-up-calculator': ['Calculators', '/calculators'], 'medicare-part-d-costs': ['Rates', '/mortgage-rates'], 'tax-changes-2027': ['Taxes', '/tax-brackets'], 'scholarship-tax-credit': ['Taxes', '/tax-brackets'], 'state-income-tax-changes-2027': ['Taxes', '/tax-brackets'], 'free-tax-filing': ['Taxes', '/tax-brackets'], 'w4-calculator': ['Calculators', '/calculators'], 'january-1-2027-changes': ['Taxes', '/tax-brackets'], 'charitable-deduction-calculator': ['Taxes', '/tax-brackets'], 'itemize-or-standard-deduction': ['Taxes', '/tax-brackets'], '1099-threshold': ['Taxes', '/tax-brackets'], 'year-end-tax-checklist': ['Taxes', '/tax-brackets'], 'social-security-earnings-limit': ['Rates', '/mortgage-rates'], 'rmd-calculator': ['Calculators', '/calculators'], 'estimated-tax-calculator': ['Calculators', '/calculators'], 'trump-account-how-to-claim': ['Calculators', '/calculators'], 'capital-gains-tax-calculator': ['Calculators', '/calculators'], 'national-debt': ['Economy', '/indicators'], 'renters-insurance-cost': ['Insurance', '/homeowners-insurance-cost'], 'jobs-report': ['Economy', '/indicators'], gdp: ['Economy', '/indicators'], pce: ['Economy', '/indicators'], ppi: ['Economy', '/indicators'], 'retail-sales': ['Economy', '/indicators'], 'trade-deficit': ['Economy', '/indicators'], 'housing-market': ['Real estate', '/home-prices'], 'paycheck-calculator': ['Rates', '/mortgage-rates'], salary: ['Rates', '/mortgage-rates'], 'personal-loan-rates': ['Rates', '/mortgage-rates'], 'auto-loan-rates': ['Rates', '/mortgage-rates'], dividend: ['Companies', '/companies'], 'savings-rates': ['Rates', '/mortgage-rates'],
 };
 
-const NAV = [
-  ['/', 'Today'],
-  ['/analysis', 'Analysis'],
-  ['/indicators', 'Economy'],
-  ['/mortgage-rates', 'Rates'],
-  ['/companies', 'Companies'],
-  ['/etfs', 'ETFs'],
-  ['/investors', 'Investors'],
-  ['/playbooks', 'Playbooks'],
-];
-
 // page({ title, description, canonical, body, scripts, crumbs: [[name, path], ...], jsonld: {...} })
 export function page({ title, description, canonical, body, scripts = '', crumbs = null, jsonld = null, path = '', noindex = false }) {
   let origin = '';
@@ -35,10 +25,6 @@ export function page({ title, description, canonical, body, scripts = '', crumbs
   const here = path || (canonical ? new URL(canonical).pathname : '');
   const seg = here.split('/')[1] || '';
   const section = SECTION[seg];
-  const nav = NAV.map(([href, label]) => {
-    const on = href === '/' ? here === '/' : section && section[1] === href;
-    return `<a href="${href}"${on ? ' aria-current="page"' : ''}>${label}</a>`;
-  }).join('');
   // Breadcrumbs for search results: section, then this page.
   if (!crumbs && section && here !== section[1] && here.split('/').length > 2) {
     crumbs = [['Home', '/'], section, [String(title).split(' | ')[0].split(':')[0].trim(), here]];
@@ -85,8 +71,8 @@ ${origin ? `<meta property="og:image" content="${origin}/og.png">` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/fira-Regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="/fonts/bitter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/app.css?v=1222i">
-<script>try{var t=localStorage.getItem('tt-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="stylesheet" href="/app.css?v=1222j">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('tt-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 ${ldTags}
 <meta name="google-adsense-account" content="${ADSENSE}">
 ${noindex ? '' : `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE}" crossorigin="anonymous"></script>`}
@@ -102,11 +88,13 @@ ${noindex ? '' : `<script async src="https://pagead2.googlesyndication.com/pagea
       <ul class="search-results" hidden></ul>
     </form>
     <div class="bar-end">
-${here === '/' ? '' : '      <a class="mkt" id="mkt-state" href="/economic-calendar" hidden><i class="dot"></i><span></span></a>\n'}      <a href="/login" id="account-link" class="account">Sign in</a>
+${here === '/' ? '' : '      <a class="mkt" id="mkt-state" href="/economic-calendar" hidden><i class="dot"></i><span></span></a>\n'}      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
+      <a href="/login" id="account-link" class="account">Sign in</a>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16z" fill="currentColor"/><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     </div>
   </div>
-  <nav class="site-nav" aria-label="Main">${nav}</nav>
+  <nav class="site-nav" id="site-nav" aria-label="Main">${menuHtml(here, section)}</nav>
+  <nav class="quick-nav" aria-label="Popular"><a href="/congress-trades">Congress trades</a><a href="/investors">Investors</a><a href="/companies">Companies</a><a href="/mortgage-rates">Mortgage rates</a><a href="/tax-refund-calculator">Tax refund</a><a href="/economic-calendar">Calendar</a><a href="/analysis">Analysis</a></nav>
 </header>
 <main class="wrap" id="main">
 ${body}
@@ -124,102 +112,17 @@ ${body}
       <p>${TAGLINE}. Economic data from U.S. government agencies; company and fund data from SEC filings. For information only, not investment advice.</p>
       <p class="foot-fred">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Use of FRED data is subject to the <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" rel="noopener">FRED API Terms of Use</a>, which apply to users of this site.</p>
     </div>
-    <nav aria-label="Explore">
-      <a href="/analysis">Economic analysis</a>
-      <a href="/briefs">Daily market brief archive</a>
-      <a href="/indicators">Economic indicators</a>
-      <a href="/compare">Compare indicators</a>
-      <a href="/mortgage-rates">Mortgage rates today</a>
-      <a href="/home-prices">Home prices by state</a>
-      <a href="/treasury-yields">Treasury yields</a>
-      <a href="/cd-rates">CD rates</a>
-      <a href="/credit-card-interest-rates">Credit card rates</a>
-      <a href="/personal-loan-rates">Personal loan rates</a>
-      <a href="/auto-loan-rates">Auto loan rates</a>
-      <a href="/savings-rates">Savings rates</a>
-      <a href="/inflation-rate">Inflation rate</a>
-      <a href="/health-insurance">Health insurance costs</a>
-      <a href="/paycheck-calculator">Paycheck calculator</a>
-      <a href="/tax-refund-calculator">Tax refund calculator</a>
-      <a href="/tax-refund-schedule">Tax refund schedule</a>
-      <a href="/eitc-calculator">EITC calculator</a>
-      <a href="/retirement-calculator">Retirement calculator</a>
-      <a href="/sales-tax-calculator">Sales tax by state</a>
-      <a href="/car-sales-tax-calculator">Car sales tax calculator</a>
-      <a href="/rent-prices">Rent by state</a>
-      <a href="/gas-prices">Gas prices today</a>
-      <a href="/electricity-rates">Electricity rates by state</a>
-      <a href="/medicare-costs">Medicare costs 2027</a>
-      <a href="/minimum-wage">Minimum wage by state</a>
-      <a href="/student-loan-calculator">Student loan calculator</a>
-      <a href="/grocery-prices">Grocery prices</a>
-      <a href="/contribution-limits">2027 contribution limits</a>
-      <a href="/car-insurance-cost">Car insurance cost by state</a>
-      <a href="/i-bond-rate">I bond rate</a>
-      <a href="/unemployment-rate-by-state">Unemployment by state</a>
-      <a href="/social-security-benefits">Social Security benefits by age</a>
-      <a href="/home-affordability-by-state">Home affordability by state</a>
-      <a href="/state-tax-deadlines">State tax deadlines</a>
-      <a href="/child-care-costs">Child care costs</a>
-      <a href="/salary-by-occupation">Salary by occupation</a>
-      <a href="/inflation-calculator">Inflation calculator by year</a>
-      <a href="/tax-burden-by-state">Tax burden by state</a>
-      <a href="/homeowners-insurance-cost">Homeowners insurance by state</a>
-      <a href="/vix">VIX today</a>
-      <a href="/recession-indicators">Recession indicators</a>
-      <a href="/fed-rate">Fed interest rate</a>
-      <a href="/exchange-rates">Exchange rates</a>
-      <a href="/oil-prices">Oil prices</a>
-      <a href="/fomc">FOMC meetings</a>
-      <a href="/send-money-abroad">Money transfer calculator</a>
-      <a href="/this-week">This week in the economy</a>
-      <a href="/new-tax-deductions">New tax deductions</a>
-      <a href="/no-tax-on-tips">No tax on tips</a>
-      <a href="/trump-account-calculator">Trump Account calculator</a>
-      <a href="/social-security-trust-fund">Social Security trust fund</a>
-      <a href="/rap-calculator">RAP student loan calculator</a>
-      <a href="/tariff-revenue">Tariff revenue</a>
-      <a href="/tariff-refunds">Tariff refunds</a>
-      <a href="/aca-subsidy-calculator">ACA subsidy calculator</a>
-      <a href="/salt-deduction-calculator">SALT deduction calculator</a>
-      <a href="/child-tax-credit-calculator">Child tax credit calculator</a>
-      <a href="/tax-changes-2027">2027 tax changes</a>
-      <a href="/january-1-2027-changes">What changes January 1</a>
-      <a href="/year-end-tax-checklist">Year-end tax checklist</a>
-      <a href="/rmd-calculator">RMD calculator</a>
-      <a href="/capital-gains-tax-calculator">Capital gains tax calculator</a>
-      <a href="/estimated-tax-calculator">Estimated tax calculator</a>
-      <a href="/itemize-or-standard-deduction">Itemize or standard?</a>
-      <a href="/w4-calculator">W-4 calculator</a>
-      <a href="/free-tax-filing">File taxes for free</a>
-      <a href="/savers-match-calculator">Saver’s Match calculator</a>
-      <a href="/medicare-part-d-costs">Medicare Part D costs</a>
-      <a href="/national-debt">National debt</a>
-      <a href="/renters-insurance-cost">Renters insurance</a>
-      <a href="/economic-calendar">Economic calendar</a>
-      <a href="/forecast">Forecast challenge</a>
-      <a href="/cpi">CPI report</a>
-      <a href="/jobs-report">Jobs report</a>
-      <a href="/gdp">GDP report</a>
-      <a href="/pce">PCE inflation</a>
-      <a href="/ppi">PPI report</a>
-      <a href="/retail-sales">Retail sales</a>
-      <a href="/trade-deficit">Trade deficit</a>
-      <a href="/housing-market">Housing starts</a>
-      <a href="/property-tax">Property taxes by state</a>
-      <a href="/cost-of-living">Cost of living by city</a>
-      <a href="/net-worth-by-age">Net worth by age</a>
-      <a href="/retirement-savings-by-age">Retirement savings by age</a>
-      <a href="/tax-brackets">Tax brackets</a>
-      <a href="/social-security-cola">Social Security COLA</a>
-      <a href="/calculators">Calculators</a>
-      <a href="/rankings/revenue">Company rankings</a>
-      <a href="/playbooks/buffett-indicator">Buffett Indicator</a>
-      <a href="/earnings-calendar">Earnings calendar</a>
-      <a href="/dividends">Dividend stocks</a>
-      <a href="/insider-trading">Insider trading</a>
+    <nav aria-label="Popular pages">
       <a href="/congress-trades">Congress stock trades</a>
-      <a href="/13f">Latest 13F filings</a>
+      <a href="/investors">Famous investors</a>
+      <a href="/companies">Company financials</a>
+      <a href="/etfs">ETF holdings</a>
+      <a href="/economic-calendar">Economic calendar</a>
+      <a href="/mortgage-rates">Mortgage rates</a>
+      <a href="/cd-rates">CD rates</a>
+      <a href="/tax-refund-calculator">Tax refund calculator</a>
+      <a href="/analysis">Economic analysis</a>
+      <a href="/#topics">All tools and data</a>
     </nav>
     <nav aria-label="About">
       <a href="/about">About and data sources</a>
@@ -230,7 +133,7 @@ ${body}
   </div>
   <p class="foot-legal">© ${new Date().getUTCFullYear()} EconGlance</p>
 </footer>
-<script src="/pulse.js?v=1" defer></script>
+<script src="/pulse.js?v=2" defer></script>
 <script src="/account.js" defer></script>
 <script src="/search.js" defer></script>
 <script src="/turnstile.js" defer></script>

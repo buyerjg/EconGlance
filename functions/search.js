@@ -10,7 +10,7 @@ export async function onRequestGet(context) {
   let results = [];
   if (q && !/[%_\\]/.test(q)) {
     try { results = await siteSearch(env, q, 30); } catch (err) { results = []; }
-    if (results.length === 1) return Response.redirect(`${url.origin}${results[0].u}`, 302);
+    if (results.length === 1 && results[0].u.startsWith('/')) return Response.redirect(new URL(results[0].u, url.origin).toString(), 302);
   }
   const list = results.length
     ? `<ul class="result-list">${results.map((r) => `<li><a href="${e(r.u)}"><strong>${e(r.t)}</strong> <span>${e(r.s || '')}</span></a><em>${e(r.k)}</em></li>`).join('')}</ul>`
