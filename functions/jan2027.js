@@ -173,7 +173,7 @@ export function w4({ request }) {
     var cut = Math.ceil(Math.max(0, agi - R.tipPhase[st]) / 1000) * 100;
     var tips = Math.max(0, Math.min(num('tp'), R.tips) - cut), ot = Math.max(0, Math.min(num('ot'), R.ot[st]) - cut);
     var car = Math.max(0, Math.min(num('c'), R.car) - Math.ceil(Math.max(0, agi - R.carPhase[st]) / 1000) * 200);
-    var senior = Math.max(0, s65 * R.senior - Math.max(0, agi - R.seniorPhase[st]) * 0.06);
+    var senior = s65 * Math.max(0, R.senior - Math.max(0, agi - R.seniorPhase[st]) * 0.06);  // reduced per person
     var newDed = tips + ot + car + senior, taxable = Math.max(0, agi - std - newDed), bt = tax(T, '2027', st, taxable);
     var ctc = Math.max(0, kids * R.ctc - Math.ceil(Math.max(0, agi - R.ctcPhase[st]) / 1000) * 50);
     var owe = Math.max(0, bt[0] - ctc), gap = withheld - owe;
