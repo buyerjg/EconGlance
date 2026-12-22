@@ -7,7 +7,7 @@ const hub = (t) => HUB.find(([name]) => name === t)[1];
 export const MENU = [
   ['Stocks', [
     ['Who is buying', [['/congress-trades', 'Congress stock trades'], ['/congress-trades/leaders', 'Most active in Congress'], ['/investors', 'Famous investors’ portfolios'], ['/13f', 'Latest 13F filings'], ['/insider-trading', 'Insider buying and selling']]],
-    ['Companies', [['/companies', 'Company financials'], ['/rankings/revenue', 'Company rankings'], ['/earnings-calendar', 'Earnings calendar'], ['/dividends', 'Dividend stocks'], ['/playbooks/munger-stock-screen', 'Charlie Munger stock screen'], ['/playbooks/graham-stock-screen', 'Benjamin Graham stock screen']]],
+    ['Companies', [['/companies', 'Company financials'], ['/rankings/revenue', 'Company rankings'], ['/earnings-calendar', 'Earnings calendar'], ['/dividends', 'Dividend stocks'], ['/playbooks/munger-stock-screen', 'Charlie Munger stock screen'], ['/playbooks/graham-stock-screen', 'Benjamin Graham stock screen'], ['/playbooks/lynch-stock-sorter', 'Peter Lynch stock sorter'], ['/playbooks/dorsey-10-minute-test', 'Pat Dorsey 10-minute test'], ['/playbooks/damodaran-value-calculator', 'Stock value calculator']]],
     ['Funds', [['/etfs', 'ETF holdings'], ['/compare-etfs', 'Compare two ETFs'], ['/rankings/fund-assets', 'Gold and crypto funds']]],
   ]],
   ['Economy', [
@@ -26,7 +26,7 @@ export const MENU = [
   ['Work and retirement', [['Work and income', hub('Work and income')], ['Retirement and benefits', hub('Retirement and benefits')]]],
   ['Ideas', [
     ['Read', [['/analysis', 'Economic analysis'], ['/briefs', 'Daily market brief archive']]],
-    ['Playbooks', [['/playbooks', 'All investor playbooks'], ['/playbooks/buffett-look-through-earnings', 'Buffett look-through earnings'], ['/playbooks/munger-decision-checklist', 'Munger decision checklist'], ['/playbooks/buffett-indicator', 'Buffett Indicator'], ['/playbooks/graham-market-check', 'Graham market check']]],
+    ['Playbooks', [['/playbooks', 'All investor playbooks'], ['/playbooks/buffett-look-through-earnings', 'Buffett look-through earnings'], ['/playbooks/munger-decision-checklist', 'Munger decision checklist'], ['/playbooks/buffett-indicator', 'Buffett Indicator'], ['/playbooks/graham-market-check', 'Graham market check'], ['/playbooks/marks-market-temperature', 'Marks market temperature'], ['/playbooks/fisher-15-points', 'Fisher’s 15 points'], ['/playbooks/pabrai-bet-calculator', 'Pabrai bet calculator'], ['/playbooks/bogle-cost-calculator', 'Bogle cost calculator']]],
     ['Tools', [['/calculators', 'All calculators']]],
   ]],
 ];

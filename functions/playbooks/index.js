@@ -28,16 +28,23 @@ export async function onRequestGet(context) {
     ['fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', 'The Fed’s balance sheet minus Treasury cash and reverse repos, weekly — the liquidity Druckenmiller says moves markets.'],
     ['munger-decision-checklist', 'Charlie Munger', 'The Munger decision checklist', 'Twenty questions to answer before you buy a stock, from understanding the business to checking your own bias. Fill it in and keep the record.'],
     ['munger-stock-screen', 'Charlie Munger', 'The Munger stock screen', 'Which US companies earn high returns on capital, turn profit into cash and keep their margins, from ten years of SEC filings.'],
+    ['lynch-stock-sorter', 'Peter Lynch', 'The Lynch stock sorter', 'Which of his six types is your stock? Sort any US company, compare its price with its growth, and see when he would sell.'],
+    ['dorsey-10-minute-test', 'Pat Dorsey', 'The Dorsey 10-minute test', 'Nine quick questions that decide whether a stock deserves your time, eight of them answered from SEC filings.'],
+    ['damodaran-value-calculator', 'Aswath Damodaran', 'The Damodaran value calculator', 'Turn a story about growth and profit into a value per share, and see what today’s price assumes.'],
+    ['marks-market-temperature', 'Howard Marks', 'Marks market temperature', 'Is the market hot or cold? Ten official readings against their own history, and a scorecard to repeat twice a year.'],
+    ['fisher-15-points', 'Philip Fisher', 'Fisher’s 15 points', 'His checklist for growth stocks as a scorecard, plus the few good reasons to sell.'],
+    ['pabrai-bet-calculator', 'Mohnish Pabrai', 'The Pabrai bet calculator', 'Heads I win, tails I don’t lose much. Check the odds and the size of a bet before you make it.'],
+    ['bogle-cost-calculator', 'John Bogle', 'The Bogle cost calculator', 'What fees and trading take from your savings, and what stocks might return over the next ten years.'],
     ['graham-stock-screen', 'Benjamin Graham', 'The Graham stock screen', 'Which US companies pass the seven tests in The Intelligent Investor, with the highest price his rules would allow for each.'],
     ...Object.entries(PLAYBOOKS).map(([k, p]) => [k, p.investor, p.title, p.blurb]),
   ].map(([k, who, t, b]) => { const l = live[`/playbooks/${k}`]; return `<a href="/playbooks/${k}"><strong>${e(t)}</strong>${l ? `<span class="x-v">${e(l[3])}</span><span class="muted small">${e(l[4])}</span>` : ''}<span>${e(who)} · ${e(b)}</span></a>`; }).join('');
-  const body = `<h1>Investor playbooks: what Munger, Graham, Buffett, Druckenmiller, Dalio, Ackman and Dimon watch</h1>
-<p class="lede">The tests and indicators famous investors have described, rebuilt from free official data and updated automatically, with today’s reading where there is one.</p>
+  const body = `<h1>Investor playbooks: tools built from what great investors do</h1>
+<p class="lede">Checklists, stock tests, calculators and market gauges based on the methods of Buffett, Munger, Graham, Lynch, Fisher, Marks, Bogle and others. They run on free official data, with today’s reading where there is one.</p>
 <div class="cards-link">${cards}</div>
 <p class="note">These pages describe publicly stated views and frameworks. The investors named are not affiliated with and do not endorse EconGlance. Not investment advice.</p>`;
   return html(page({
-    title: `Investor playbooks: Munger, Graham, Buffett, Druckenmiller, Dalio and Ackman indicators today | ${SITE_NAME}`,
-    description: 'Charlie Munger’s checklist, Benjamin Graham’s value tests, the Buffett Indicator, Fed net liquidity and Stanley Druckenmiller’s macro checklist, Ray Dalio’s debt-cycle measures, Bill Ackman’s hedge triggers and Jamie Dimon’s stress test, computed daily from official US data.',
+    title: `Investor Playbooks: Tools From Buffett, Munger, Lynch, Graham and More | ${SITE_NAME}`,
+    description: 'Free tools based on how great investors work: Peter Lynch’s stock types, Charlie Munger’s checklist, Philip Fisher’s 15 points, Benjamin Graham’s tests, Howard Marks’s market temperature, a stock value calculator, the Buffett Indicator and more.',
     canonical: `${new URL(context.request.url).origin}/playbooks`,
     body,
   }), { maxAge: 3600 });

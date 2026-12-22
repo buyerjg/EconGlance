@@ -5,7 +5,19 @@ import { lineChart } from '../_svg.js';
 import { grahamScreen } from '../_graham.js';
 import { lookThrough } from '../_buffett.js';
 import { mungerScreen, mungerChecklist } from '../_munger.js';
+import { lynchSorter } from '../_lynch.js';
+import { fisherPoints } from '../_fisher.js';
+import { pabraiBet } from '../_pabrai.js';
+import { bogleCosts } from '../_bogle.js';
+import { dorseyPage } from '../_dorsey.js';
+import { marksTemperature } from '../_marks.js';
+import { damodaranValue } from '../_damodaran.js';
 
+const PAGES = {
+  'graham-stock-screen': grahamScreen, 'buffett-look-through-earnings': lookThrough, 'munger-stock-screen': mungerScreen, 'munger-decision-checklist': mungerChecklist,
+  'lynch-stock-sorter': lynchSorter, 'fisher-15-points': fisherPoints, 'pabrai-bet-calculator': pabraiBet, 'bogle-cost-calculator': bogleCosts,
+  'dorsey-10-minute-test': dorseyPage, 'marks-market-temperature': marksTemperature, 'damodaran-value-calculator': damodaranValue,
+};
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
 
@@ -16,10 +28,7 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   if (name === 'buffett-indicator') return buffett(env, url);
   if (name === 'fed-liquidity') return liquidity(env, url);
-  if (name === 'graham-stock-screen') return grahamScreen(env, url);
-  if (name === 'buffett-look-through-earnings') return lookThrough(env, url);
-  if (name === 'munger-stock-screen') return mungerScreen(env, url);
-  if (name === 'munger-decision-checklist') return mungerChecklist(env, url);
+  if (Object.hasOwn(PAGES, name)) return PAGES[name](env, url);
   const pb = PLAYBOOKS[name];
   if (!pb) return html(page({ title: `Not found | ${SITE_NAME}`, description: '', body: '<h1>Playbook not found</h1><p><a href="/playbooks">All playbooks</a></p>' }), { maxAge: 300 });
 

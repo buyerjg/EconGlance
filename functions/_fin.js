@@ -9,7 +9,7 @@ const SHORT = { INC: 'Inc.', CORP: 'Corp.', CO: 'Co.', LTD: 'Ltd.', HOLDINGS: 'H
 
 // "AMAZON COM INC" -> "Amazon.com Inc."; "FNB CORP/PA/" -> "FNB Corp."
 export function companyName(raw) {
-  let n = String(raw || '').replace(/\s*\/[A-Z]{2,3}\/?\s*$/, '').replace(/\s+/g, ' ').trim();
+  let n = String(raw || '').replace(/\s*[/\\]\s*[A-Z]{2,3}[/\\]?\s*$/, '').replace(/\s+/g, ' ').trim();
   const letters = n.replace(/[^A-Za-z]/g, '');
   if (!letters || (n.replace(/[^A-Z]/g, '').length / letters.length) < 0.7) return n;
   n = n.replace(/ COM\b/, '.com');
@@ -18,7 +18,7 @@ export function companyName(raw) {
     const comma = w.endsWith(',') ? ',' : '';
     if (SHORT[bare] && i > 0) return SHORT[bare] + comma;
     if (SPECIAL[bare]) return SPECIAL[bare] + comma;
-    if (KEEP_UPPER.has(bare) || (bare.length <= 3 && !/^(OF|AND|THE|FOR)$/.test(bare) && i === 0)) return bare + comma;
+    if (KEEP_UPPER.has(bare) || (bare.length <= 3 && !/^(OF|AND|THE|FOR|NEW|OLD|BIG|SUN|RED|ONE|TWO|AIR|OIL|GAS|FOX|KEY|MID|PRO)$/.test(bare) && i === 0)) return bare + comma;
     if (/^(OF|AND|THE|FOR|&)$/.test(bare) && i > 0) return bare.toLowerCase() + comma;
     return bare.toLowerCase().replace(/(^|[-.'&])([a-z])/g, (m, p, c) => p + c.toUpperCase()) + comma;
   }).join(' ').replace(/\.Com\b/g, '.com');

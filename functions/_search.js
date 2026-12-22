@@ -35,6 +35,13 @@ function staticItems() {
   out.push({ u: '/playbooks/buffett-look-through-earnings', t: 'Look-through earnings', s: 'Warren Buffett', k: 'Playbook', w: 'buffett warren berkshire owner earnings retained earnings portfolio dividends letters' });
   out.push({ u: '/playbooks/munger-stock-screen', t: 'The Munger stock screen', s: 'Charlie Munger', k: 'Playbook', w: 'munger quality moat return on capital great businesses poor charlie almanack' });
   out.push({ u: '/playbooks/munger-decision-checklist', t: 'The Munger decision checklist', s: 'Charlie Munger', k: 'Playbook', w: 'munger psychology bias before you buy invert mental models poor charlie almanack' });
+  out.push({ u: '/playbooks/lynch-stock-sorter', t: 'The Lynch stock sorter', s: 'Peter Lynch', k: 'Playbook', w: 'lynch one up on wall street six types slow grower stalwart fast grower cyclical turnaround asset play peg ratio' });
+  out.push({ u: '/playbooks/fisher-15-points', t: 'Fisher’s 15 points', s: 'Philip Fisher', k: 'Playbook', w: 'fisher common stocks uncommon profits scuttlebutt growth stocks checklist when to sell' });
+  out.push({ u: '/playbooks/pabrai-bet-calculator', t: 'The Pabrai bet calculator', s: 'Mohnish Pabrai', k: 'Playbook', w: 'pabrai dhandho kelly formula position size odds heads i win' });
+  out.push({ u: '/playbooks/bogle-cost-calculator', t: 'The Bogle cost calculator', s: 'John Bogle', k: 'Playbook', w: 'bogle index fund fees expense ratio adviser fee vanguard common sense investing return forecast' });
+  out.push({ u: '/playbooks/dorsey-10-minute-test', t: 'The Dorsey 10-minute test', s: 'Pat Dorsey', k: 'Playbook', w: 'dorsey five rules successful stock investing economic moat morningstar margin of safety' });
+  out.push({ u: '/playbooks/marks-market-temperature', t: 'Marks market temperature', s: 'Howard Marks', k: 'Playbook', w: 'howard marks most important thing cycle second level thinking oaktree market hot cold sentiment' });
+  out.push({ u: '/playbooks/damodaran-value-calculator', t: 'The Damodaran value calculator', s: 'Aswath Damodaran', k: 'Playbook', w: 'damodaran valuation dcf discounted cash flow intrinsic value fair value calculator' });
   out.push({ u: '/playbooks/graham-stock-screen', t: 'The Graham stock screen', s: 'Benjamin Graham', k: 'Playbook', w: 'graham intelligent investor value stocks defensive net current asset margin of safety' });
   for (const [slug, p] of Object.entries(PLAYBOOKS)) out.push({ u: `/playbooks/${slug}`, t: p.title, s: p.investor, k: 'Playbook', w: norm(p.investor) });
   for (const [slug, c] of Object.entries(CALCS)) out.push({ u: `/calculators/${slug}`, t: c.h1, s: 'Calculator', k: 'Calculator', w: slug.replace(/-/g, ' ') });

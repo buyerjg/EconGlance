@@ -1,0 +1,114 @@
+// /playbooks/marks-market-temperature — Howard Marks: gauge where the market stands, think past the obvious, leave room for error.
+import { rpc, escapeHtml as e } from './_lib.js';
+import { makeData, isoDate, monthLabel, quarterLabel } from './_playbooks.js';
+import { bookPage, faqHtml, saveBar, source } from './_books.js';
+
+const BOOK = '<a href="https://cup.columbia.edu/book/the-most-important-thing-illuminated/9780231162845" rel="noopener">The Most Important Thing Illuminated</a>, by Howard Marks (Columbia University Press, 2013)';
+const IDS = ['GZSPREAD', 'EBP', 'DRTSCILM', 'NFCI', 'HQMCB10YR', 'VIXCLS', 'NCBEILQ027S', 'NFCPATAX', 'BOGZ1FL663067003Q', 'GDP'];
+
+// Each reading: history of values, and whether a high or a low value means an eager, hot market.
+export function readings(obs) {
+  const D = makeData(obs), raw = (id) => (D.S[id] || []).map(([t, v, d]) => [t, v, d]);
+  const join = (id, f) => raw(id).map(([t, v, d]) => [t, f(v, isoDate(t)), d]).filter((x) => x[1] !== null && Number.isFinite(x[1]));
+  const eq = raw('NCBEILQ027S');
+  const sets = [
+    ['Reward for lending to companies', 'Extra yield on corporate bonds over Treasuries. When it is thin, lenders are not asking to be paid for risk.', raw('GZSPREAD'), 'low', (v) => `${v.toFixed(2)} points`, monthLabel],
+    ['Fear in the bond market', 'The part of that extra yield not explained by the risk of default.', raw('EBP'), 'low', (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)} points`, monthLabel],
+    ['Banks making loans harder to get', 'Share of banks tightening business loans minus the share easing.', raw('DRTSCILM'), 'low', (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`, quarterLabel],
+    ['Money conditions overall', 'Chicago Fed index. Below zero means money is easier to get than usual.', raw('NFCI'), 'low', (v) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`, monthLabel],
+    ['Interest rate on good corporate bonds', '10-year, high-quality borrowers. Low rates push people to reach for more risk.', raw('HQMCB10YR'), 'low', (v) => `${v.toFixed(2)}%`, monthLabel],
+    ['Price of stocks against profits', 'Value of US nonfinancial companies divided by their after-tax profits.', join('NCBEILQ027S', (v, at) => { const p = D.at('NFCPATAX', at); return p && p.v > 0 ? v / 1000 / p.v : null; }), 'high', (v) => `${v.toFixed(1)} times`, quarterLabel],
+    ['Extra return from stocks over bonds', 'Profits as a percentage of price, minus the corporate bond rate. Low means little reward for the risk.', join('NCBEILQ027S', (v, at) => { const p = D.at('NFCPATAX', at), b = D.at('HQMCB10YR', at); return p && b ? (p.v / (v / 1000)) * 100 - b.v : null; }), 'low', (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} points`, quarterLabel],
+    ['Stock gains over the past five years', 'Change in the market value of US nonfinancial companies.', eq.map(([t, v, d], i) => [t, i >= 20 ? (v / eq[i - 20][1] - 1) * 100 : NaN, d]).filter((x) => Number.isFinite(x[1])), 'high', (v) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(0)}%`, quarterLabel],
+    ['Stocks bought with borrowed money', 'Margin loans as a share of the economy.', join('BOGZ1FL663067003Q', (v, at) => { const g = D.at('GDP', at); return g ? v / 1000 / g.v * 100 : null; }), 'high', (v) => `${v.toFixed(2)}% of GDP`, quarterLabel],
+    ['Expected swings in stocks', 'The VIX. Low means investors see little to worry about.', raw('VIXCLS'), 'low', (v) => v.toFixed(1), monthLabel],
+  ];
+  return sets.filter((s) => s[2].length > 40).map(([name, what, pts, hot, fmt, when]) => {
+    const [, v, d] = pts[pts.length - 1], below = (pts.filter((p) => p[1] < v).length / pts.length) * 100;
+    const heat = hot === 'high' ? below : 100 - below;
+    return { name, what, value: fmt(v), when: when(d), since: String(pts[0][2]).slice(0, 4), heat, label: heat >= 80 ? 'Hot' : heat >= 60 ? 'Warm' : heat > 40 ? 'Middling' : heat > 20 ? 'Cool' : 'Cold' };
+  });
+}
+const TONE = { Hot: 'down', Warm: 'down', Middling: 'flat', Cool: 'up', Cold: 'up' };
+
+// [id, question, cold end, hot end]
+const LINES = [
+  ['m1', 'News about the economy', 'Gloomy', 'Booming'],
+  ['m2', 'What people around you expect next', 'Trouble', 'More of the same good times'],
+  ['m3', 'Getting a loan or selling a bond', 'Very hard', 'Anyone can'],
+  ['m4', 'Conditions lenders insist on', 'Strict', 'Hardly any'],
+  ['m5', 'Extra yield on risky bonds', 'Generous', 'Thin'],
+  ['m6', 'Interest rates', 'High', 'Low'],
+  ['m7', 'Investors', 'Scared or bored', 'Confident and in a hurry'],
+  ['m8', 'People who already own stocks', 'Rushing to get out', 'Happy to hold at any price'],
+  ['m9', 'New funds and share offerings', 'Only the best find buyers', 'Everything sells'],
+  ['m10', 'Results of the past few years', 'Poor', 'Excellent'],
+  ['m11', 'Prices against their own history', 'Low', 'High'],
+  ['m12', 'What gets you praised', 'Caution', 'Daring'],
+];
+const THINK = [
+  ['Range of outcomes', 'What are all the ways this could turn out, good and bad?'],
+  ['My best guess', 'Which one do I expect, and how likely am I to be right?'],
+  ['What everyone thinks', 'What does the crowd expect, and what does the price already assume?'],
+  ['Why I differ', 'Where do I disagree, and what do I know that others do not? “It is a good company” is not an answer. Everyone knows that.'],
+  ['If they are right', 'What happens to the price if the crowd turns out to be right?'],
+  ['If I am right', 'What happens to the price if I am?'],
+];
+
+export async function marksTemperature(env, url) {
+  let R = [];
+  try { R = readings(await rpc(env, 'tt_obs', { p_ids: IDS, p_start: '1960-01-01', p_monthly: true })); } catch (err) { R = []; }
+  const hot = R.filter((x) => x.heat >= 60).length, cold = R.filter((x) => x.heat <= 40).length;
+  const avg = R.length ? R.reduce((a, x) => a + x.heat, 0) / R.length : null;
+  const word = avg === null ? '' : avg >= 80 ? 'hot' : avg >= 60 ? 'warm' : avg > 40 ? 'middling' : avg > 20 ? 'cool' : 'cold';
+  const faq = [
+    ['What does Howard Marks mean by taking the market’s temperature?', 'He thinks nobody can reliably say where markets are going, but anyone can look at where they are. If everyone is confident, lenders are generous and risky things sell easily, it is time to be careful. If people are frightened and money is hard to get, it is time to be bold.'],
+    ['Is a hot reading a signal to sell everything?', 'No. He stresses that overpriced is not the same as about to fall, and that being far too early looks exactly like being wrong. A hot market is a reason to own safer things, borrow less and hold some cash for later.'],
+    ['Did Marks design this scoring?', 'No. His memo of March 2006 offered pairs of descriptions and asked readers to tick the one that fit. In the annotated edition the investor Christopher Davis suggested a 1-to-5 scale, and Paul Johnson suggested repeating it twice a year. We reworded and regrouped the pairs, added the scoring, and put official data next to them.'],
+    ['What is second-level thinking?', 'First-level thinking says: it is a good company, so buy the stock. Second-level thinking says: it is a good company, but everyone thinks it is great, and it is not, so the price is too high. To do better than others you have to think differently from them and be right.'],
+    ['How does he define risk?', 'As the chance of losing money for good, not as how much a price moves around. Risk is highest when everyone believes there is none, because that belief pushes prices up.'],
+  ];
+  const body = `<h1>Howard Marks’s market temperature: hot, cold or somewhere between?</h1>
+<p class="lede">Howard Marks, co-founder of Oaktree Capital, does not try to forecast. He tries to work out where we stand, and leans the other way when the crowd goes too far. We rebuilt his exercise with official data beside it. You add what no statistic can see.</p>
+${R.length ? `<section class="panel"><h2>What the data says: ${word}</h2><p>${hot} of ${R.length} official measures are on the warm or hot side of their own history and ${cold} are on the cool side.</p></section>
+<h2 id="data">Ten official readings</h2>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>Measure</th><th>Latest</th><th>Against its own past</th></tr></thead><tbody>${R.map((x) => `<tr><th scope="row">${e(x.name)}<div class="muted small">${e(x.what)}</div></th><td><strong>${e(x.value)}</strong><div class="muted small">${e(x.when)}</div></td><td><span class="pill ${TONE[x.label]}">${x.label}</span><div class="muted small">Hotter than ${Math.round(x.heat)}% of readings since ${x.since}</div></td></tr>`).join('')}</tbody></table></div>
+<p class="note">Hot means investors are eager and little is being paid for risk. Interest rates are the odd one out: high rates cool a market, but they can also be a sign of a strong economy. Sources: Federal Reserve, Chicago Fed, BEA, Treasury and Cboe data.</p>` : '<p class="note">The official readings are temporarily unavailable. The exercise below still works.</p>'}
+<h2 id="feel">Now add what you see</h2>
+<p>Read the financial news, listen to people around you, and give each line 1 to 5. Skip what you cannot judge. Save the result and do it again in six months. The change tells you more than any single score.</p>
+<form data-tool="temp" autocomplete="off">
+<div class="table-wrap"><table class="scale"><thead><tr><th></th><th>Cold end</th><th class="num">1 to 5</th><th>Hot end</th></tr></thead><tbody>${LINES.map(([id, q, a, b]) => `<tr><th scope="row">${q}</th><td>${a}</td><td><span class="five" role="group" aria-label="${q}">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="${id}" value="${n}"><span>${n}</span></label>`).join('')}</span></td><td>${b}</td></tr>`).join('')}</tbody></table></div>
+<section class="panel" aria-live="polite"><h2>Your reading</h2><p data-out>Score at least six lines and the result appears here.</p></section>
+<p class="mq-actions"><button type="button" class="btn" data-log>Save today’s reading</button> <button type="button" class="link-btn" data-reset>Clear the scores</button> <span data-status role="status" class="muted"></span></p>
+<div data-history></div>
+</form>
+<p class="note">Your scores stay in this browser.</p>
+<h2 id="act">What to do with it</h2>
+<div class="table-wrap"><table class="playbook"><tbody>
+<tr><th scope="row">Hot</th><td>Protect yourself. Lower your risk while others raise theirs. Refuse to accept a poor deal just because everything else is worse. Keep some cash.</td></tr>
+<tr><th scope="row">In between</th><td>Most of the time is like this. There is nothing clever to do about the market, so work on individual decisions.</td></tr>
+<tr><th scope="row">Cold</th><td>Become bolder in steps. You cannot know the bottom, so buy on the way down. By the time things feel safe again, the bargains are gone.</td></tr>
+</tbody></table></div>
+<p>Whatever the reading, arrange your life so that you never have to sell at the bottom. That means no borrowed money you could be forced to repay and no money you will need soon. He considers selling at the low the worst mistake in investing, because it turns a temporary loss into a permanent one.</p>
+<h2 id="second">Think past the obvious about one stock</h2>
+<form data-save="eg-marks" data-title="Second-level thinking" autocomplete="off"><div class="mq-notes"><label>Stock <input type="text" name="Stock" maxlength="40" placeholder="Name or ticker"></label>${THINK.map(([n, q]) => `<label>${q} <textarea name="${n}" rows="2" maxlength="500"></textarea></label>`).join('')}</div>${saveBar}</form>
+<h2 id="error">How wrong can you afford to be?</h2>
+<p>If something is worth $100 and you pay $90, a small mistake costs you money. Pay $70 and you can be quite wrong and still be fine.</p>
+<form data-tool="err" class="controls"><label>I think it is worth $ <input type="number" name="v" min="0" step="0.01" value="100"></label><label>Price $ <input type="number" name="p" min="0" step="0.01" value="70"></label></form><p data-out aria-live="polite" class="panel"></p>
+<h2 id="where">Where bargains tend to hide</h2>
+<ul><li>Little known, or hard to understand at first glance</li><li>Controversial, or embarrassing to own</li><li>Has done badly for years, and people are selling</li><li>Being sold by someone who has no choice</li></ul>
+<p>Then ask why it is cheap when thousands of clever people are looking. If you cannot find a reason, you may be missing a risk.</p>
+<h2 id="expect">What to expect</h2>
+<ul>
+<li><strong>Be modest.</strong> He calls returns in single digits or the low teens a reasonable aim, and anything in the high teens very special. If someone offers more, ask why they are offering it to you.</li>
+<li><strong>Prices can go too far for years.</strong> The favorite growth stocks of the early 1970s sold for 80 to 90 times earnings and later for 8 or 9. Before that they looked right for a long time.</li>
+<li><strong>A good result is not proof of a good decision.</strong> Luck fools everyone in the short run. Judge the reasoning, over many decisions.</li>
+</ul>
+<p>Related: <a href="/playbooks/graham-market-check">Graham’s market check</a>, <a href="/playbooks/ackman-hedge-triggers">Ackman’s hedge triggers</a>.</p>
+${faqHtml(faq)}
+${source(BOOK, 'He warns in the book that he offers no formula and few numbers. The scoring, the cut-offs (top and bottom fifths of history) and the choice of data are ours. Past readings use revised data. ')}`;
+  return bookPage(url, { slug: 'marks-market-temperature', who: 'Howard Marks', name: 'Marks market temperature',
+    title: 'Howard Marks Market Temperature: Is the Market Hot or Cold Now?',
+    description: `Take the market’s temperature the way Howard Marks suggests: ten official readings compared with their own history${R.length ? ` (${word} now)` : ''}, a 12-line scorecard to repeat twice a year, and questions for thinking past the obvious.`,
+    body, faq });
+}
