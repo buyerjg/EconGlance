@@ -37,7 +37,7 @@ export async function onRequestGet(context) {
   const moves = d.prev_period ? `<h2 id="moves">Every buy and sale in ${e(q)}</h2>${moveLists(d.buys, d.sells, { buyTitle: 'Bought (new or added)', sellTitle: 'Sold (cut or sold out)', show: 12 })}<p class="note small">${e(FLOW_NOTE)} <a href="/13f/${quarterSlug(d.period)}">What other famous investors bought in ${e(q)}</a>.</p>` : '';
   const follow = d.status === 'ok' ? subscribeForm({ follow: slug, title: `Email me when ${short} files a new 13F`, text: 'We send the biggest buys and sales the day the report comes out, plus a weekly market brief you can turn off. Free, unsubscribe any time.', source: 'investor', button: 'Follow' }) : '';
   const playbook = slug === 'duquesne-family-office' ? '<p class="note">See also: <a href="/playbooks/druckenmiller-checklist">the Druckenmiller macro checklist</a>.</p>'
-    : slug === 'berkshire-hathaway' ? '<p class="note">See also: <a href="/playbooks/buffett-indicator">the Buffett Indicator today</a>.</p>'
+    : slug === 'berkshire-hathaway' ? '<p class="note">See also: <a href="/playbooks/buffett-look-through-earnings">what these companies earned for Berkshire</a> and <a href="/playbooks/buffett-indicator">the Buffett Indicator today</a>.</p>'
     : slug === 'bridgewater-associates' ? '<p class="note">See also: <a href="/playbooks/dalio-debt-cycle">Ray Dalio’s debt-cycle dashboard</a>.</p>' : '';
 
   const body = `<p class="crumbs"><a href="/investors">Famous investors</a>${d.person ? ` · ${e(d.person)}` : ''}</p>

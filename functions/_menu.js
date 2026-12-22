@@ -26,7 +26,7 @@ export const MENU = [
   ['Work and retirement', [['Work and income', hub('Work and income')], ['Retirement and benefits', hub('Retirement and benefits')]]],
   ['Ideas', [
     ['Read', [['/analysis', 'Economic analysis'], ['/briefs', 'Daily market brief archive']]],
-    ['Playbooks', [['/playbooks', 'All investor playbooks'], ['/playbooks/munger-decision-checklist', 'Munger decision checklist'], ['/playbooks/buffett-indicator', 'Buffett Indicator'], ['/playbooks/graham-market-check', 'Graham market check']]],
+    ['Playbooks', [['/playbooks', 'All investor playbooks'], ['/playbooks/buffett-look-through-earnings', 'Buffett look-through earnings'], ['/playbooks/munger-decision-checklist', 'Munger decision checklist'], ['/playbooks/buffett-indicator', 'Buffett Indicator'], ['/playbooks/graham-market-check', 'Graham market check']]],
     ['Tools', [['/calculators', 'All calculators']]],
   ]],
 ];

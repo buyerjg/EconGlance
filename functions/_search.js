@@ -32,6 +32,7 @@ let STATIC;
 function staticItems() {
   if (STATIC) return STATIC;
   const out = [{ u: '/playbooks/buffett-indicator', t: 'Buffett Indicator', s: 'Stock market value vs GDP', k: 'Playbook', w: 'buffett warren valuation market cap gdp' }];
+  out.push({ u: '/playbooks/buffett-look-through-earnings', t: 'Look-through earnings', s: 'Warren Buffett', k: 'Playbook', w: 'buffett warren berkshire owner earnings retained earnings portfolio dividends letters' });
   out.push({ u: '/playbooks/munger-stock-screen', t: 'The Munger stock screen', s: 'Charlie Munger', k: 'Playbook', w: 'munger quality moat return on capital great businesses poor charlie almanack' });
   out.push({ u: '/playbooks/munger-decision-checklist', t: 'The Munger decision checklist', s: 'Charlie Munger', k: 'Playbook', w: 'munger psychology bias before you buy invert mental models poor charlie almanack' });
   out.push({ u: '/playbooks/graham-stock-screen', t: 'The Graham stock screen', s: 'Benjamin Graham', k: 'Playbook', w: 'graham intelligent investor value stocks defensive net current asset margin of safety' });

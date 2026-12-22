@@ -24,6 +24,7 @@ export async function onRequestGet(context) {
   const live = Object.fromEntries(gaugeTiles(x).map((t) => [t[0], t]));
   const cards = [
     ['buffett-indicator', 'Warren Buffett', 'The Buffett Indicator', 'Total stock market value against the size of the economy — the valuation gauge Buffett once called probably the best single measure.'],
+    ['buffett-look-through-earnings', 'Warren Buffett', 'Look-through earnings', 'Enter the stocks you own and see your part of what the companies earned, paid out and kept, with Berkshire’s own statement as the example.'],
     ['fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', 'The Fed’s balance sheet minus Treasury cash and reverse repos, weekly — the liquidity Druckenmiller says moves markets.'],
     ['munger-decision-checklist', 'Charlie Munger', 'The Munger decision checklist', 'Twenty questions to answer before you buy a stock, from understanding the business to checking your own bias. Fill it in and keep the record.'],
     ['munger-stock-screen', 'Charlie Munger', 'The Munger stock screen', 'Which US companies earn high returns on capital, turn profit into cash and keep their margins, from ten years of SEC filings.'],
