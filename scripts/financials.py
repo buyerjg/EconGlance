@@ -382,16 +382,18 @@ def munger_rows(conn):
 
     Return on capital = net income / (shareholders' equity + long-term debt) at year-end. Where long-term debt is not
     reported, everything owed beyond a year stands in for it, which can only make the return look lower."""
-    ann, bal, last = {}, {}, {}
+    ann, ends, bal, last = {}, {}, {}, {}
     with conn.cursor() as cur:
-        cur.execute("""select cik, metric, period, val from fv where period ~ '^CY[0-9]{4}$'
+        cur.execute("""select cik, metric, period, val, end_date from fv where period ~ '^CY[0-9]{4}$'
                        and metric in ('net_income','revenue','operating_income','op_cash_flow','capex','diluted_shares','eps_diluted')""")
-        for cik, m, p, v in cur:
+        for cik, m, p, v, d in cur:
             ann.setdefault(cik, {}).setdefault(int(p[2:]), {})[m] = float(v)
-        cur.execute("""select cik, metric, period, val from fv where period ~ '^CY[0-9]{4}Q4I$'
-                       and metric in ('equity','long_term_debt','ltd_lease','liabilities','current_liabilities','current_assets')""")
-        for cik, m, p, v in cur:
-            bal.setdefault(cik, {}).setdefault(int(p[2:6]), {})[m] = float(v)
+            if m in ('net_income', 'revenue') and d:
+                ends.setdefault(cik, {})[int(p[2:])] = d
+        cur.execute("""select cik, metric, end_date, val from fv where period ~ 'I$' and end_date is not null
+                       and metric in ('assets','equity','long_term_debt','ltd_lease','liabilities','current_liabilities','current_assets')""")
+        for cik, m, d, v in cur:
+            bal.setdefault(cik, {}).setdefault(m, []).append((d, float(v)))
         cur.execute("""select distinct on (n.cik) n.cik, n.end_date, n.val, q.val from fv n join fv q on q.cik = n.cik and q.period = n.period
                        and q.metric = 'eps_diluted' where n.metric = 'net_income' and n.period ~ '^CY[0-9]{4}Q[0-9]$'
                        and abs(q.val) >= 0.1 and n.val * q.val > 0 order by n.cik, n.end_date desc""")
@@ -403,8 +405,15 @@ def munger_rows(conn):
     mean = lambda xs: sum(xs) / len(xs)  # noqa: E731
     out = []
     for cik, ticker, name, fy, fy_end, revenue in base:
-        a, b, y1 = ann.get(cik, {}), bal.get(cik, {}), int(fy[2:])
+        a, y1 = ann.get(cik, {}), int(fy[2:])
         ys = list(range(y1 - 9, y1 + 1))
+        b = {}  # balance-sheet figure closest to each fiscal year-end (older data has one balance sheet per calendar year)
+        for y in ys:
+            end = ends.get(cik, {}).get(y)
+            for m, pts in bal.get(cik, {}).items() if end else ():
+                d, v = min(pts, key=lambda x: abs((x[0] - end).days))
+                if abs((d - end).days) <= 100:
+                    b.setdefault(y, {})[m] = v
 
         def debt(y):  # (long-term debt, reported?)
             q = b.get(y, {})
@@ -416,7 +425,10 @@ def munger_rows(conn):
             return None, False
         roc = []
         for y in ys:
-            ni, eq, d = a.get(y, {}).get('net_income'), b.get(y, {}).get('equity'), debt(y)[0]
+            q = b.get(y, {})
+            ni, eq, d = a.get(y, {}).get('net_income'), q.get('equity'), debt(y)[0]
+            if eq is None and 'assets' in q and 'liabilities' in q:
+                eq = q['assets'] - q['liabilities']
             cap = eq + d if eq is not None and d is not None else None
             roc.append(r1(100 * ni / cap) if ni is not None and cap and cap > 0 else None)
         nis = [a.get(y, {}).get('net_income') for y in ys]
@@ -434,17 +446,19 @@ def munger_rows(conn):
         m0, m1 = (mean([mg[y] for y in ys[:3]]), mean([mg[y] for y in ys[-3:]])) if full else (None, None)
         # Diluted shares on today's split basis
         sh, f, prev = {}, 1.0, None
-        for y in sorted([y for y in ys if a.get(y, {}).get('diluted_shares')], reverse=True):
+        def shares_of(y):  # as reported, or implied by net income and EPS where missing or in the wrong units
+            q = a.get(y, {})
+            s0, n0, e0 = q.get('diluted_shares'), q.get('net_income'), q.get('eps_diluted')
+            imp = n0 / e0 if n0 and e0 and abs(e0) >= 0.1 and n0 * e0 > 0 else None
+            return imp if imp and (not s0 or not 0.5 < imp / s0 < 2) else s0
+        raw_sh = {y: shares_of(y) for y in ys if shares_of(y)}
+        for y in sorted(raw_sh, reverse=True):
             if prev == y + 1:
                 r0, rr = a[y].get('revenue'), a[prev].get('revenue')
-                f *= split_factor(a[prev]['diluted_shares'] / a[y]['diluted_shares'], (rr / r0) if r0 and rr and r0 > 0 else None)
-            sh[y] = a[y]['diluted_shares'] * f
+                f *= split_factor(raw_sh[prev] / raw_sh[y], (rr / r0) if r0 and rr and r0 > 0 else None)
+            sh[y] = raw_sh[y] * f
             prev = y
         now = sh.get(y1)
-        ni, e1 = a.get(y1, {}).get('net_income'), a.get(y1, {}).get('eps_diluted')
-        implied = ni / e1 if ni and e1 and abs(e1) >= 0.1 and ni * e1 > 0 else None
-        if implied and (not now or not 0.5 < implied / now < 2):
-            now, sh = implied, {}  # units reported wrongly, or shares missing
         chg = 100 * (now / sh[ys[0]] - 1) if now and sh.get(ys[0]) else None
         if chg is not None and not -80 < chg < 300:
             chg = None
