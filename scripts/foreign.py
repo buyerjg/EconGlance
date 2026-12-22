@@ -14,7 +14,7 @@ D, I = 'duration', 'instant'
 TAGS = {
     'ifrs-full': {
         'revenue': (D, ['Revenue', 'RevenueFromContractsWithCustomers', 'RevenueFromSaleOfGoods', 'RevenueAndOperatingIncome']),
-        'net_income': (D, ['ProfitLossAttributableToOwnersOfParent', 'ProfitLoss']),
+        'net_income': (D, ['ProfitLossAttributableToOwnersOfParent', 'ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity', 'ProfitLoss']),
         'operating_income': (D, ['ProfitLossFromOperatingActivities']),
         'gross_profit': (D, ['GrossProfit']),
         'eps_diluted': (D, ['DilutedEarningsLossPerShare', 'BasicAndDilutedEarningsLossPerShare']),
