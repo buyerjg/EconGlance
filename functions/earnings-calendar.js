@@ -4,7 +4,8 @@ import { money, companyLink, companyName } from './_fin.js';
 
 const dayName = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const short = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-export const filingUrl = (cik, accn) => `https://www.sec.gov/Archives/edgar/data/${cik}/${String(accn).replace(/-/g, '')}/${accn}-index.htm`;
+// Exxon reported under its old registrant number (34088) until mid-2026.
+export const filingUrl = (cik, accn) => `https://www.sec.gov/Archives/edgar/data/${String(accn).startsWith('0000034088-') ? 34088 : cik}/${String(accn).replace(/-/g, '')}/${accn}-index.htm`;
 const co = (r) => `<a href="${companyLink(r.ticker)}"><strong>${e(r.ticker)}</strong></a> <span class="muted">${e(companyName(r.name || ''))}</span>`;
 
 function byDay(rows, key) {

@@ -1,5 +1,6 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
+import { FOREIGN } from './_data_foreign.js';
 import { RANKINGS, companyName, companyLink, money, pct, fyName } from './_fin.js';
 
 // GET /companies — company search, the 50 largest by revenue, and links to all rankings.
@@ -26,6 +27,9 @@ export async function onRequestGet(context) {
 <h2>Largest companies by revenue</h2>
 <div class="table-wrap"><table><thead><tr><th>#</th><th>Company</th><th class="num">Revenue</th><th class="num">Growth</th><th class="num">Net income</th><th class="num">Margin</th><th class="num">Fiscal year</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note"><a href="/rankings/revenue">See the top 100 by revenue</a>.</p>
+<h2 id="foreign">Well-known foreign companies</h2>
+<p class="note">Listed in the US but based abroad. Their figures are in the currency each one reports in.</p>
+<div class="cards-link small">${FOREIGN.map(([t, n]) => `<a href="${companyLink(t)}"><strong>${e(t)}</strong><span>${e(n)}</span></a>`).join('')}</div>
 ${fundRows ? `<h2>Largest gold, silver &amp; crypto ETFs</h2><div class="table-wrap"><table><thead><tr><th>#</th><th>ETF</th><th class="num">Holdings</th><th class="num">As of</th></tr></thead><tbody>${fundRows}</tbody></table></div><p class="note"><a href="/rankings/fund-assets">See all gold &amp; crypto ETFs</a>.</p>` : ''}
 <p class="note"> Figures as reported (GAAP) in each company’s latest annual report. Not investment advice.</p>`;
 

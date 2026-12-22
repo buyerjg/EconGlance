@@ -1,5 +1,6 @@
 import { rpc, json, cached } from '../_lib.js';
 import { companyName } from '../_fin.js';
+import { FOREIGN } from '../_data_foreign.js';
 
 // GET /api/companies?q=app — company search (ticker prefix or name), 10 results.
 export async function onRequestGet(context) {
@@ -16,6 +17,7 @@ export async function onRequestGet(context) {
       const out = [
         ...etfs.map((r) => ({ t: r.ticker, n: companyName(r.name), k: 'etf' })),
         ...list.map((r) => ({ t: r.ticker, n: companyName(r.name), k: r.kind === 'fund' ? 'fund' : 'co' })),
+        ...FOREIGN.filter(([t, n, w]) => t === up || (q.length > 2 && ` ${n} ${w}`.toLowerCase().includes(` ${q.toLowerCase()}`))).map(([t, n]) => ({ t, n, k: 'co' })),
       ].sort((a, b) => (b.t === up) - (a.t === up)).slice(0, 10);
       return json(out, { maxAge: 3600 });
     } catch (e) {

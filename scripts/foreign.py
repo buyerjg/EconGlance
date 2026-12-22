@@ -13,7 +13,7 @@ FORMS = ('20-F', '20-F/A', '40-F', '40-F/A', '10-K', '10-K/A', '20-FT', '10-KT',
 D, I = 'duration', 'instant'
 TAGS = {
     'ifrs-full': {
-        'revenue': (D, ['Revenue', 'RevenueFromContractsWithCustomers']),
+        'revenue': (D, ['Revenue', 'RevenueFromContractsWithCustomers', 'RevenueFromSaleOfGoods', 'RevenueAndOperatingIncome']),
         'net_income': (D, ['ProfitLossAttributableToOwnersOfParent', 'ProfitLoss']),
         'operating_income': (D, ['ProfitLossFromOperatingActivities']),
         'gross_profit': (D, ['GrossProfit']),
@@ -39,6 +39,9 @@ TAGS = {
         'cash': (I, ['CashAndCashEquivalentsAtCarryingValue']),
     },
 }
+# Banks: cash flow and gross profit say little, and these tag "revenue" in ways that are not comparable, so it is left out.
+BANKS = {'RY', 'TD', 'HSBC', 'UBS', 'MUFG', 'SAN', 'HDB', 'KB', 'SHG', 'NU'}
+NO_REVENUE = {'MUFG', 'SAN', 'KB', 'SHG'}
 day = dt.date.fromisoformat
 
 
@@ -77,7 +80,7 @@ def filed_xbrl(cik, after):
             if not m or not c or not c[1] or el.get('unitRef') not in units or not (el.text or '').strip():
                 continue
             tax = 'ifrs-full' if 'ifrs-full' in m[1] else 'us-gaap' if 'us-gaap' in m[1] else 'own'
-            out.append((tax, m[2], units[el.get('unitRef')], {'start': c[0], 'end': c[1], 'val': float(el.text), 'form': rec['form'][i], 'filed': rec['filingDate'][i], 'accn': accn, 'fp': 'FY'}))
+            out.append((tax, m[2], units[el.get('unitRef')], {'start': c[0], 'end': c[1], 'val': int(float(el.text)) if float(el.text).is_integer() else float(el.text), 'form': rec['form'][i], 'filed': rec['filingDate'][i], 'accn': accn, 'fp': 'FY'}))
     return out
 
 
@@ -133,11 +136,16 @@ def build(ticker, name, cik, facts):
                     merged.update({e: x for e, x in g.items() if e not in merged})
                     used[metric].append(t)
         data[metric] = merged
+    if ticker in NO_REVENUE:
+        data['revenue'] = {}
+    if ticker in BANKS:
+        for k in ('op_cash_flow', 'capex', 'gross_profit'):
+            data[k] = {}
     ends = sorted(set(data['net_income']) | set(data['revenue']), reverse=True)
     if not ends or (dt.date.today() - day(ends[0])).days > 700:
         return None, f'latest annual report too old ({ends[0] if ends else None})'
     ends = ends[:10]
-    if ends[0] not in data['revenue']:
+    if ends[0] not in data['revenue'] and ticker not in NO_REVENUE:
         data['revenue'] = {}
         big = {}
         for tx in facts:

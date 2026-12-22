@@ -7,12 +7,13 @@
   let data = [];
   try { data = JSON.parse(box.dataset.chart || '[]'); } catch (e) { data = []; }
 
+  const cur = box.dataset.cur || '$';
   const fmt = (v) => {
     const a = Math.abs(v), s = v < 0 ? '-' : '';
-    if (a >= 1e12) return s + '$' + (a / 1e12).toFixed(2) + 'T';
-    if (a >= 1e9) return s + '$' + (a / 1e9).toFixed(a >= 1e11 ? 0 : 1) + 'B';
-    if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(0) + 'M';
-    return s + '$' + a.toFixed(0);
+    if (a >= 1e12) return s + cur + (a / 1e12).toFixed(2) + 'T';
+    if (a >= 1e9) return s + cur + (a / 1e9).toFixed(a >= 1e11 ? 0 : 1) + 'B';
+    if (a >= 1e6) return s + cur + (a / 1e6).toFixed(0) + 'M';
+    return s + cur + a.toFixed(0);
   };
 
   function draw() {
@@ -20,7 +21,7 @@
     const rows = data.filter((r) => r[1] != null || r[2] != null);
     if (!rows.length) { area.innerHTML = '<p class="note">No annual figures to chart.</p>'; return; }
     const W = Math.max(300, area.clientWidth || 600), H = 260;
-    const m = { t: 12, r: 8, b: 26, l: 56 };
+    const m = { t: 12, r: 8, b: 26, l: 56 + (cur.length - 1) * 8 };
     const vals = rows.flatMap((r) => [r[1], r[2]]).filter((v) => v != null);
     let y0 = Math.min(0, ...vals), y1 = Math.max(0, ...vals);
     if (y0 === y1) y1 = y0 + 1;

@@ -1,9 +1,7 @@
-// Turned on once the data file exists in R2.
-export const FOREIGN_READY = false;
 // Well-known foreign companies listed in the US: [ticker, name, extra search words, SEC CIK].
 // scripts/foreign.py reads this list and writes fin/foreign/<ticker>.json and fin/foreign.json to R2; functions/_foreign.js renders the pages.
 export const FOREIGN = [
-  ["TSM", "Taiwan Semiconductor (TSMC)", "tsmc chips", 1046179],
+  ["TSM", "Taiwan Semiconductor", "tsmc chips", 1046179],
   ["ASML", "ASML Holding", "chips netherlands", 937966],
   ["NVO", "Novo Nordisk", "ozempic wegovy denmark", 353278],
   ["SAP", "SAP", "software germany", 1000184],
@@ -48,12 +46,10 @@ export const FOREIGN = [
   ["MUFG", "Mitsubishi UFJ Financial", "bank japan", 67088],
   ["SAN", "Banco Santander", "bank spain", 891478],
   ["HDB", "HDFC Bank", "bank india", 1144967],
-  ["IBN", "ICICI Bank", "bank india", 1103838],
   ["KB", "KB Financial Group", "bank korea kookmin", 1445930],
   ["SHG", "Shinhan Financial Group", "bank korea", 1263043],
   ["PKX", "POSCO Holdings", "steel korea", 889132],
   ["SKM", "SK Telecom", "telecom korea", 1015650],
   ["KT", "KT Corp", "telecom korea", 892450],
-  ["SKHY", "SK hynix", "chips memory hbm korea", 2120882],
   ["PHG", "Philips", "medical netherlands", 313216]
 ];

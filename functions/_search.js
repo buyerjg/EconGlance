@@ -15,7 +15,7 @@ import { countySlug } from './property-tax.js';
 import { CCY } from './fx.js';
 import { CC_STATES } from './childcare.js';
 import { MENU } from './_menu.js';
-import { FOREIGN, FOREIGN_READY } from './_data_foreign.js';
+import { FOREIGN } from './_data_foreign.js';
 
 // Plain-word aliases so "inflation" finds CPI and "jobs" finds payrolls.
 const ALIASES = {
@@ -80,7 +80,7 @@ export async function siteSearch(env, q, limit = 10) {
     if (hit(norm(`${m.person} ${m.display_name}`))) people.push({ u: `/investor/${encodeURIComponent(m.slug)}`, t: m.person || m.display_name, s: m.display_name, k: 'Investor' });
   }
   for (const m of members || []) if (hit(norm(`${m.member} congress politician`))) people.push({ u: `/congress-trades/${encodeURIComponent(m.slug)}`, t: m.member, s: `${m.trades} stock trades`, k: 'Congress' });
-  if (FOREIGN_READY)   for (const [t, n, w] of FOREIGN) if (t === up || (q.length > 2 && hit(norm(`${t} ${n} ${w || ''}`)))) (t === up ? exact : secs).push({ u: `/company/${t}`, t, s: n, k: 'Stock' });
+  for (const [t, n, w] of FOREIGN) if (t === up || (q.length > 2 && hit(norm(`${t} ${n} ${w || ''}`)))) (t === up ? exact : secs).push({ u: `/company/${t}`, t, s: n, k: 'Stock' });
   // Listed companies we have no page for: send people to their official filings instead of "no matches".
   const covered = new Set([...exact, ...secs].map((x) => x.t));
   const filings = (others || []).filter((r) => !covered.has(r.ticker)).slice(0, 3).map((r) => ({ u: secLink(r.cik), t: r.ticker, s: `${companyName(r.name)}: filings on SEC.gov`, k: 'SEC.gov' }));
