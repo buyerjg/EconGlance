@@ -514,4 +514,4 @@ table.fc-math { font-size: 14px; } table.fc-math th, table.fc-math td { padding:
 
 /* ---------- Look-through earnings ---------- */
 .own-n { width: 7.5em; font: inherit; font-size: 16px; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raise); color: var(--fg); }
-[data-own-sum] { margin: 0 0 10px; font-size: 18px; } [data-own-log]:empty { display: none; }
+.table-wrap + .panel:has([data-own-sum]) { margin-top: 18px; } [data-own-sum] { margin: 0 0 10px; font-size: 18px; } [data-own-log]:empty { display: none; }

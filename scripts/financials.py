@@ -340,6 +340,14 @@ def graham_rows(conn):
         cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year
                        from company_latest l left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
         base = cur.fetchall()
+    def share_ratio(q0, q1):
+        """Share count of year q1 over year q0: as reported, or implied by net income and EPS in both years
+        where either report is missing (Alphabet, 2016-2021)."""
+        s0, s1 = q0.get('diluted_shares'), q1.get('diluted_shares')
+        if not (s0 and s1):
+            s0, s1 = (q['net_income'] / q['eps_diluted'] if abs(q['eps_diluted']) >= 0.1 and q.get('net_income', 0) * q['eps_diluted'] > 0 else None
+                      for q in (q0, q1))
+        return s1 / s0 if s0 and s1 else None
     out = []
     for cik, ticker, name, fy, fy_end, revenue, streak, div_last in base:
         a, b = ann.get(cik, {}), inst.get(cik, {})
@@ -349,10 +357,8 @@ def graham_rows(conn):
         eps, f, prev = {}, 1.0, None
         for y in sorted(years, reverse=True):
             if prev is not None and prev == y + 1:
-                s0, s1 = a[y].get('diluted_shares'), a[prev].get('diluted_shares')
                 r0, r1 = a[y].get('revenue'), a[prev].get('revenue')
-                if s0 and s1:
-                    f *= split_factor(s1 / s0, (r1 / r0) if r0 and r1 and r0 > 0 else None)
+                f *= split_factor(share_ratio(a[y], a[prev]), (r1 / r0) if r0 and r1 and r0 > 0 else None)
             eps[y] = a[y]['eps_diluted'] / f
             prev = y
         val = lambda k: b[k][1] if k in b else None  # noqa: E731

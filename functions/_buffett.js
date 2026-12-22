@@ -26,14 +26,25 @@ export function tickers(raw) {
 
 // One company. r: row object from graham.json (eps: ten years, oldest first, today's share basis); h: company history from R2.
 export function evaluate(r, h) {
-  const y1 = +String(r.fy).slice(2, 6), eps = r.eps || [];
+  const y1 = +String(r.fy).slice(2, 6), eps = [...(r.eps || [])];
   const by = Object.fromEntries(((h && h.annual) || []).map((a) => [a.period, a.vals || {}]));
   const vals = eps.map((_, i) => by[`CY${y1 - 9 + i}`] || {});
-  const pays = vals.some((v) => +v.dps > 0 || +v.dividends > 0);
+  // Fill a year without reported EPS (American Express before 2019) from net income and shares, on the next year's share basis.
+  for (let i = eps.length - 2; i >= 0; i--) {
+    const v = vals[i], n = vals[i + 1];
+    if (!has(eps[i]) && has(eps[i + 1]) && has(v.net_income) && v.diluted_shares > 0 && n.diluted_shares > 0 && Math.abs(n.diluted_shares / v.diluted_shares - 1) < 0.25 && +n.net_income) {
+      eps[i] = (v.net_income / v.diluted_shares) * (eps[i + 1] / (n.net_income / n.diluted_shares));
+    }
+  }
+  // Profit divided by profit per share must give a steady share count; a jump means a split we missed, so claim nothing.
+  const sh = eps.map((x, i) => (has(x) && Math.abs(x) >= 0.1 && +vals[i].net_income * x > 0 ? vals[i].net_income / x : null)).filter(has);
+  const steady = sh.every((s, i) => !i || (s / sh[i - 1] < 1.8 && s / sh[i - 1] > 0.55));
+  const told = vals.map((v) => (has(v.dps) ? +v.dps : has(v.dividends) ? +v.dividends : null)), first = told.findIndex((q) => q > 0);
+  const pays = first >= 0, none = pays && told.slice(0, first).includes(0); // did not pay before the first dividend
   // Dividends per share on the same share basis as eps: reported per share where there is one, else total cash paid.
   const dps = eps.map((x, i) => {
     const v = vals[i];
-    if (!pays) return h ? 0 : null;
+    if (!pays || (none && i < first)) return h ? 0 : null;
     if (!has(x)) return null;
     if (has(v.dps) && Math.abs(v.eps_diluted) >= 0.05) return (+v.dps * x) / +v.eps_diluted;
     if (has(v.dividends) && +v.net_income) return (+v.dividends * x) / +v.net_income;
@@ -42,13 +53,16 @@ export function evaluate(r, h) {
   const last = eps[9], paid = dps[9];
   // Kept money: the seven years between the first three-year average and the last one.
   const mid = [1, 2, 3, 4, 5, 6, 7];
-  const full = eps.length === 10 && eps.every(has) && mid.every((i) => has(dps[i]));
+  const full = eps.length === 10 && steady && eps.every(has) && mid.every((i) => has(dps[i]));
   const kept7 = full ? sum(mid.map((i) => eps[i] - dps[i])) : null;
   const rise = full ? mean(eps.slice(7)) - mean(eps.slice(0, 3)) : null;
-  const per1 = has(kept7) && kept7 > 0.05 * sum(eps.map(Math.abs)) ? rise / kept7 : null; // almost nothing kept: no ratio
+  // No ratio where little was kept, or where a losing year makes the comparison flattering.
+  const little = full && kept7 < 0.25 * sum(mid.map((i) => Math.abs(eps[i])));
+  const uneven = full && !little && rise > 0 && eps.slice(0, 8).some((x) => x <= 0);
+  const per1 = full && !little && !uneven ? rise / kept7 : null;
   const v = vals[9], bank = !has(r.ca);
   const cash = !bank && has(v.op_cash_flow) && has(v.capex) && r.shares > 0 ? (v.op_cash_flow - Math.abs(v.capex)) / r.shares : null;
-  return { eps: has(last) ? last : null, dps: has(paid) ? paid : null, kept7, rise, per1, full, cash, bank, pays };
+  return { eps: has(last) ? last : null, dps: has(paid) ? paid : null, kept7, rise, per1, full, little, uneven, cash, bank };
 }
 
 async function load(env, want) {
@@ -84,8 +98,9 @@ async function load(env, want) {
 
 const kept = (x) => (has(x.dps) ? x.eps - x.dps : null);
 const verdict = (x) => {
-  if (!x.full) return ['No data', 'flat', 'Fewer than ten years of figures'];
-  if (!has(x.per1)) return ['Little kept', 'flat', 'Paid out nearly everything it earned, or more'];
+  if (!x.full) return ['No data', 'flat', 'Fewer than ten comparable years'];
+  if (x.little) return ['Little kept', 'flat', 'It paid out most of its profit, or lost money, so there is little to judge'];
+  if (x.uneven) return ['Uneven', 'flat', 'A losing year in the period would make the answer look better than it is'];
   return x.per1 >= GOOD ? ['Working', 'up', ''] : x.per1 > 0 ? ['Slow', 'flat', ''] : ['Not working', 'down', ''];
 };
 const cents = (v) => (v < 0 ? `lost ${Math.round(-v * 100)}¢` : `${Math.round(v * 100)}¢`);
@@ -97,7 +112,7 @@ function checks(L) {
     const c2 = x.bank ? '<div class="num-big">—</div><div class="muted small">Not a fair test for banks, insurers and similar companies</div>'
       : !has(x.cash) ? '<div class="num-big">—</div><div class="muted small">Not reported</div>'
       : `<div class="num-big">${usd(x.cash)}</div><div class="muted small">a share after all capital spending, against ${usd(x.eps)} of reported profit</div>`;
-    const c3 = has(yld) ? `<div class="num-big">${yld.toFixed(1)}%</div><div class="muted small">a year in profit at ${usd(px)} a share</div>` : '<div class="num-big">—</div><div class="muted small">No comparable price</div>';
+    const c3 = x.eps <= 0 ? `<div class="num-big">—</div><div class="muted small">It lost money in its latest year${has(px) ? `; price ${usd(px)}` : ''}</div>` : has(yld) ? `<div class="num-big">${yld.toFixed(1)}%</div><div class="muted small">a year in profit at ${usd(px)} a share</div>` : '<div class="num-big">—</div><div class="muted small">No comparable price</div>';
     return `<tr><th scope="row"><a href="${companyLink(t)}">${e(t)}</a><div class="muted small">${e(companyName(r.name))}</div></th><td>${c1}</td><td>${c2}</td><td>${c3}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
@@ -105,10 +120,10 @@ function checks(L) {
 const fyEnd = (r) => (r.fy_end ? new Date(r.fy_end + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : String(r.fy).slice(2));
 
 function mine(L) {
-  const rows = L.rows.map(({ t, r, x }) => `<tr data-own="${e(t)}" data-eps="${x.eps}" data-dps="${has(x.dps) ? x.dps : ''}"><th scope="row"><a href="${companyLink(t)}">${e(t)}</a><div class="muted small">Year to ${e(fyEnd(r))}</div></th><td><input type="number" min="0" step="any" inputmode="decimal" aria-label="Shares of ${e(t)} you own" class="own-n"></td><td class="num">${usd(x.eps)}</td><td class="num">${usd(x.dps)}</td><td class="num">${usd(kept(x))}</td><td class="num" data-out>—</td></tr>`).join('');
+  const rows = L.rows.map(({ t, r, x }) => `<tr data-own="${e(t)}" data-eps="${x.eps}" data-dps="${has(x.dps) ? x.dps : ''}"><th scope="row"><a href="${companyLink(t)}">${e(t)}</a><div class="muted small">Year to ${e(fyEnd(r))}</div></th><td><input type="number" min="0" step="any" inputmode="decimal" aria-label="Shares of ${e(t)} you own" class="own-n"></td><td class="num" data-out>—</td><td class="num">${usd(x.eps)}</td><td class="num">${usd(x.dps)}</td><td class="num">${usd(kept(x))}</td></tr>`).join('');
   return `<div id="result"><h2>Your statement</h2>
-<p>Type how many shares you own. The figures are for one share, from each company’s latest annual report; the last column is your part.</p>
-<div class="table-wrap"><table data-own-table><thead><tr><th>Company</th><th>Shares you own</th><th class="num">Profit</th><th class="num">Paid out</th><th class="num">Kept</th><th class="num">Your profit</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p>Type how many shares you own. “Your profit” is your part of what the company earned. The other figures are for one share, from its latest annual report.</p>
+<div class="table-wrap"><table data-own-table><thead><tr><th>Company</th><th>Shares you own</th><th class="num">Your profit</th><th class="num">Per share</th><th class="num">Paid out</th><th class="num">Kept</th></tr></thead><tbody>${rows}</tbody></table></div>
 <div class="panel" aria-live="polite"><p data-own-sum>Enter your share counts to see your total.</p><p class="mq-actions"><button type="button" class="btn" data-own-save hidden>Save today’s total</button> <button type="button" class="link-btn" data-own-clear hidden>Clear everything</button></p><ul class="mini" data-own-log></ul></div>
 <p class="note">Your share counts and saved totals stay in this browser. We never see them.</p>
 <h2 id="checks">Three questions for each company</h2>
@@ -119,10 +134,10 @@ function berkshire(L) {
   const T = (f) => sum(L.rows.map((q) => q.own * (f(q.x) || 0)));
   const total = T((x) => x.eps), paid = T((x) => x.dps), q = day(L.berk.period);
   const loss = L.rows.filter((r) => r.x.eps < 0).map((r) => companyName(r.r.name));
-  const rows = L.rows.map(({ t, r, x, own }) => `<tr><th scope="row"><a href="${companyLink(t)}">${e(companyName(r.name))}</a></th><td class="num">${(own / 1e6).toFixed(1)}M</td><td class="num"><strong>${money(own * x.eps)}</strong></td><td class="num">${has(x.dps) ? money(own * x.dps) : '—'}</td><td class="num">${has(x.dps) ? money(own * kept(x)) : '—'}</td></tr>`).join('');
+  const rows = L.rows.map(({ t, r, x, own }) => `<tr><th scope="row"><a href="${companyLink(t)}">${e(companyName(r.name))}</a></th><td class="num"><strong>${money(own * x.eps)}</strong></td><td class="num">${has(x.dps) ? money(own * x.dps) : '—'}</td><td class="num">${has(x.dps) ? money(own * kept(x)) : '—'}</td><td class="num">${(own / 1e6).toFixed(1)}M</td></tr>`).join('');
   return `<h2 id="berkshire">Berkshire’s own statement</h2>
 <p>Here is the method on Berkshire Hathaway’s ${L.rows.length} largest US-listed holdings that we have figures for, ${L.share.toFixed(0)}% of its reported stock portfolio. For the shares it held on ${e(q)}, its part of those companies’ latest yearly profit was <strong>${moneyWords(total)}</strong>. About ${moneyWords(paid)} of that was paid out as dividends. The other ${moneyWords(total - paid)} stayed inside the companies, where most investors never think to count it.${loss.length ? ` The total includes a loss at ${e(loss.join(' and '))}.` : ''}</p>
-<div class="table-wrap"><table><thead><tr><th>Company</th><th class="num">Shares</th><th class="num">Berkshire’s part of the profit</th><th class="num">Paid out</th><th class="num">Kept</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Company</th><th class="num">Its part of profit</th><th class="num">Paid out</th><th class="num">Kept</th><th class="num">Shares held</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">Shares from Berkshire’s 13F filing with the SEC. See its <a href="/investor/berkshire-hathaway">full portfolio and latest trades</a>.</p>
 <h2 id="checks">Three questions for each company</h2>
 ${checks(L)}`;
@@ -134,7 +149,7 @@ export async function lookThrough(env, url) {
   try { L = await load(env, list.length ? list : null); } catch (err) { L = null; }
   if (!L) return html(page({ title: `Look-through earnings | ${SITE_NAME}`, description: '', body: '<h1>Look-through earnings</h1><p class="note">Data is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
 
-  const missed = L.miss.length ? `<p class="notice">No annual figures for ${e(L.miss.join(', '))}. We cover US-listed companies that file 10-K reports, so funds and most foreign companies are missing.</p>` : '';
+  const missed = L.miss.length ? `<p class="notice">No yearly profit per share on file for ${e(L.miss.join(', '))}. We cover US-listed companies that file 10-K reports. Funds, most foreign companies and a few companies with several share classes are missing.</p>` : '';
   const main = list.length ? missed + (L.rows.length ? mine(L) : '') : L.rows.length ? berkshire(L) : '';
   const faq = [
     ['What are look-through earnings?', 'Your part of everything the companies you own earned, whether or not they paid it to you. If a company earns $5 a share and pays a $2 dividend, your brokerage account shows $2. The other $3 was also earned for you; the company kept it.'],
