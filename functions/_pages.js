@@ -39,13 +39,16 @@ const PAGES = {
     body: (env) => `<h1>Privacy policy</h1>
 <div class="prose">
 <p class="note">Last updated ${UPDATED}</p>
-<p>This policy explains what information EconGlance (“we”) collects when you use econglance.pages.dev and any domain we move to, and what we do with it.</p>
+<p>This policy explains what information EconGlance (“we”) collects when you use econglance.com, and what we do with it.</p>
 <h2>If you just read the site</h2>
 <p>You can use most of EconGlance without an account. We do not ask for your name. Our hosting provider, Cloudflare, processes standard request data such as your IP address, browser type and the pages you request in order to deliver the site, keep it secure and block abusive traffic. We use this only in aggregate and do not use it to identify you.</p>
 <p>Your browser stores your light or dark theme choice on your device. It is never sent to us.</p>
 <h2>If you create an account</h2>
 <p>To sign in, you give us your email address and we send you a sign-in link. Accounts are managed by our authentication provider, Supabase. We store your email address, when your account was created and when you last signed in. A sign-in token is kept in your browser so you stay signed in. We use your email only to sign you in and, rarely, to tell you about important changes to the service. We do not sell it or share it for marketing.</p>
 <p>You can ask us to delete your account at any time by writing to ${contactLine(env)}.</p>
+<h2>If you sign up for our emails</h2>
+<p>When you subscribe to the weekly brief or to filing alerts, we store your email address, the emails and investors you chose, the page you signed up from, and the dates you signed up and confirmed. Our email provider, Kit, receives your address and choices so it can send you the confirmation message and the emails you asked for. Kit may record whether an email is opened and which links are clicked. We do not sell your address or share it for anyone else’s marketing.</p>
+<p>Every email has an unsubscribe link. Unsubscribing stops the emails; to have your address deleted from our records as well, write to ${contactLine(env)}.</p>
 <h2>If you make a forecast</h2>
 <p>When you save a forecast on the <a href="/forecast">forecast page</a>, your browser creates a random ID and we store that ID, the release, the number you entered and when you saved it. We do not store your name, email or IP address with it, and it is not linked to your account. Your forecasts and the ID are also kept in your browser so the page can show how you did; clearing your browser data removes them there. We show other visitors only totals, such as the median.</p>
 <h2>Advertising</h2>
@@ -54,11 +57,12 @@ const PAGES = {
 <ul>
 <li>Cloudflare, Inc. — hosting, content delivery and security</li>
 <li>Supabase, Inc. — database and sign-in accounts</li>
+<li>Kit, Inc. — sending email to subscribers</li>
 <li>Google LLC — advertising, when ads are shown</li>
 </ul>
 <p>These companies may process data in the United States and other countries.</p>
 <h2>How long we keep it</h2>
-<p>We keep account data until you delete your account. Hosting logs are kept by Cloudflare for a limited period under its own policy.</p>
+<p>We keep account data until you delete your account, and email subscription data until you ask us to delete it. Hosting logs are kept by Cloudflare for a limited period under its own policy.</p>
 <h2>Your rights</h2>
 <p>Depending on where you live, including under California law and the GDPR, you may have the right to see, correct, delete or move your personal information, and to object to certain uses. We do not sell personal information. To make a request, write to ${contactLine(env)}; we will respond within 30 days.</p>
 <h2>Children</h2>
