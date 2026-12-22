@@ -36,7 +36,7 @@ export async function onRequestGet(context) {
   const F = d.foreign;
   const name = F ? d.name : companyName(d.name);
   // Our formatters write "$"; foreign companies are shown in the currency they report in.
-  const cur = (t) => (F ? String(t).split('$').join(F.symbol).replace(/(₩\d+)\.\d\d(?![\d.]|[TBMK]| [tbm]illion)/g, '$1') : t);
+  const cur = (t) => (F ? String(t).split('$').join(F.symbol).replace(/(₩\d+)\.\d\d(?![\d.]|[TBMK]| (?:tr|b|m)illion)/g, '$1') : t);
   const s = d.summary || {};
   const fy = fyName(s.fy_end);
   const fin = renderFinancials(d);
