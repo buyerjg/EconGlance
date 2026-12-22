@@ -412,7 +412,7 @@ def munger_rows(conn):
             end = ends.get(cik, {}).get(y)
             for m, pts in bal.get(cik, {}).items() if end else ():
                 d, v = min(pts, key=lambda x: abs((x[0] - end).days))
-                if abs((d - end).days) <= 100:
+                if abs((d - end).days) <= 190:
                     b.setdefault(y, {})[m] = v
 
         def debt(y):  # (long-term debt, reported?)
