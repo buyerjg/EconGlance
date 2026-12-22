@@ -507,7 +507,7 @@ def extra_balances(today):
 
 
 def book_rows(conn, extra):
-    """Per-company figures for the Lynch, Fisher, Pabrai and Dorsey playbooks (functions/_books.js and the pages set the cut-offs).
+    """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
     (two-year averages with six to eight years of data), so one odd year does not decide it."""
@@ -540,17 +540,26 @@ def book_rows(conn, extra):
     out = []
     for cik, ticker, name, fy, fy_end, revenue, streak, div_last in base:
         a, y1 = ann.get(cik, {}), int(fy[2:])
+        for q in a.values():  # profit missing from the SEC frames but implied by earnings per share
+            if 'net_income' not in q and q.get('eps_diluted') and q.get('diluted_shares'):
+                q['net_income'] = q['eps_diluted'] * q['diluted_shares']
         if 'net_income' not in a.get(y1, {}) or y1 not in ends.get(cik, {}):
             continue
-        # Unbroken run of fiscal years with revenue and profit, up to ten. Followed by end date, because a year that
-        # ends in early July one time and late June the next skips a calendar label.
-        ys, e_ = [y1], ends[cik]
+        # Run of fiscal years with revenue and profit, up to ten. Followed by end date, because a year that ends in early
+        # July one time and late June the next skips a calendar label. One missing year in the run is tolerated.
+        ys, e_, gap = [y1], ends[cik], False
         while len(ys) < 10:
-            y0 = next((y for y in (ys[0] - 1, ys[0] - 2) if y in e_ and 340 <= (e_[ys[0]] - e_[y]).days <= 390 and all(k in a.get(y, {}) for k in ('revenue', 'net_income'))), None)
+            def before(lo, hi):
+                return next((y for y in range(ys[0] - 1, ys[0] - 4, -1) if y in e_ and lo <= (e_[ys[0]] - e_[y]).days <= hi and all(k in a.get(y, {}) for k in ('revenue', 'net_income'))), None)
+            y0 = before(340, 390)
+            if y0 is None and not gap:
+                y0, gap = before(700, 760), True
             if y0 is None:
                 break
             ys.insert(0, y0)
         n = len(ys)
+        yrs = lambda p, q: (e_[q] - e_[p]).days / 365.25  # noqa: E731
+        near = lambda p, q: yrs(p, q) < 1.1  # consecutive years  # noqa: E731
 
         def at(y, m, days=190):  # balance-sheet figure closest to a fiscal year-end
             end, pts = ends.get(cik, {}).get(y), bal.get(cik, {}).get(m)
@@ -592,7 +601,7 @@ def book_rows(conn, extra):
             lo, hi = [get(y) for y in ys[:k]], [get(y) for y in ys[-k:]]
             if any(v is None for v in lo + hi) or mean(lo) <= 0 or mean(hi) <= 0:
                 return None
-            return 100 * ((mean(hi) / mean(lo)) ** (1 / (n - k)) - 1)
+            return 100 * ((mean(hi) / mean(lo)) ** (1 / mean([yrs(p, q) for p, q in zip(ys[:k], ys[-k:])])) - 1)
         rev, ni = (lambda y: a[y]['revenue']), (lambda y: a[y]['net_income'])
         steps = list(zip(ys, ys[1:]))
         eps_down = sum(1 for p, q in steps if p in eps and q in eps and eps[q] < eps[p])
@@ -607,8 +616,8 @@ def book_rows(conn, extra):
         e3 = [eps.get(y) for y in ys[-6:-3]] if n >= 6 else []
         eg3 = None
         if e3 and all(v is not None for v in e3) and all(y in eps for y in ys[-3:]) and mean(e3) > 0 and mean([eps[y] for y in ys[-3:]]) > 0:
-            eg3 = 100 * ((mean([eps[y] for y in ys[-3:]]) / mean(e3)) ** (1 / 3) - 1)
-        rg3 = 100 * ((rev(y1) / rev(ys[-4])) ** (1 / 3) - 1) if n >= 4 and rev(ys[-4]) > 0 and rev(y1) > 0 else None
+            eg3 = 100 * ((mean([eps[y] for y in ys[-3:]]) / mean(e3)) ** (1 / mean([yrs(p, q) for p, q in zip(ys[-6:-3], ys[-3:])])) - 1)
+        rg3 = 100 * ((rev(y1) / rev(ys[-4])) ** (1 / yrs(ys[-4], y1)) - 1) if n >= 4 and rev(ys[-4]) > 0 and rev(y1) > 0 else None
         losses = [y for y in ys if ni(y) <= 0]
         op = {y: a[y]['operating_income'] for y in ys if 'operating_income' in a[y]}
         cfo = {y: a[y]['op_cash_flow'] for y in ys if 'op_cash_flow' in a[y]}
@@ -627,6 +636,7 @@ def book_rows(conn, extra):
             m = {y: 100 * src[y] / rev(y) for y in ys if y in src and rev(y) > 0}
             k = 3 if n >= 9 else 2
             return (mean([m[y] for y in ys[:k]]), mean([m[y] for y in ys[-k:]])) if n >= 6 and all(y in m for y in ys[:k] + ys[-k:]) else None
+        om = {y: 100 * op[y] / rev(y) for y in op if rev(y) > 0}
         mg, kind = margin(op), 'op'
         if mg is None:
             mg, kind = margin({y: ni(y) for y in ys}), 'net'
@@ -651,8 +661,8 @@ def book_rows(conn, extra):
         dps = a[y1].get('dps')
         paid = abs(a[y1]['dividends']) if a[y1].get('dividends') else None
         out.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, r(rev(y1) / 1e6), r(now / 1e6, 2),
-                    r(growth(rev)), r(growth(eps.get)), r(pct(rev(y1), a[ys[-2]]['revenue'] if n > 1 else None)),
-                    r(eps.get(y1), 3), r(eps.get(ys[-2]) if n > 1 else None, 3), r(mean([eps[y] for y in k3]), 3) if n >= 3 and all(y in eps for y in k3) else None,
+                    r(growth(rev)), r(growth(eps.get)), r(pct(rev(y1), a[ys[-2]]['revenue'] if n > 1 and near(ys[-2], y1) else None)),
+                    r(eps.get(y1), 3), r(eps.get(ys[-2]) if n > 1 and near(ys[-2], y1) else None, 3), r(mean([eps[y] for y in k3]), 3) if n >= 3 and all(y in eps for y in k3) else None,
                     len(losses), n - 1 - ys.index(losses[-1]) if losses else None, eps_down, eps_drop, rev_down, r(100 * fall), r(back, 0), r(rg3), r(eg3),
                     sum(1 for v in op.values() if v > 0) if op else None, len(op), sum(1 for v in cfo.values() if v > 0), len(cfo),
                     sum(1 for v in fcf.values() if v > 0), len(fcf),
@@ -664,12 +674,12 @@ def book_rows(conn, extra):
                     r(ltd / 1e6) if ltd is not None else None, r(beyond / 1e6) if beyond is not None else None, r(eq[y1] / 1e6) if eq[y1] is not None else None,
                     r((cash or 0) / 1e6) if cash is not None else None, r(sec_ / 1e6) if sec_ is not None else None,
                     r(pct(at(y1, 'inventory', 45), at(yp, 'inventory', 45))), r(pct(at(y1, 'receivables', 45), at(yp, 'receivables', 45))),
-                    r(mg[0]) if mg else None, r(mg[1]) if mg else None, kind, r(mean(rnd)) if len(rnd) == 3 else None,
+                    r(mg[0]) if mg else None, r(mg[1]) if mg else None, kind, r(om.get(y1)), r(mid(list(om.values()))) if len(om) >= 3 else None, r(mean(rnd)) if len(rnd) == 3 else None,
                     r(chg), r(chg3), r(dps / f[y1], 3) if dps and dps > 0 and y1 in f else None, streak, div_last, r(100 * paid / ni(y1), 0) if paid and ni(y1) > 0 else None,
                     r(pct(cfo.get(y1), cfo.get(y3)), 0) if y3 in ys else None, r(pct(ni(y1), a.get(y3, {}).get('net_income')), 0) if y3 in ys else None, int(fin)])
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
-                     'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
+                     'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
                      'cfo3', 'ni3', 'fin'], 'built': dt.date.today().isoformat(), 'rows': out}
 
 
@@ -751,11 +761,6 @@ def main():
         z = base64.b64encode(gzip.compress(books, 9)).decode()
         for i in range(0, len(z), 8000):
             print('BOOKS', z[i:i + 8000], flush=True)
-        with conn.cursor() as cur:  # largest companies with a year missing
-            for q in json.loads(books)['rows'][:]:
-                if q[6] > 9000 and q[5] < 10:
-                    cur.execute("select period, max(end_date), string_agg(metric || case when metric in ('revenue','net_income') then '=' || (val / 1e6)::int else '' end, ' ' order by metric) filter (where metric in ('revenue','net_income','eps_diluted','diluted_shares')) from fv where cik = %s and period ~ '^CY[0-9]{4}$' group by 1 order by 1 desc limit 11", (q[0],))
-                    print('GAPS', q[1], q[5], [(x[0], str(x[1]), x[2]) for x in cur.fetchall()], flush=True)
         for cik in list(hist)[:25]:
             open(f'{OUT}/company/{cik}.json', 'wb').write(hist[cik])
         try:
