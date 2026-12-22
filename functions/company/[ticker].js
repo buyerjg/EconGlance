@@ -2,6 +2,8 @@ import { rpc, escapeHtml as e } from '../_lib.js';
 import { companyData } from '../_company_data.js';
 import { filingUrl } from '../earnings-calendar.js';
 import { page, html, SITE_NAME } from '../_layout.js';
+import { companyChart } from '../_partner.js';
+import { indexable } from '../_indexable.js';
 import { TICKER, companyName, money, moneyWords, pct, eps, dateText, fyName, renderFinancials, renderFund, companyLink, etfLink, etfName, investorLink, quarterName, changeCell } from '../_fin.js';
 
 // GET /company/:ticker — annual financials from SEC filings (latest 5 years; all years with a free account).
@@ -70,6 +72,7 @@ export async function onRequestGet(context) {
 </section>
 ${more ? `<p class="login-hint" id="fin-more"><button type="button" class="link-btn" id="fin-all">Show all ${d.years_available} years</button> — free with an account. <a href="/login">Sign in</a></p>` : ''}
 
+${indexable(`/company/${d.ticker}`) ? companyChart(d.ticker, d.exchange) : ''}
 <div id="fin-tables" data-ticker="${e(d.ticker)}">${fin.html}</div>
 ${earningsBlock(earn, companyName(d.name))}
 ${investorsHtml}

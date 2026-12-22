@@ -1,6 +1,7 @@
 import { rpc, escapeHtml as e } from '../_lib.js';
 import { companyData } from '../_company_data.js';
 import { page, html, SITE_NAME } from '../_layout.js';
+import { etfChart } from '../_partner.js';
 import { pairSlug } from '../etf-compare.js';
 import { TICKER, money, moneyWords, dateText, etfName, etfLink, etfReturns, renderEtfHoldings, companyLink } from '../_fin.js';
 
@@ -50,6 +51,7 @@ export async function onRequestGet(context) {
 <h1>${e(name)} (${e(d.ticker)}) holdings</h1>
 <p class="lede">${lede}</p>
 <div class="stat-row">${stats}</div>
+${etfChart(d.ticker)}
 <h2 id="holdings">Top holdings</h2>
 <div id="etf-holdings" data-ticker="${e(d.ticker)}">${renderEtfHoldings(d)}</div>
 <p class="login-hint" id="etf-more"><button type="button" class="link-btn" id="etf-all">Show top 50 holdings</button> — free with an account. <a href="/login">Sign in</a></p>

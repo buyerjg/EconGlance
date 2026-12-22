@@ -53,6 +53,7 @@ const PAGES = {
 <h2>If you make a forecast</h2>
 <p>When you save a forecast on the <a href="/forecast">forecast page</a>, your browser creates a random ID and we store that ID, the release, the number you entered and when you saved it. We do not store your name, email or IP address with it, and it is not linked to your account. Your forecasts and the ID are also kept in your browser so the page can show how you did; clearing your browser data removes them there. We show other visitors only totals, such as the median.</p>
 <h2>Advertising</h2>
+<p>Some links, marked “Paid link”, are partner links. We are a TradingView partner: if you follow such a link and later buy a plan, we may earn a commission. The link carries our partner number and the type of page you came from, nothing about you. TradingView may set its own cookies once you are on its site.</p>
 <p>We may show ads to keep the site free. When we do, third-party vendors, including Google, use cookies to serve ads based on your prior visits to this and other websites. Google’s advertising cookies let it and its partners serve ads based on your visits here and elsewhere. You can opt out of personalized advertising in <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a>, or opt out of some other vendors at <a href="https://www.aboutads.info/choices/" rel="noopener">aboutads.info</a>. Visitors in the European Economic Area, the UK and Switzerland will be asked for consent before personalized ads are shown.</p>
 <h2>Who processes data for us</h2>
 <ul>
