@@ -1,5 +1,6 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
+import { teaser } from './_forecast.js';
 
 // Decision days of scheduled FOMC meetings (second day). Sources: Federal Reserve meeting calendars; 2027 as revised Nov. 12, 2026.
 // The Oct. 26-27, 2027 meeting has no policy decision and is not listed.
@@ -36,6 +37,7 @@ export async function onRequestGet({ env, request }) {
   const rows = [...DECISIONS].reverse().map((x) => { const o = outcome(d[x]); return `<tr${x === next ? ' class="changed"' : ''}><td><a href="/fomc/${x.slice(0, 7)}">${day(x)}</a></td><td>${o ? o.short : x >= t ? 'Upcoming' : 'Pending data'}</td><td class="num">${o ? rng(d[x].lo_after, d[x].hi_after) : '—'}</td><td>${SEP.has(x) ? 'Yes' : ''}</td></tr>`; }).join('');
   const body = `<h1>FOMC meetings and Fed rate decisions, 2025–2027</h1>
 <p class="lede">The Federal Open Market Committee sets the federal funds rate. ${next ? `Its next decision is due on ${day(next)} at 2 p.m. Eastern.` : ''} Each meeting page shows what the Fed decided and how Treasury yields, the prime rate and mortgage rates moved afterward.</p>
+${teaser('fed')}
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Decision date</th><th>Decision</th><th class="num">Target range after</th><th>Projections</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p>Related: <a href="/fed-rate">Fed rate history since 1982</a> · <a href="/treasury-yields">Treasury yields</a> · <a href="/mortgage-rates">mortgage rates</a></p>
 <p class="note">Sources: Federal Reserve meeting calendars and press releases; target range and market rates from the Federal Reserve and Freddie Mac via FRED. The October 26–27, 2027 meeting is devoted to a review of policy strategy and has no rate decision.</p>`;
@@ -75,6 +77,7 @@ export async function meeting({ env, params, request }) {
 <div class="stat"><div class="stat-label">Range before</div><div class="stat-value">${rng(x.lo_before, x.hi_before)}</div></div>
 <div class="stat"><div class="stat-label">Range after</div><div class="stat-value">${o ? rng(x.lo_after, x.hi_after) : '—'}</div></div>
 </div>
+${future ? teaser('fed') : ''}
 <h2 id="markets">${o ? 'How rates reacted' : 'Rates going into the meeting'}</h2>
 <div class="table-wrap"><table><thead><tr><th>Rate</th><th class="num">Before</th><th class="num">After</th><th class="num">Change</th><th class="num">4 weeks later</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">“Before” is the last reading before the decision day; “after” is the decision-day close for Treasury yields and the next published value for the prime rate and the weekly mortgage survey.</p>

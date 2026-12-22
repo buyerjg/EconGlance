@@ -363,3 +363,54 @@ table.heat th, table.heat td { padding: 4px 6px; font-size: 13px; }
 .hub-wrap { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 14px; }
 .hub-wrap summary { cursor: pointer; font-weight: 600; font-size: 17px; }
 .hub-wrap .hub { margin-top: 0; }
+
+/* ---------- forecast challenge ---------- */
+.fc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; }
+.fc-card { background: var(--raise); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; scroll-margin-top: 110px; }
+.fc-card:target { border-color: var(--accent); }
+.fc-card h3 { font-family: var(--serif); font-size: 18px; font-weight: 650; color: var(--fg); margin: 0; line-height: 1.3; }
+.fc-when { font-size: 14px; color: var(--muted); margin: 4px 0 8px; }
+.fc-what { font-size: 14px; color: var(--muted); margin: 6px 0 12px; }
+.fc-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.fc-chart .axis { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.fc-line { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linejoin: round; }
+.fc-pt { fill: var(--muted); }
+.fc-zero { stroke: var(--line); }
+.fc-slot { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+.fc-ext { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 4 3; }
+.fc-hand { cursor: ns-resize; touch-action: none; }
+.fc-hit { fill: transparent; }
+.fc-dot { fill: var(--accent); stroke: var(--raise); stroke-width: 2; }
+.fc-record[hidden] { display: none; }
+.fc-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fc-row .btn { padding: 10px 12px; }
+.fc-num { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg); }
+.fc-num button { width: 36px; border: 0; background: var(--panel); color: var(--fg); font: inherit; font-size: 20px; cursor: pointer; }
+.fc-num label { display: inline-flex; align-items: center; padding-right: 9px; }
+.fc-num input { width: 2.9em; border: 0; background: transparent; color: var(--fg); font-family: var(--serif); font-size: 22px; font-weight: 700; text-align: right; padding: 7px 3px 7px 2px; appearance: textfield; -moz-appearance: textfield; }
+.fc-num input::-webkit-inner-spin-button, .fc-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fc-num:focus-within { border-color: var(--accent); }
+.fc-num input:focus { outline: none; }
+.fc-unit { color: var(--muted); }
+.fc-pick { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
+.fc-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.fc-pick span { display: block; padding: 7px 11px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; font-size: 15px; }
+.fc-pick input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.fc-pick input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-card.closed .fc-row { opacity: .55; }
+.fc-msg { margin: 10px 0 0; font-size: 14px; }
+.fc-msg:empty { display: none; }
+.fc-crowd { font-size: 14px; margin-top: 8px; }
+.fc-crowd p { margin: 0 0 6px; color: var(--muted); }
+.fc-crowd strong { color: var(--fg); }
+.fc-bars { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+.fc-bars li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 66px; text-align: center; }
+.fc-bars i { display: block; background: var(--line); border-radius: 2px 2px 0 0; }
+.fc-bars .me i { background: var(--accent); }
+.fc-bars span { font-size: 10px; color: var(--muted); padding-top: 3px; white-space: nowrap; }
+.fc-bars .me span { color: var(--fg); font-weight: 600; }
+.fc-card details.more { margin-top: 8px; font-size: 14px; }
+.fc-card details.more p { margin: 4px 0 8px; }
+table.fc-math { font-size: 14px; } table.fc-math th, table.fc-math td { padding: 5px 6px; } table.fc-math th { white-space: normal; font-weight: 500; color: var(--muted); }
+.fc-results td { vertical-align: top; } .fc-results .fc-you { white-space: normal; min-width: 9em; }
+.fc-teaser { background: color-mix(in srgb, var(--accent) 9%, var(--bg)); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; padding: 10px 14px; margin: 22px 0 0; max-width: 46em; }

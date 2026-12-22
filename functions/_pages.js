@@ -1,7 +1,7 @@
 import { escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 
-const UPDATED = 'November 28, 2026';
+const UPDATED = 'December 22, 2026';
 
 function contactLine(env) {
   const m = env && env.CONTACT_EMAIL;
@@ -46,6 +46,8 @@ const PAGES = {
 <h2>If you create an account</h2>
 <p>To sign in, you give us your email address and we send you a sign-in link. Accounts are managed by our authentication provider, Supabase. We store your email address, when your account was created and when you last signed in. A sign-in token is kept in your browser so you stay signed in. We use your email only to sign you in and, rarely, to tell you about important changes to the service. We do not sell it or share it for marketing.</p>
 <p>You can ask us to delete your account at any time by writing to ${contactLine(env)}.</p>
+<h2>If you make a forecast</h2>
+<p>When you save a forecast on the <a href="/forecast">forecast page</a>, your browser creates a random ID and we store that ID, the release, the number you entered and when you saved it. We do not store your name, email or IP address with it, and it is not linked to your account. Your forecasts and the ID are also kept in your browser so the page can show how you did; clearing your browser data removes them there. We show other visitors only totals, such as the median.</p>
 <h2>Advertising</h2>
 <p>We may show ads to keep the site free. When we do, third-party vendors, including Google, use cookies to serve ads based on your prior visits to this and other websites. Google’s advertising cookies let it and its partners serve ads based on your visits here and elsewhere. You can opt out of personalized advertising in <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a>, or opt out of some other vendors at <a href="https://www.aboutads.info/choices/" rel="noopener">aboutads.info</a>. Visitors in the European Economic Area, the UK and Switzerland will be asked for consent before personalized ads are shown.</p>
 <h2>Who processes data for us</h2>
@@ -78,6 +80,8 @@ const PAGES = {
 <p>We take data from official public sources and work to present it correctly, but data can be delayed, revised or wrong, and we may make errors. The site is provided “as is”, without warranties of any kind, including accuracy, completeness or fitness for a particular purpose.</p>
 <h2>Using the site</h2>
 <p>You may read the site and share links to it, and quote reasonable amounts with a link back to the page. You may not scrape, copy in bulk, or resell the site’s content or data, use automated tools to download it, interfere with the site’s operation, or try to get around access limits. Underlying government data remains in the public domain and can be obtained from its original source.</p>
+<h2>Forecasts</h2>
+<p>The forecast page is free and offers no prizes. Forecasts and results have no cash value and cannot be exchanged, sold or redeemed. Median forecasts come from visitors, not from professional economists, and are not predictions by EconGlance. We may remove forecasts that look automated.</p>
 <h2>Accounts</h2>
 <p>You are responsible for activity under your account. We may suspend accounts that break these terms or harm the service.</p>
 <h2>Third parties</h2>

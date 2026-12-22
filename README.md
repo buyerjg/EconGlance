@@ -74,6 +74,15 @@ A GitHub Actions job (`.github/workflows/congress.yml`, twice a day) reads the H
 
 `.github/workflows/aca.yml` downloads the CMS QHP Landscape file each November/December, summarizes premiums by county (cheapest bronze/silver/gold and benchmark silver at the ages CMS lists) and loads them with `tt_aca_load` (needs the same `SUPABASE_SECRET_KEY` repository secret). Tax credit rules live in `functions/_aca.js` (IRS applicable percentages and HHS poverty guidelines) and must be updated each year. Pages: `/health-insurance`, `/health-insurance/<state>`.
 
+## Forecast challenge
+
+`/forecast`: visitors forecast the next core PCE, jobs, unemployment, CPI, Fed decision and advance GDP number. No accounts, no prizes, nothing of value (keep it that way: prizes or redeemable points can make it gambling or a regulated contest).
+
+- Questions come from the release calendars (`functions/_forecast.js`), so new months need no work until the 2027 dates run out.
+- `briefing.fc_calls` holds one row per browser ID and question; `briefing.fc_results` holds the last published number before the release and the first published number after it. Functions: `tt_fc_state`, `tt_fc_submit` (at most 60 new forecasts a minute), `tt_fc_tick`.
+- The Worker cron (`forecastTick`) stores results every 10 minutes after a release until the number is in. FRED is refreshed right after each release for the days listed in `briefing.release_days`.
+- How many people used it: `select question, count(*) from briefing.fc_calls group by 1`.
+
 ## Email
 
 - Sign-ups are stored in Supabase (`briefing.subscribers`, `sub_follows`) and, when Kit is set up, sent to **Kit** (kit.com), which is free for up to 10,000 subscribers with unlimited sends.

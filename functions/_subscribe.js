@@ -18,7 +18,7 @@ export async function readForm(request) {
 }
 
 // Turnstile check, only once the TURNSTILE_SECRET secret is set in Cloudflare.
-async function humanCheck(env, token) {
+export async function humanCheck(env, token) {
   if (!env.TURNSTILE_SECRET) return true;
   if (!token) return false;
   try {

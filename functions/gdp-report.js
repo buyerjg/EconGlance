@@ -2,6 +2,7 @@ import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { lineChart } from './_svg.js';
 import { GDP_RELEASES } from './econ-calendar.js';
+import { teaser } from './_forecast.js';
 
 const FIRST = '2022-q1';
 const PARTS = [['DPCERY2Q224SBEA', 'Consumer spending'], ['A006RY2Q224SBEA', 'Business and housing investment'], ['A014RY2Q224SBEA', '  of which: change in inventories'], ['A822RY2Q224SBEA', 'Government spending'], ['A019RY2Q224SBEA', 'Net exports']];
@@ -36,7 +37,7 @@ async function report({ env, request }, slug) {
   if (growth == null) {
     const rel = GDP_RELEASES.find((r) => r[0] === q);
     if (!rel) return notFound();
-    const body = `<p class="crumbs"><a href="/gdp">GDP reports</a></p><h1>GDP for ${label(base)}: first estimate due ${day(rel[1])}</h1><p class="lede">The Bureau of Economic Analysis publishes its advance estimate of US economic growth in the ${longLabel(base)} on ${day(rel[1])} at 8:30 a.m. Eastern, followed by second and third estimates. This page fills in automatically once data are published.</p><p><a href="/economic-calendar">Economic calendar</a> · <a href="/gdp">Latest GDP report</a></p>`;
+    const body = `<p class="crumbs"><a href="/gdp">GDP reports</a></p><h1>GDP for ${label(base)}: first estimate due ${day(rel[1])}</h1><p class="lede">The Bureau of Economic Analysis publishes its advance estimate of US economic growth in the ${longLabel(base)} on ${day(rel[1])} at 8:30 a.m. Eastern, followed by second and third estimates. This page fills in automatically once data are published.</p><p><a href="/economic-calendar">Economic calendar</a> · <a href="/gdp">Latest GDP report</a></p>${teaser('gdp')}`;
     return html(page({ title: `GDP ${label(base)}: Release Date ${day(rel[1])} | ${SITE_NAME}`, description: `The ${label(base)} GDP report is released ${day(rel[1])} at 8:30 a.m. ET.`, canonical: `${url.origin}/gdp/${slug}`, path: '/indicators', body }), { maxAge: 1800 });
   }
   const prev = g('A191RL1Q225SBEA', shiftQ(base, -1));
@@ -57,6 +58,7 @@ async function report({ env, request }, slug) {
 <div class="stat"><div class="stat-label">Vs. a year earlier</div><div class="stat-value">${p1(yoy)}</div></div>
 <div class="stat"><div class="stat-label">Nominal GDP, annualized</div><div class="stat-value">${p1(nom)}</div></div>
 </div>
+${nx ? '' : teaser('gdp')}
 <h2 id="contributions">What drove growth</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Component</th><th class="num">Contribution to growth</th></tr></thead><tbody>${parts.map(([n, v]) => `<tr><td>${n.startsWith(' ') ? '&nbsp;&nbsp;&nbsp;' + e(n.trim()) : e(n)}</td><td class="num">${n.startsWith(' ') ? pts(v) : `<strong>${pts(v)}</strong>`}</td></tr>`).join('')}<tr class="changed"><td>Real GDP growth</td><td class="num">${p1(growth)}</td></tr></tbody></table></div>
 <p class="note">Contributions are percentage points of the annualized growth rate and add up to the total, apart from rounding.</p>

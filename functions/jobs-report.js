@@ -2,6 +2,7 @@ import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { lineChart } from './_svg.js';
 import { JOBS_RELEASES } from './econ-calendar.js';
+import { teaser } from './_forecast.js';
 
 const FIRST = '2022-01';
 const SECTORS = [['USMINE', 'Mining and logging'], ['USCONS', 'Construction'], ['MANEMP', 'Manufacturing'], ['USTPU', 'Trade, transportation and utilities'], ['USINFO', 'Information'], ['USFIRE', 'Financial activities'], ['USPBS', 'Professional and business services'], ['USEHS', 'Education and health services'], ['USLAH', 'Leisure and hospitality'], ['USSERV', 'Other services'], ['USGOVT', 'Government']];
@@ -34,7 +35,7 @@ async function report({ env, request }, ym) {
   if (g('PAYEMS', base) == null) {
     const rel = releaseFor(ym);
     if (!rel) return notFound();
-    const body = `<p class="crumbs"><a href="/jobs-report">Jobs reports</a></p><h1>Jobs report for ${mon(ym)}: due ${day(rel)}</h1><p class="lede">The Bureau of Labor Statistics releases the Employment Situation report for ${mon(ym)} on ${day(rel)} at 8:30 a.m. Eastern. This page fills in automatically with job gains, the unemployment rate, wages and a breakdown by industry once the data are published.</p><p><a href="/economic-calendar">Economic calendar</a> · <a href="/jobs-report">Latest jobs report</a></p>`;
+    const body = `<p class="crumbs"><a href="/jobs-report">Jobs reports</a></p><h1>Jobs report for ${mon(ym)}: due ${day(rel)}</h1><p class="lede">The Bureau of Labor Statistics releases the Employment Situation report for ${mon(ym)} on ${day(rel)} at 8:30 a.m. Eastern. This page fills in automatically with job gains, the unemployment rate, wages and a breakdown by industry once the data are published.</p><p><a href="/economic-calendar">Economic calendar</a> · <a href="/jobs-report">Latest jobs report</a></p>${teaser('jobs')}`;
     return html(page({ title: `Jobs Report ${mon(ym)}: Release Date ${day(rel)} | ${SITE_NAME}`, description: `The ${mon(ym)} jobs report is released ${day(rel)} at 8:30 a.m. ET.`, canonical: `${url.origin}/jobs-report/${ym}`, path: '/unemployment-rate-by-state', body }), { maxAge: 1800 });
   }
   const jobs = ch('PAYEMS', base, m1), prevJobs = ch('PAYEMS', m1, shift(base, -2));
@@ -61,6 +62,7 @@ async function report({ env, request }, ym) {
 <div class="stat"><div class="stat-label">Unemployment rate</div><div class="stat-value">${p1(ur)}</div><div class="stat-sub">prior ${p1(ur1)}</div></div>
 <div class="stat"><div class="stat-label">Wage growth, 12 months</div><div class="stat-value">${p1(wy)}</div><div class="stat-sub">${wm != null ? `${p1(wm)} for the month` : ''}</div></div>
 </div>
+${next ? '' : teaser('jobs')}
 <h2 id="details">Key numbers</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th></th><th class="num">${e(mon(ym).split(' ')[0])}</th><th class="num">Prior month</th><th class="num">A year earlier</th></tr></thead><tbody>
 <tr><td>Unemployment rate</td><td class="num">${p1(ur)}</td><td class="num">${p1(ur1)}</td><td class="num">${p1(g('UNRATE', y1))}</td></tr>

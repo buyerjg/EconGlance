@@ -1,6 +1,7 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { DECISIONS } from './fomc.js';
+import { teaser } from './_forecast.js';
 
 // Official release schedules (all 8:30 a.m. ET). BLS schedules: bls.gov/schedule/news_release (CPI, Employment Situation);
 // BEA 2027 schedule: bea.gov/news/schedule/next-year.  [reference period, release date]
@@ -70,6 +71,7 @@ export async function onRequestGet({ env, request }) {
   const lede = next.length ? `Next up: ${next.slice(0, 3).map((x) => `${x.name.split(',')[0].replace(/ \(.*\)/, '')} on ${dayLong(x.d)}`).join('; ')}. Data releases come out at 8:30 a.m. Eastern; Fed decisions at 2 p.m.` : '';
   const body = `<h1>US economic calendar: CPI, jobs report, GDP and Fed dates</h1>
 <p class="lede">${e(lede)} Results appear here automatically after each release.</p>
+${teaser()}
 <h2 id="recent">Recent releases</h2>
 <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Release</th><th>Result</th></tr></thead><tbody>${past.map((x) => row(x, true)).join('')}</tbody></table></div>
 <h2 id="upcoming">Upcoming releases</h2>

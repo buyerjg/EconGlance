@@ -2,6 +2,7 @@ import { escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { lineChart } from './_svg.js';
 import { PCE_RELEASES } from './econ-calendar.js';
+import { teaser } from './_forecast.js';
 import { mon, monShort, day, shift, pct, spct, chg, moved, reportMonths, notFound, load, pendingPage, faqLd, faqHtml, navLinks, series } from './_monthly.js';
 
 const FIRST = '2022-01';
@@ -48,6 +49,7 @@ async function report({ env, request }, want) {
 <div class="stat"><div class="stat-label">Core PCE, 12 months</div><div class="stat-value">${pct(core)}</div><div class="stat-sub">${spct(cmm)} for the month</div></div>
 <div class="stat"><div class="stat-label">Core, 3-month annualized</div><div class="stat-value">${pct(core3)}</div><div class="stat-sub">Fed goal: 2%</div></div>
 </div>
+${ym === pceMonths().slice(-1)[0] ? teaser('pce') : ''}
 <h2 id="prices">Prices by category</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Price index</th><th class="num">${e(monShort(ym))}</th><th class="num">12 months</th></tr></thead><tbody>
 ${row('All items (headline PCE)', 'PCEPI')}${row('Excluding food and energy (core PCE)', 'PCEPILFE')}${COMP.map(([id, n]) => row(n, id)).join('')}

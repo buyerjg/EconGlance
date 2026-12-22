@@ -2,6 +2,7 @@ import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { lineChart } from './_svg.js';
 import { CPI_RELEASES } from './econ-calendar.js';
+import { teaser } from './_forecast.js';
 
 const FIRST = '2022-01';
 const mon = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -40,7 +41,7 @@ async function report({ env, request }, ym) {
   if (!I.CPIAUCSL || I.CPIAUCSL.v == null) {
     const rel = releaseFor(ym);
     if (rel) {
-      const body = `<p class="crumbs"><a href="/cpi">CPI reports</a></p><h1>CPI report for ${mon(ym)}: due ${day(rel)}</h1><p class="lede">The Bureau of Labor Statistics releases the Consumer Price Index for ${mon(ym)} on ${day(rel)} at 8:30 a.m. Eastern. This page fills in automatically with the inflation rate and a breakdown by category once the data are published.</p><p><a href="/economic-calendar">Economic calendar</a> · <a href="/cpi">Latest CPI report</a></p>`;
+      const body = `<p class="crumbs"><a href="/cpi">CPI reports</a></p><h1>CPI report for ${mon(ym)}: due ${day(rel)}</h1><p class="lede">The Bureau of Labor Statistics releases the Consumer Price Index for ${mon(ym)} on ${day(rel)} at 8:30 a.m. Eastern. This page fills in automatically with the inflation rate and a breakdown by category once the data are published.</p>${teaser('cpi')}<p><a href="/economic-calendar">Economic calendar</a> · <a href="/cpi">Latest CPI report</a></p>`;
       return html(page({ title: `CPI Report ${mon(ym)}: Release Date ${day(rel)} | ${SITE_NAME}`, description: `The ${mon(ym)} CPI inflation report is released ${day(rel)} at 8:30 a.m. ET.`, canonical: `${url.origin}/cpi/${ym}`, path: '/inflation-rate', body }), { maxAge: 1800 });
     }
     return html(page({ title: `Not found | ${SITE_NAME}`, description: '', noindex: true, body: '<h1>No CPI data for that month</h1><p><a href="/cpi">Latest CPI report</a></p>' }), { status: 404, maxAge: 600 });
@@ -70,6 +71,7 @@ async function report({ env, request }, ym) {
 <div class="stat"><div class="stat-label">Core CPI, 12 months</div><div class="stat-value">${f1(cyoy)}</div></div>
 <div class="stat"><div class="stat-label">CPI, 1 month</div><div class="stat-value">${f1(mom)}</div><div class="stat-sub">seasonally adjusted</div></div>
 </div>
+${next ? '' : teaser('cpi')}
 <h2 id="categories">Inflation by category</h2>
 <div class="table-wrap"><table><thead><tr><th>Category</th><th class="num">${e(mon(ym).split(' ')[0])}</th><th class="num">Prior month</th><th class="num">12 months</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">Monthly changes are seasonally adjusted; 12-month changes compare seasonally adjusted index levels and may differ slightly from the unadjusted figures in the BLS release.</p>

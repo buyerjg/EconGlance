@@ -5,6 +5,7 @@ import { hubHtml } from './_hub.js';
 import { allArticles } from './_articles.js';
 import { playbookSnapshot } from './_playbooks.js';
 import { gaugeTiles } from './playbooks/index.js';
+import { teaser } from './_forecast.js';
 import { marketStrip, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
@@ -91,6 +92,7 @@ ${marketStrip(b.markets, b.market_date)}
   ${moodPanel}
 </div>
 ${explore}
+${teaser()}
 <div class="home-grid">
   ${homeChart(obs || {})}
   ${updateFeed({ updatedAt: data.updated_at, releases, f13, insider: ins, articles: reads })}
