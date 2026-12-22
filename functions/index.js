@@ -151,6 +151,6 @@ ${(b.econ || []).length ? `<section id="econ">
     description: (b.summary || 'Daily market brief: stocks, rates, oil, official economic data and what America searched.').slice(0, 300),
     canonical: `${origin}/`,
     body,
-    scripts: '<script src="/home.js?v=1222e" defer></script>',
+    scripts: '<script src="/home.js?v=1222f" defer></script>',
   }), { maxAge: 600 });
 }

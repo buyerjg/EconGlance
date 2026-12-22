@@ -96,6 +96,7 @@
   } catch (e) { /* storage off */ }
 
   // ---- live company filings ----
+  var redraw = null; // set by the chart, which matches the list's height
   var live = $('.live');
   if (live && window.fetch) {
     var ol = $('ol', live), msg = $('.lv-s', live), at = 0, polls = 0, timer = null, ids = {};
@@ -121,6 +122,7 @@
           ol.prepend(li);
         });
         while (ol.children.length > 9) ol.lastChild.remove();
+        if (first && redraw) redraw(false);
         say();
       }).catch(function () { /* keep what is on screen */ });
     };
@@ -196,7 +198,7 @@
     }
     inputs.forEach(function (i) { i.addEventListener('change', function () { touched = true; draw(true); }); });
     box.addEventListener('pointerenter', function () { over = true; }); box.addEventListener('pointerleave', function () { over = false; });
-    box.classList.add('js'); draw(true);
+    box.classList.add('js'); draw(true); redraw = draw;
     var w0 = innerWidth; window.addEventListener('resize', function () { if (innerWidth !== w0) { w0 = innerWidth; draw(false); } });
     var seen = true; if (window.IntersectionObserver) { seen = false; new IntersectionObserver(function (en) { seen = en[0].isIntersecting; }).observe(box); }
     setInterval(function () {
