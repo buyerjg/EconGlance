@@ -259,7 +259,7 @@ export function indicatorStudy(s, obs, now) {
   const g20 = n > 80 ? (Math.pow(gdp.get(last[0]) / gdp.get(s[n - 81][0]), 1 / 20) - 1) * 100 : null;
   const div = (now.BOGZ1FA106121075Q || []).slice(-4), dy = div.length === 4 ? (mean(div.map((x) => +x[1])) / eq.get(last[0])) * 100 : null;
   const ty = (now.DGS10 || []).filter((x) => has(x[1])).pop();
-  return { last, avg, avg20, groups, med, decades: Math.round(n / 40), first: s[0][0].slice(0, 4), at: (d) => { const x = s.find((q) => q[0] === d); return x ? x[1] : null; }, top: then.length ? then[then.length - 1].r : 0, old, over, since: over ? (eq.get(last[0]) / eq.get(over[0]) - 1) * 100 : null, g20, dy, bond: ty ? { d: ty[0], v: +ty[1] } : null };
+  return { last, avg, avg20, groups, med, decades: Math.floor(n / 40), first: s[0][0].slice(0, 4), at: (d) => { const x = s.find((q) => q[0] === d); return x ? x[1] : null; }, top: then.length ? then[then.length - 1].r : 0, old, over, since: over ? (eq.get(last[0]) / eq.get(over[0]) - 1) * 100 : null, g20, dy, bond: ty ? { d: ty[0], v: +ty[1] } : null };
 }
 const pct = (v, d = 1) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}%`;
 
