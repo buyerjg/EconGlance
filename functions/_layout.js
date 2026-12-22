@@ -71,7 +71,7 @@ ${origin ? `<meta property="og:image" content="${origin}/og.png">` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/fira-Regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="/fonts/bitter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/app.css?v=1222l">
+<link rel="stylesheet" href="/app.css?v=1222m">
 <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('tt-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 ${ldTags}
 <meta name="google-adsense-account" content="${ADSENSE}">
@@ -134,6 +134,7 @@ ${body}
   <p class="foot-legal">© ${new Date().getUTCFullYear()} EconGlance</p>
 </footer>
 <script src="/pulse.js?v=2" defer></script>
+<script src="/dates.js?v=1" defer></script>
 <script src="/account.js" defer></script>
 <script src="/search.js" defer></script>
 <script src="/turnstile.js" defer></script>

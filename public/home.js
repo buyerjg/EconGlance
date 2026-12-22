@@ -101,7 +101,7 @@
       var v = t.getAttribute('datetime');
       if (!isFinite(new Date(v).getTime())) return;
       t.textContent = ago(v, t.hasAttribute('data-day'));
-      t.title = new Date(v).toLocaleString();
+      t.title = new Date(v).toLocaleString('en-US');
     });
   }
   times(); setInterval(times, 30000);
@@ -127,7 +127,7 @@
     $$('li', ol).forEach(function (li) { ids[li.dataset.id] = 1; });
     var row = function (f) {
       var li = document.createElement('li'); li.dataset.id = f.id;
-      var t = document.createElement('time'); t.setAttribute('datetime', f.t); t.textContent = ago(f.t); t.title = new Date(f.t).toLocaleString();
+      var t = document.createElement('time'); t.setAttribute('datetime', f.t); t.textContent = ago(f.t); t.title = new Date(f.t).toLocaleString('en-US');
       var k = document.createElement('a'); k.className = 'lv-k'; k.href = '/company/' + encodeURIComponent(f.k); k.textContent = f.k;
       var w = document.createElement('span'); w.className = 'lv-w';
       var a = document.createElement('a'); a.href = /^https:\/\/www\.sec\.gov\//.test(f.u) ? f.u : '#'; a.rel = 'nofollow noopener'; a.target = '_blank'; a.textContent = f.w;

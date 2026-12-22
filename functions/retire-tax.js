@@ -198,7 +198,7 @@ export function trumpClaim({ request }) {
 <section class="chart-box" id="calc">
 <h2>Is your child eligible?</h2>
 <div class="controls">
-<label>Child’s birth date<input id="ta-d" type="date" value="2026-03-01"></label>
+<label>Child’s birth date<input id="ta-d" type="date" min="2007-01-01" value="2026-03-01"></label>
 <label>US citizen?<select id="ta-c"><option value="1">Yes</option><option value="0">No</option></select></label>
 <label>Has a Social Security number?<select id="ta-s"><option value="1">Yes</option><option value="0">Not yet</option></select></label>
 </div>

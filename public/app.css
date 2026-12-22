@@ -208,6 +208,9 @@ table.narrow-table { max-width: 360px; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 12px 0; }
 .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
 .controls select, .controls input { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raise); color: var(--fg); font: inherit; font-size: 15px; min-width: 120px; }
+.ymd { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ymd select { width: auto; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raise); color: var(--fg); font: inherit; font-size: 16px; }
+.controls .ymd select { min-width: 0; }
 .calc-result { font-family: var(--serif); font-size: 30px; font-weight: 700; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
 .btn { padding: 9px 16px; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; font-weight: 600; }
