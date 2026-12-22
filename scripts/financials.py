@@ -377,6 +377,93 @@ def graham_rows(conn):
                      'shares', 'eps', 'div_streak', 'div_last', 'split'], 'built': dt.date.today().isoformat(), 'rows': out}
 
 
+def munger_rows(conn):
+    """Ten-year business-quality figures for the Munger screen (functions/_munger.js applies the cut-offs).
+
+    Return on capital = net income / (shareholders' equity + long-term debt) at year-end. Where long-term debt is not
+    reported, everything owed beyond a year stands in for it, which can only make the return look lower."""
+    ann, bal, last = {}, {}, {}
+    with conn.cursor() as cur:
+        cur.execute("""select cik, metric, period, val from fv where period ~ '^CY[0-9]{4}$'
+                       and metric in ('net_income','revenue','operating_income','op_cash_flow','capex','diluted_shares','eps_diluted')""")
+        for cik, m, p, v in cur:
+            ann.setdefault(cik, {}).setdefault(int(p[2:]), {})[m] = float(v)
+        cur.execute("""select cik, metric, period, val from fv where period ~ '^CY[0-9]{4}Q4I$'
+                       and metric in ('equity','long_term_debt','ltd_lease','liabilities','current_liabilities','current_assets')""")
+        for cik, m, p, v in cur:
+            bal.setdefault(cik, {}).setdefault(int(p[2:6]), {})[m] = float(v)
+        cur.execute("""select distinct on (n.cik) n.cik, n.end_date, n.val, q.val from fv n join fv q on q.cik = n.cik and q.period = n.period
+                       and q.metric = 'eps_diluted' where n.metric = 'net_income' and n.period ~ '^CY[0-9]{4}Q[0-9]$'
+                       and abs(q.val) >= 0.1 and n.val * q.val > 0 order by n.cik, n.end_date desc""")
+        for cik, d, ni, e in cur:
+            last[cik] = (d, float(ni) / float(e))
+        cur.execute("select cik, ticker, name, fy_period, fy_end, revenue from company_latest where kind = 'company' and revenue is not null")
+        base = cur.fetchall()
+    r1 = lambda v, n=1: None if v is None else round(v, n)  # noqa: E731
+    mean = lambda xs: sum(xs) / len(xs)  # noqa: E731
+    out = []
+    for cik, ticker, name, fy, fy_end, revenue in base:
+        a, b, y1 = ann.get(cik, {}), bal.get(cik, {}), int(fy[2:])
+        ys = list(range(y1 - 9, y1 + 1))
+
+        def debt(y):  # (long-term debt, reported?)
+            q = b.get(y, {})
+            v = q.get('long_term_debt', q.get('ltd_lease'))
+            if v is not None:
+                return v, True
+            if 'liabilities' in q and 'current_liabilities' in q:
+                return max(0.0, q['liabilities'] - q['current_liabilities']), False
+            return None, False
+        roc = []
+        for y in ys:
+            ni, eq, d = a.get(y, {}).get('net_income'), b.get(y, {}).get('equity'), debt(y)[0]
+            cap = eq + d if eq is not None and d is not None else None
+            roc.append(r1(100 * ni / cap) if ni is not None and cap and cap > 0 else None)
+        nis = [a.get(y, {}).get('net_income') for y in ys]
+        fcf = {y: a[y]['op_cash_flow'] - abs(a[y]['capex']) for y in ys if 'op_cash_flow' in a.get(y, {}) and 'capex' in a.get(y, {})}
+        both = [y for y in fcf if a[y].get('net_income') is not None]
+        ni_sum = sum(a[y]['net_income'] for y in both)
+        conv = 100 * sum(fcf[y] for y in both) / ni_sum if len(both) >= 8 and ni_sum > 0 else None
+        # Operating margin, or net margin where operating income is not reported in enough years
+        def margins(k):
+            return {y: 100 * a[y][k] / a[y]['revenue'] for y in ys if a.get(y, {}).get(k) is not None and a[y].get('revenue', 0) > 0}
+        mg, kind = margins('operating_income'), 'op'
+        if not all(y in mg for y in ys[:3] + ys[-3:]):
+            mg, kind = margins('net_income'), 'net'
+        full = all(y in mg for y in ys[:3] + ys[-3:])
+        m0, m1 = (mean([mg[y] for y in ys[:3]]), mean([mg[y] for y in ys[-3:]])) if full else (None, None)
+        # Diluted shares on today's split basis
+        sh, f, prev = {}, 1.0, None
+        for y in sorted([y for y in ys if a.get(y, {}).get('diluted_shares')], reverse=True):
+            if prev == y + 1:
+                r0, rr = a[y].get('revenue'), a[prev].get('revenue')
+                f *= split_factor(a[prev]['diluted_shares'] / a[y]['diluted_shares'], (rr / r0) if r0 and rr and r0 > 0 else None)
+            sh[y] = a[y]['diluted_shares'] * f
+            prev = y
+        now = sh.get(y1)
+        ni, e1 = a.get(y1, {}).get('net_income'), a.get(y1, {}).get('eps_diluted')
+        implied = ni / e1 if ni and e1 and abs(e1) >= 0.1 and ni * e1 > 0 else None
+        if implied and (not now or not 0.5 < implied / now < 2):
+            now, sh = implied, {}  # units reported wrongly, or shares missing
+        chg = 100 * (now / sh[ys[0]] - 1) if now and sh.get(ys[0]) else None
+        if chg is not None and not -80 < chg < 300:
+            chg = None
+        if now and cik in last and fy_end and last[cik][0] > fy_end:
+            now *= split_factor(last[cik][1] / now, None)
+        f3 = mean([fcf[y] for y in ys[-3:]]) if all(y in fcf for y in ys[-3:]) else None
+        f0 = mean([fcf[y] for y in ys[:3]]) if all(y in fcf for y in ys[:3]) else None
+        g = None
+        if f0 and f3 and f0 > 0 and f3 > 0 and chg is not None:
+            g = 100 * ((f3 / f0 / (1 + chg / 100)) ** (1 / 7) - 1)
+        d, known = debt(y1)
+        out.append([cik, ticker, name, fy, str(fy_end) if fy_end else None, int(revenue), roc, r1(conv, 0), r1(m0), r1(m1), kind,
+                    sum(1 for v in nis if v is not None and v <= 0) if all(v is not None for v in nis) else None,
+                    None if d is None else int(d), known, None if f3 is None else int(f3), None if not now else int(now), r1(chg), r1(g),
+                    'current_assets' not in b.get(y1, {})])
+    return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'revenue', 'roc', 'conv', 'm0', 'm1', 'mkind', 'losses', 'ltd', 'ltd_known',
+                     'fcf3', 'shares', 'share_chg', 'growth', 'fin'], 'built': dt.date.today().isoformat(), 'rows': out}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--publish', action='store_true', help='write results to Supabase and R2')
@@ -434,6 +521,8 @@ def main():
     log('histories', len(hist))
     graham = json.dumps(_clean(graham_rows(conn)), separators=(',', ':'), default=str).encode()
     log('graham rows', len(json.loads(graham)['rows']), len(graham), 'bytes')
+    munger = json.dumps(_clean(munger_rows(conn)), separators=(',', ':'), default=str).encode()
+    log('munger rows', len(json.loads(munger)['rows']), len(munger), 'bytes')
     raw_gz = dump_raw_csv(conn)
     report['raw_csv_gz_bytes'] = len(raw_gz)
     report['history_files'] = len(hist)
@@ -445,6 +534,11 @@ def main():
             json.dump(v, open(f'{OUT}/{k}.json', 'w'), default=str)
         open(f'{OUT}/raw.csv.gz', 'wb').write(raw_gz)
         open(f'{OUT}/graham.json', 'wb').write(graham)
+        open(f'{OUT}/munger.json', 'wb').write(munger)
+        import base64
+        z = base64.b64encode(gzip.compress(munger, 9)).decode()
+        for i in range(0, len(z), 8000):
+            print('MUNGER', z[i:i + 8000], flush=True)
         for cik in list(hist)[:25]:
             open(f'{OUT}/company/{cik}.json', 'wb').write(hist[cik])
         try:
@@ -471,6 +565,7 @@ def main():
                 log('R2 company files', i, '/', len(changed))
     r2_put(R, 'fin/raw.csv.gz', raw_gz, 'application/gzip')
     r2_put(R, 'fin/graham.json', graham, 'application/json')
+    r2_put(R, 'fin/munger.json', munger, 'application/json')
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
     for k, rows in small.items():
