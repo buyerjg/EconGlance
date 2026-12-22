@@ -1,31 +1,84 @@
-// Building blocks for the home page: market strip, switchable chart, "just updated" feed, release spotlight.
+// Building blocks for the home page: market board, clocks, gauge, chart, live filings, "just updated" feed, release spotlight.
 import { escapeHtml as e } from './_lib.js';
 import { num, signed, dir, officialValue, slug, asOf } from './_layout.js';
 import { money, companyName } from './_fin.js';
 
 const arrow = (d) => (d === 'up' ? '▲' : d === 'down' ? '▼' : '');
 
-// One line of closing prices from today's brief (each figure keeps its reported source).
-export function marketStrip(markets, marketDate) {
+// Closing prices from today's brief as a tile board (each figure keeps its reported source).
+const TILE = { 'S&P 500': '/etf/SPY', Nasdaq: '/etf/QQQ', Dow: '/etf/DIA', 'Russell 2000': '/etf/IWM', '10-year Treasury': '/treasury-yields', '2-year Treasury': '/treasury-yields', 'Dollar index': '/exchange-rates', VIX: '/vix', 'WTI crude': '/oil-prices', 'Brent crude': '/oil-prices', Gold: '/etf/GLD', Bitcoin: '/etf/IBIT', KOSPI: '/etf/EWY', 'Nikkei 225': '/etf/EWJ' };
+// A move of this size gets the full tint.
+const FULL = { VIX: 10, Bitcoin: 5, Gold: 3, 'WTI crude': 4, 'Brent crude': 4, 'Dollar index': 1, rate: 0.12, other: 2 };
+
+function spark(pts) {
+  if (!pts || pts.length < 4) return '';
+  const g = pathFor(pts, 64, 24, 2);
+  return `<svg class="tk-s" viewBox="0 0 64 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${g.d}"/></svg>`;
+}
+
+export function marketBoard(markets, marketDate, hist = {}) {
   const rows = (markets || []).filter((m) => m && m.value != null);
   if (!rows.length) return '';
-  const fmt = (m) => {
-    const v = +m.value;
-    if (m.unit === '%') return `${v.toFixed(2)}%`;
-    if (m.unit === '$') return `$${num(v, v >= 1000 ? 0 : 2)}`;
-    return num(v, 2);
+  const day = marketDate ? new Date(marketDate + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  // Always two full rows on wide screens: with an odd count the first tile takes two columns.
+  const cols = Math.ceil(rows.length / 2), odd = rows.length % 2 === 1;
+  const tile = (m, i) => {
+    const v = +m.value, rate = m.unit === '%';
+    const dec = m.unit === '$' && v >= 1000 ? 0 : 2;
+    const pre = m.unit === '$' ? '$' : '', post = rate ? '%' : '';
+    // Previous close, so the figure can roll from there to today's level.
+    const chg = m.chg != null ? +m.chg : null, pct = m.chg_pct != null ? +m.chg_pct : null;
+    const prev = chg != null ? v - chg : pct != null ? v / (1 + pct / 100) : null;
+    const d = rate ? dir(chg) : dir(pct != null ? pct : chg);
+    const text = rate ? (chg == null ? '' : `${signed(chg * 100, 0)} bp`) : pct != null ? `${signed(pct, 2)}%` : chg != null ? signed(chg, 2) : '';
+    const size = rate ? Math.abs(chg || 0) / FULL.rate : Math.abs(pct || 0) / (FULL[m.name] || FULL.other);
+    const tint = d === 'flat' ? 0 : Math.round(5 + Math.min(size, 1) * 23);
+    return `<a class="tk ${d}${!i && odd ? ' wide' : ''}" style="--k:${tint}%" href="${TILE[m.name] || '/briefs'}" title="Source: ${e(m.source || '')}"><span class="tk-n">${e(m.name)}</span><span class="tk-v"${prev != null ? ` data-from="${prev.toFixed(4)}" data-to="${v}" data-dec="${dec}" data-pre="${pre}" data-post="${post}"` : ''}>${pre}${e(num(v, dec))}${post}</span><span class="tk-r">${text ? `<span class="mv ${d}">${arrow(d)} ${e(text)}</span>` : ''}${spark(hist[m.name])}</span></a>`;
   };
-  const chg = (m) => {
-    if (m.chg_pct != null) return [dir(m.chg_pct), `${signed(m.chg_pct, 2)}%`];
-    if (m.chg != null && m.unit === '%') return [dir(m.chg), `${signed(m.chg * 100, 0)} bp`];
-    if (m.chg != null) return [dir(m.chg), signed(m.chg, 2)];
-    return ['flat', ''];
-  };
-  const label = marketDate ? `Close ${new Date(marketDate + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}` : 'Latest close';
-  return `<section class="mstrip" aria-label="Market closing prices"><span class="mstrip-k">${e(label)}</span><ul>${rows.map((m) => {
-    const [d, t] = chg(m);
-    return `<li title="Source: ${e(m.source || '')}"><span class="ms-n">${e(m.name)}</span> <span class="ms-v">${e(fmt(m))}</span> <span class="ms-c ${d}">${arrow(d)} ${e(t)}</span></li>`;
-  }).join('')}</ul></section>`;
+  return `<section class="board" aria-label="Market closing prices"><div class="board-h"><span>${day ? `Closing prices, ${e(day)}` : 'Latest closing prices'}</span><button type="button" class="motion" hidden>Pause motion</button></div><div class="board-g" style="--n:${cols}">${rows.map(tile).join('')}</div></section>`;
+}
+
+// Three clocks: the stock market's open or close, the next big data release, and the national debt.
+export function clocks({ events, debt }) {
+  const cells = [`<a class="clk" href="/economic-calendar" data-clock="market"><span class="clk-k"><i class="dot"></i><b>US stock market</b></span><span class="clk-v">9:30 to 4:00</span><span class="clk-t">Eastern time, weekdays except holidays</span></a>`];
+  if (events.length) {
+    const n = events[0];
+    cells.push(`<a class="clk" href="${e(n.u)}" data-clock="next" data-events="${e(JSON.stringify(events))}"><span class="clk-k"><b>Next big release</b></span><span class="clk-v">${e(new Date(n.t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }))}</span><span class="clk-t">${e(n.n)}</span></a>`);
+  }
+  if (debt) cells.push(`<a class="clk" href="/national-debt" data-clock="debt" data-base="${Math.round(debt.v)}" data-at="${debt.at}" data-rate="${debt.rate.toFixed(2)}"><span class="clk-k"><b>US national debt</b> (estimate)</span><span class="clk-v">$${Math.round(debt.v + debt.rate * (Date.now() - debt.at) / 1000).toLocaleString('en-US')}</span><span class="clk-t">$${Math.round(debt.rate).toLocaleString('en-US')} a second, the past year’s pace, from Treasury’s ${e(asOf(debt.d, 'daily'))} figure</span></a>`);
+  return `<section class="clocks" aria-label="Live clocks">${cells.join('')}</section>`;
+}
+
+// Latest official total and the average pace over the past year, from Debt to the Penny.
+export function debtPace(pts) {
+  if (!pts || pts.length < 200) return null;
+  const last = pts[pts.length - 1], cut = Date.parse(last[0]) - 365 * 864e5;
+  const first = pts.filter((p) => Date.parse(p[0]) <= cut).pop() || pts[0];
+  const secs = (Date.parse(last[0]) - Date.parse(first[0])) / 1000;
+  const rate = (+last[1] - +first[1]) / secs;
+  return rate > 0 ? { v: +last[1], d: last[0], at: Date.parse(last[0] + 'T22:00:00Z'), rate } : null;
+}
+
+// Half-circle stress gauge. The needle swings from last week's reading to this week's.
+export function stressGauge(mood) {
+  if (!mood) return '';
+  const c = (v) => Math.min(Math.max(+v || 0, 0), 100), deg = (v) => (c(v) * 1.8 - 90).toFixed(1);
+  const arc = (a, b) => { const p = (x) => { const r = (180 - x * 1.8) * Math.PI / 180; return `${(100 + 80 * Math.cos(r)).toFixed(1)},${(96 - 80 * Math.sin(r)).toFixed(1)}`; }; return `M${p(a)}A80,80 0 0 1 ${p(b)}`; };
+  const zones = [[0, 19, 'z1'], [21, 39, 'z2'], [41, 59, 'z3'], [61, 79, 'z4'], [81, 100, 'z5']];
+  return `<section class="panel mood" id="mood" aria-label="Market stress gauge">
+    <h2>Market stress gauge</h2>
+    <svg class="dial" viewBox="0 0 200 112" role="img" aria-label="${e(mood.score)} of 100: ${e(mood.label)}">${zones.map(([a, b, z]) => `<path class="${z}" d="${arc(a, b)}"/>`).join('')}<g class="needle" style="--a:${deg(mood.week_ago ?? mood.score)}deg;--b:${deg(mood.score)}deg"><path d="M97.5,96L100,30L102.5,96Z"/><circle cx="100" cy="96" r="6"/></g></svg>
+    <div class="dial-s"><span>High stress</span><span>Very calm</span></div>
+    <div class="dial-v"><span class="mood-score">${e(mood.score)}</span><span class="mood-label">${e(mood.label)}</span></div>
+    <p class="note">Week ago ${e(mood.week_ago ?? '—')} · Month ago ${e(mood.month_ago ?? '—')} · Year ago ${e(mood.year_ago ?? '—')}. St. Louis Fed Financial Stress Index (week of ${e(asOf(mood.as_of, 'daily'))}), ranked against readings since 2016.</p>
+  </section>`;
+}
+
+// Company news filings as they reach the SEC. home.js asks /api/live for newer ones while the page is open.
+export function liveFeed(live) {
+  const rows = ((live && live.filings) || []).slice(0, 9);
+  const row = (f) => `<li data-id="${e(f.id)}"><time datetime="${e(f.t)}">${e(f.t.slice(11, 16))} UTC</time><a class="lv-k" href="/company/${encodeURIComponent(f.k)}">${e(f.k)}</a><span class="lv-w"><a href="${e(f.u)}" rel="nofollow noopener" target="_blank">${e(f.w)}</a><span class="lv-n">${e(f.n)}</span></span></li>`;
+  return `<section class="panel live" aria-label="Company news filings"${live && live.at ? ` data-at="${e(live.at)}"` : ''}><h2><i class="dot on"></i> Company news, as it’s filed</h2><p class="lv-s" role="status">Straight from the SEC</p><ol>${rows.map(row).join('')}</ol><p class="note">Form 8-K filings from companies we cover. Tickers open our company pages; descriptions open the filing on sec.gov.</p></section>`;
 }
 
 // Inline SVG line for one series; drawn on the server so it shows without JavaScript.
@@ -67,7 +120,9 @@ export function homeChart(obs) {
   <div class="hc-axis"><span>${e(asOf(first[0], 'monthly'))}</span><span>12-month range ${e(f(g.lo))} to ${e(f(g.hi))}</span><span>${e(asOf(last[0], 'monthly'))}</span></div>
 </figure>`;
   }).join('');
-  return `<section class="panel hchart" aria-label="Key markets over 12 months"><div class="hc-tabs" role="group" aria-label="Choose a chart">${tabs}</div>${panes}<p class="note">Daily data from the Federal Reserve, Freddie Mac, Cboe and EIA via FRED.</p></section>`;
+  const t0 = Math.min(...ready.map(([id]) => Date.parse(obs[id][0][0])));
+  const data = { t0, s: Object.fromEntries(ready.map(([id]) => [id, obs[id].map((p) => [Math.round((Date.parse(p[0]) - t0) / 864e5), +p[1]])])) };
+  return `<section class="panel hchart" aria-label="Key markets over 12 months"><script type="application/json" id="hc-data">${JSON.stringify(data)}</script><div class="hc-tabs" role="group" aria-label="Choose a chart">${tabs}</div>${panes}<p class="note">Daily data from the Federal Reserve, Freddie Mac, Cboe and EIA via FRED.</p></section>`;
 }
 
 // What changed most recently across the site, newest first.

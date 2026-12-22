@@ -27,6 +27,7 @@ import * as investor from '../functions/investor/[slug].js';
 import * as playbooks from '../functions/playbooks/index.js';
 import * as playbook from '../functions/playbooks/[name].js';
 import * as apiToday from '../functions/api/today.js';
+import * as apiLive from '../functions/api/live.js';
 import * as apiCpi from '../functions/api/cpi.js';
 import * as apiSearch from '../functions/api/search.js';
 import * as apiCompanies from '../functions/api/companies.js';
@@ -135,7 +136,7 @@ const ROUTES = [
   ['/13f', f13], ['/13f/:p', f13q, 'quarter'],
   ['/email/subscribe', emailSubscribe], ['/email/confirm', emailConfirm], ['/email/manage', emailManage], ['/email/unsubscribe', emailUnsub],
   ['/api/subscribe', apiSubscribe], ['/api/forecast', apiForecast],
-  ['/api/today', apiToday], ['/api/cpi', apiCpi], ['/api/search', apiSearch], ['/api/companies', apiCompanies],
+  ['/api/today', apiToday], ['/api/live', apiLive], ['/api/cpi', apiCpi], ['/api/search', apiSearch], ['/api/companies', apiCompanies],
   ['/api/company/:p', apiCompany, 'ticker'], ['/api/etf/:p', apiEtf, 'ticker'],
   ['/api/investor/:p', apiInvestor, 'slug'], ['/api/series/:p', apiSeries, 'id'],
 ].map(([pattern, mod, param]) => {

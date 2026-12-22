@@ -83,7 +83,7 @@ ${origin ? `<meta property="og:image" content="${origin}/og.png">` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/fira-Regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="/fonts/bitter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/app.css?v=1222d">
+<link rel="stylesheet" href="/app.css?v=1222e">
 <script>try{var t=localStorage.getItem('tt-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 ${ldTags}
 <meta name="google-adsense-account" content="${ADSENSE}">
@@ -100,7 +100,7 @@ ${noindex ? '' : `<script async src="https://pagead2.googlesyndication.com/pagea
       <ul class="search-results" hidden></ul>
     </form>
     <div class="bar-end">
-      <a href="/login" id="account-link" class="account">Sign in</a>
+${here === '/' ? '' : '      <a class="mkt" id="mkt-state" href="/economic-calendar" hidden><i class="dot"></i><span></span></a>\n'}      <a href="/login" id="account-link" class="account">Sign in</a>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16z" fill="currentColor"/><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     </div>
   </div>
@@ -228,6 +228,7 @@ ${body}
   </div>
   <p class="foot-legal">© ${new Date().getUTCFullYear()} EconGlance</p>
 </footer>
+<script src="/pulse.js?v=1" defer></script>
 <script src="/account.js" defer></script>
 <script src="/search.js" defer></script>
 <script src="/turnstile.js" defer></script>

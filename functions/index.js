@@ -5,21 +5,30 @@ import { hubHtml } from './_hub.js';
 import { allArticles } from './_articles.js';
 import { playbookSnapshot } from './_playbooks.js';
 import { gaugeTiles } from './playbooks/index.js';
-import { teaser } from './_forecast.js';
-import { marketStrip, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
+import { teaser, eastern } from './_forecast.js';
+import { events } from './econ-calendar.js';
+import { liveFilings } from './_live.js';
+import { marketBoard, clocks, debtPace, stressGauge, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
 export async function onRequestGet(context) {
   const { env, request } = context;
   let data;
-  const [obs, f13, ins, earn, mk, snap] = await Promise.all([
-    rpc(env, 'tt_obs', { p_ids: CHART_SERIES.map((x) => x[0]), p_start: new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({})),
+  const [raw, f13, ins, earn, mk, snap, hist, live] = await Promise.all([
+    rpc(env, 'tt_obs', { p_ids: [...CHART_SERIES.map((x) => x[0]), 'TSY_DEBT'], p_start: new Date(Date.now() - 380 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_13f_feed', { p_limit: 12 }).catch(() => []),
     rpc(env, 'tt_insider_feed', { p_days: 7, p_code: 'P', p_limit: 3, p_min: 0 }).catch(() => []),
     rpc(env, 'tt_earnings_calendar', { p_back: 0, p_ahead: 30 }).catch(() => ({})),
     rpc(env, 'tt_home_markets').catch(() => []),
     playbookSnapshot(env).catch(() => ({})),
+    rpc(env, 'tt_brief_history', { p_days: 45 }).catch(() => ({})),
+    liveFilings(env, { wait: false }).catch(() => null),
   ]);
+  const { TSY_DEBT: debtPts, ...series } = raw || {};
+  const yearAgo = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
+  const obs = Object.fromEntries(Object.entries(series).map(([k, v]) => [k, (v || []).filter((x) => x[0] >= yearAgo)]));
+  // The next few scheduled releases, with exact times, for the countdown.
+  const upcoming = events().map((x) => ({ t: eastern(x.d, x.kind === 'Fed' ? '14:00' : '08:30'), n: x.name.replace(/ \(2 p\.m\. ET\)/, ''), u: x.link })).filter((x) => x.t > Date.now()).slice(0, 6);
   const reads = (await allArticles(env, rpc)).slice(0, 4);
   try {
     data = await rpc(env, 'tt_today');
@@ -68,20 +77,14 @@ export async function onRequestGet(context) {
   if (buy) tiles.push(['/investor/' + encodeURIComponent(fund.slug), 'Latest big-investor buy', buy.ticker || companyName(buy.name), `${fund.person || fund.display_name} ${buy.change === 'new' ? 'opened a new' : 'added to a'} ${money(Math.abs(buy.flow))} position, ${quarterName(fund.period)}`]);
   const ib = (ins || [])[0];
   if (ib) tiles.push([ib.has_page ? `/insider-trading/${encodeURIComponent(ib.ticker)}` : '/insider-trading', 'Biggest insider buy this week', ib.ticker || companyName(ib.issuer), `${companyName(ib.owner)} bought ${money(ib.value)}, ${day(ib.d1 || ib.filed)}`]);
-  const next = ((earn && earn.expected) || [])[0];
-  if (next) tiles.push([`/company/${encodeURIComponent(next.ticker)}`, 'Next big earnings report', next.ticker, `${companyName(next.name)}, ${day(next.expected)}${next.when ? ` ${next.when}` : ''}`]);
-  const explore = tiles.length ? `<nav class="explore" aria-label="Explore">${tiles.map(([u, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)}</div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav>` : '';
-
-  const moodPanel = mood ? `<section class="panel mood" id="mood" aria-label="Market stress gauge">
-    <h2>Market stress gauge</h2>
-    <div><span class="mood-score">${e(mood.score)}</span><span class="mood-label">${e(mood.label)}</span></div>
-    <div class="gauge" role="img" aria-label="Gauge at ${e(mood.score)} of 100"><div class="gauge-marker" style="left:${Math.min(Math.max(+mood.score || 0, 0), 100)}%"></div></div>
-    <div class="gauge-scale"><span>High stress</span><span>Neutral</span><span>Very calm</span></div>
-    <p class="note">Week ago ${e(mood.week_ago ?? '—')} · Month ago ${e(mood.month_ago ?? '—')} · Year ago ${e(mood.year_ago ?? '—')}. St. Louis Fed Financial Stress Index (week of ${e(asOf(mood.as_of, 'daily'))}), ranked against readings since 2016.</p>
-  </section>` : '';
+  // Dates are estimates from last year's filings: large companies only, and never on New Year's Day or a weekend.
+  const next = ((earn && earn.expected) || []).find((x) => x.revenue_rank <= 100 && !/-01-01$/.test(x.expected) && new Date(x.expected + 'T12:00:00Z').getUTCDay() % 6 !== 0);
+  if (next) tiles.push([`/company/${encodeURIComponent(next.ticker)}`, 'Next big earnings report', next.ticker, `${companyName(next.name)}, expected ${day(next.expected)}${next.when ? ` ${next.when}` : ''}`]);
+  const explore = tiles.length ? `<nav class="explore${tiles.length === 3 ? ' n3' : ''}" aria-label="Explore">${tiles.map(([u, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)}</div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav>` : '';
 
   const body = `
-${marketStrip(b.markets, b.market_date)}
+${marketBoard(b.markets, b.market_date, hist || {})}
+${clocks({ events: upcoming, debt: debtPace(debtPts) })}
 <div class="home-top">
   <section class="hero">
     ${b.market_date ? `<p class="eyebrow">Market close, ${e(new Date(b.market_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }))}${data.updated_at ? ` · updated <time datetime="${e(data.updated_at)}">${e(String(data.updated_at).slice(0, 10))}</time>` : ''}</p>` : ''}
@@ -89,15 +92,18 @@ ${marketStrip(b.markets, b.market_date)}
     <p class="lede">${e(b.summary || '')}</p>
     ${releaseSpotlight(releases)}
   </section>
-  ${moodPanel}
+  ${stressGauge(mood)}
+</div>
+<div class="home-grid">
+  ${homeChart(obs)}
+  ${liveFeed(live)}
 </div>
 ${explore}
 ${teaser()}
-<div class="home-grid">
-  ${homeChart(obs || {})}
-  ${updateFeed({ updatedAt: data.updated_at, releases, f13, insider: ins, articles: reads })}
+<div class="home-two">
+${updateFeed({ updatedAt: data.updated_at, releases, f13, insider: ins, articles: reads })}
+<section class="home-reads panel" id="analysis"><h2>Latest analysis</h2><ul class="list">${reads.map((a) => `<li><a href="/analysis/${a.slug}">${e(a.title)}</a></li>`).join('')}</ul><p class="note"><a href="/analysis">All analysis</a> · <a href="/briefs">Past daily briefs</a></p></section>
 </div>
-<section class="home-reads" id="analysis"><h2>Latest analysis</h2><ul class="list">${reads.map((a) => `<li><a href="/analysis/${a.slug}">${e(a.title)}</a></li>`).join('')}</ul><p class="note"><a href="/analysis">All analysis</a> · <a href="/briefs">Past daily briefs</a></p></section>
 ${(() => { const g = gaugeTiles(snap || {}); return g.length ? `<section id="investor-gauges"><h2>What top investors watch</h2><nav class="explore" aria-label="Investor gauges">${g.map(([u, who, k, v, t]) => `<a href="${u}"><div class="x-k">${e(k)} <span class="muted small">· ${e(who)}</span></div><div class="x-v">${e(v)}</div><div class="x-t">${e(t)}</div></a>`).join('')}</nav><p class="note"><a href="/playbooks">All investor playbooks</a></p></section>` : ''; })()}
 
 
@@ -145,6 +151,6 @@ ${(b.econ || []).length ? `<section id="econ">
     description: (b.summary || 'Daily market brief: stocks, rates, oil, official economic data and what America searched.').slice(0, 300),
     canonical: `${origin}/`,
     body,
-    scripts: '<script src="/home.js" defer></script>',
+    scripts: '<script src="/home.js?v=1222e" defer></script>',
   }), { maxAge: 600 });
 }

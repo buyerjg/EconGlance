@@ -42,7 +42,7 @@ const PAGES = {
 <p>This policy explains what information EconGlance (“we”) collects when you use econglance.com, and what we do with it.</p>
 <h2>If you just read the site</h2>
 <p>You can use most of EconGlance without an account. We do not ask for your name. Our hosting provider, Cloudflare, processes standard request data such as your IP address, browser type and the pages you request in order to deliver the site, keep it secure and block abusive traffic. We use this only in aggregate and do not use it to identify you.</p>
-<p>Your browser stores your light or dark theme choice on your device. It is never sent to us.</p>
+<p>Your browser stores your light or dark theme choice, whether you paused motion on the home page, and the time of your last visit (to mark what is new) on your device. These are never sent to us.</p>
 <h2>If you create an account</h2>
 <p>To sign in, you give us your email address and we send you a sign-in link. Accounts are managed by our authentication provider, Supabase. We store your email address, when your account was created and when you last signed in. A sign-in token is kept in your browser so you stay signed in. We use your email only to sign you in and, rarely, to tell you about important changes to the service. We do not sell it or share it for marketing.</p>
 <p>You can ask us to delete your account at any time by writing to ${contactLine(env)}.</p>
