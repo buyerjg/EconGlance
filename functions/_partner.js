@@ -14,8 +14,8 @@ const COMPANY_EX = { Nasdaq: 'NASDAQ', NYSE: 'NYSE' };
 // where: page type, reported back in the partner dashboard as aff_sub.
 export function chartLink(symbol, label, where) {
   const url = `https://www.tradingview.com/symbols/${symbol}/?aff_id=${AFF_ID}&aff_sub=${where}&source=econglance`;
-  return `<aside class="partner"><p><strong>We show filings, not live prices.</strong> For the price chart, see <a href="${e(url)}" target="_blank" rel="sponsored nofollow noopener">${e(label)} on TradingView</a>.</p>
-<p class="note">Paid link. Charts are free to view; if you later buy a TradingView plan, EconGlance may earn a commission. It does not change what we publish.</p></aside>`;
+  // One quiet line. The words "paid link" must stay next to it (FTC rules and TradingView's partner rules).
+  return `<p class="note"><a href="${e(url)}" target="_blank" rel="sponsored nofollow noopener">${e(label)}</a> (TradingView, <a href="/privacy#ads">paid link</a>)</p>`;
 }
-export const companyChart = (ticker, exchange) => (COMPANY_EX[exchange] ? chartLink(`${COMPANY_EX[exchange]}-${ticker.replace('-', '.')}`, `${ticker} stock`, 'company') : '');
-export const etfChart = (ticker) => (ETF_EX[ticker] ? chartLink(`${ETF_EX[ticker]}-${ticker}`, ticker, 'etf') : '');
+export const companyChart = (ticker, exchange) => (COMPANY_EX[exchange] ? chartLink(`${COMPANY_EX[exchange]}-${ticker.replace('-', '.')}`, `${ticker} price chart`, 'company') : '');
+export const etfChart = (ticker) => (ETF_EX[ticker] ? chartLink(`${ETF_EX[ticker]}-${ticker}`, `${ticker} price chart`, 'etf') : '');

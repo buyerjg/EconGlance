@@ -85,7 +85,7 @@ ${origin ? `<meta property="og:image" content="${origin}/og.png">` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/fira-Regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="/fonts/bitter.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/app.css?v=1222h">
+<link rel="stylesheet" href="/app.css?v=1222i">
 <script>try{var t=localStorage.getItem('tt-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 ${ldTags}
 <meta name="google-adsense-account" content="${ADSENSE}">

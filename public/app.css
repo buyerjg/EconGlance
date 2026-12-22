@@ -470,5 +470,3 @@ table.fc-math { font-size: 14px; } table.fc-math th, table.fc-math td { padding:
 .fc-results td { vertical-align: top; } .fc-results .fc-you { white-space: normal; min-width: 9em; }
 .fc-teaser { background: color-mix(in srgb, var(--accent) 9%, var(--bg)); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; padding: 10px 14px; margin: 22px 0 0; max-width: 46em; }
 
-.partner { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; margin: 22px 0; }
-.partner p { margin: 4px 0; }
