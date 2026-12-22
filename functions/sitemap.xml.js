@@ -60,6 +60,15 @@ export async function onRequestGet(context) {
   // One sitemap per section (sitemap.xml is the index), so Search Console reports indexing
   // section by section. No lastmod: a date that changes every day for every page is ignored.
   const part = new URL(request.url).searchParams.get('s');
+  // Temporary (remove after 2027-02): pages that got a noindex tag on 2026-12-22, with that date as lastmod, so
+  // Google rechecks them sooner. Submitted by hand in Search Console; not listed in the sitemap index.
+  if (part === 'recrawl') {
+    const [divs, ins] = await Promise.all(['tt_dividend_tickers', 'tt_insider_tickers'].map(get));
+    const out = [...urls, ...divs.map((t) => `${origin}/dividend/${encodeURIComponent(t)}`), ...ins.map((t) => `${origin}/insider-trading/${encodeURIComponent(t)}`)]
+      .filter((u) => !indexable(u.slice(origin.length)));
+    return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${out.map((u) => `  <url><loc>${u.replace(/&/g, '&amp;')}</loc><lastmod>2026-12-22</lastmod></url>`).join('\n')}\n</urlset>`,
+      { headers: { 'Content-Type': 'application/xml', 'Cache-Control': 'public, max-age=3600' } });
+  }
   const groups = {};
   for (const u of urls) {
     if (!indexable(u.slice(origin.length))) continue;  // same rule as the noindex tag in _layout.js
