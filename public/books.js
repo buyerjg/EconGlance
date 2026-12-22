@@ -47,7 +47,14 @@
     for (var i = 0; i < Math.round(yrs * 12); i++) v = v * m + add * (1 - load);
     return v;
   }
-  if (typeof module !== 'undefined') { module.exports = { opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow }; return; }
+  // Selling a stock with a gain to buy another. v: worth now, c: paid, t: tax rate, n: years, a and b: yearly returns, as fractions.
+  function swap(v, c, t, n, a, b) {
+    var tax = Math.max(0, (v - c) * t), w = v - tax, after = function (x, base) { return x - Math.max(0, x - base) * t; };
+    var stay = after(v * Math.pow(1 + a, n), c), lo = -0.9, hi = 9;
+    for (var i = 0; i < 80; i++) { var m = (lo + hi) / 2; if (after(w * Math.pow(1 + m, n), w) < stay) lo = m; else hi = m; }
+    return { tax: tax, left: w, stay: stay, move: after(w * Math.pow(1 + b, n), w), need: lo };
+  }
+  if (typeof module !== 'undefined') { module.exports = { opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap }; return; }
 
   // ---------- helpers ----------
   var usd = function (v, d) { return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); };
@@ -201,6 +208,73 @@
     });
     f.querySelector('[data-reset]').addEventListener('click', function () { f.reset(); status.textContent = ''; run(); });
     run(); show();
+  });
+
+  // ---------- Buffett ----------
+  tool('switch', function (f, out) {
+    var v = val(f, 'v', 0), c = Math.max(0, val(f, 'c', 0)), t = Math.min(60, Math.max(0, val(f, 't', 0))) / 100, n = Math.min(50, Math.max(1, val(f, 'n', 10))), a = val(f, 'a', 0), b = val(f, 'b', 0);
+    if (!(v > 0) || a <= -90 || b <= -90) { put(out, [para('Type what your stock is worth.')]); return; }
+    var r = swap(v, c, t, n, a / 100, b / 100), need = r.need * 100, yrs = n + (n === 1 ? ' year' : ' years'), gap = r.move - r.stay;
+    if (r.tax < 0.5) {
+      put(out, [para(strong('Tax is no reason to stay.'), v < c ? ' You have a loss, so nothing is due, and the loss may cut your tax on other gains. If you buy the same stock back within 30 days, that tax break is delayed.' : ' Nothing is due on this sale, so the better company wins.'), para('After ' + yrs + ' you would have about ' + usd(r.stay, 0) + ' if you stay and ' + usd(r.move, 0) + ' if you switch, after tax.')]);
+      return;
+    }
+    put(out, [para(strong('The new stock has to return more than ' + pc(need) + ' a year.'), ' That is ' + Math.abs(need - a).toFixed(1) + ' points more than you expect from the one you own.'),
+      table(['', 'Tax now', 'Invested', 'After ' + yrs + ', tax paid'], [['Stay', usd(0, 0), usd(v, 0), usd(r.stay, 0)], ['Switch', usd(r.tax, 0), usd(r.left, 0), usd(r.move, 0)]]),
+      para(Math.abs(gap) < 0.01 * r.stay ? 'On your numbers it makes almost no difference, so do nothing.' : gap > 0 ? 'On your numbers switching leaves you ' + usd(gap, 0) + ' better off.' : 'On your numbers staying leaves you ' + usd(-gap, 0) + ' better off.')]);
+  });
+  tool('ratio', function (f) {
+    var out = outside('ratio'), d = f.dataset, now = +d.now, dy = val(f, 'dy', 0), g = val(f, 'g', 0), end = val(f, 'end', 0), bond = d.bond ? +d.bond : null;
+    if (!(end > 0)) { put(out, []); return; }
+    var chg = function (x) { return (Math.pow(x / now, 0.1) - 1) * 100; }, all = function (x) { return dy + ((1 + g / 100) * (1 + chg(x) / 100) - 1) * 100; };
+    var line = function (name, x) { var c = chg(x); return [x.toFixed(0) + '% (' + name + ')', (c > 0.05 ? '+' : '') + pc(Math.abs(c) < 0.05 ? 0 : c), pc(all(x)), usd(10000 * Math.pow(1 + all(x) / 100, 10), 0)]; };
+    var rows = [], same = Math.abs(end - now) < 1;
+    if (!same) rows.push(line('your guess', end));
+    rows.push(line('no change', now), line('20-year average', +d.a20), line('average since 1950', +d.all));
+    var parts = [para('Dividends and growth add up to ' + pc(dy + g) + ' a year. What the ratio does decides the rest.'), table(['Ratio in ten years', 'Effect a year', 'Total a year', '$10,000 becomes'], rows)];
+    if (bond !== null) {
+      var lo = 1, hi = now * 20; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (all(m) < bond) lo = m; else hi = m; }
+      parts.push(para(strong('To beat a 10-year Treasury at ' + pc(bond, 2) + ', the ratio has to be above ' + lo.toFixed(0) + '% in ten years.'), lo > now ? ' That is higher than today.' : ' Today it is ' + now.toFixed(0) + '%.'));
+    }
+    put(out, parts);
+  });
+  tool('score', function (f, out) {
+    var mine = 1, sp = 1, n = 0, ahead = 0, down = 0, held = 0;
+    f.querySelectorAll('tr[data-sp]').forEach(function (r) {
+      var i = r.querySelector('input'), m = i.value === '' ? NaN : +i.value, s = +r.dataset.sp;
+      if (!isFinite(m) || m <= -100) return;
+      n++; mine *= 1 + m / 100; sp *= 1 + s / 100; if (m > s) ahead++; if (s < 0) { down++; if (m > s) held++; }
+    });
+    if (!n) { put(out, [para('Type your returns to see how you did against the market.')]); return; }
+    var y = function (x) { return (Math.pow(x, 1 / n) - 1) * 100; }, a = y(mine), b = y(sp), gap = a - b;
+    var word = n < 3 ? 'Too early to say. He wanted at least three years, and preferred five.' : gap >= 0.5 ? 'You are ahead of the market.' + (n < 5 ? ' Check again when you have five years.' : ' Five years is a fair test, but luck can last that long too.') : gap > -0.5 ? 'You are about level with the market. An index fund would have done the same with no work.' : 'You are behind the market. He told his own partners to take their money elsewhere if he could not beat it, and an index fund is the obvious place.';
+    put(out, [para(strong(word)), para('Over ' + n + (n === 1 ? ' year' : ' years') + ' you made ' + pc(a) + ' a year against ' + pc(b) + ' for the S&P 500. You were ahead in ' + ahead + ' of ' + n + '.' + (down ? ' When the market fell, you ' + (held ? 'did better than it.' : 'did no better.') : '')),
+      para('$10,000 would have become ' + usd(10000 * mine, 0) + ' with you and ' + usd(10000 * sp, 0) + ' in the index.')]);
+  });
+  document.querySelectorAll('[data-tool="card"]').forEach(function (f) {
+    var KEY = 'eg-20-slots', MAX = 20, out = f.querySelector('[data-out]'), status = f.querySelector('[data-status]'), list = [];
+    try { list = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { list = []; }
+    function store() { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+    function show() {
+      var left = MAX - list.length, dots = el('p', null, 'slots'); dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', list.length + ' of ' + MAX + ' slots used');
+      for (var i = 0; i < MAX; i++) dots.append(el('span', null, i < list.length ? 'on' : ''));
+      var parts = [dots, para(strong(left + (left === 1 ? ' slot left.' : ' slots left.')))];
+      list.forEach(function (x, i) {
+        var d = el('div', null, 'slot'), rm = el('button', 'Remove', 'link-btn'); rm.type = 'button';
+        rm.addEventListener('click', function () { if (rm.textContent === 'Remove') { rm.textContent = 'Really remove it?'; return; } list.splice(i, 1); store(); status.textContent = ''; show(); });
+        d.append(para(strong((i + 1) + '. ' + x.co), ' ' + x.d + (x.px ? ', ' + usd(x.px) : '')), para(x.why)); if (x.wrong) d.append(para('Wrong if: ' + x.wrong)); d.append(rm); parts.push(d);
+      });
+      put(out, parts);
+    }
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var g = function (k) { return f.elements[k].value.trim(); };
+      if (!g('co') || !g('why')) { status.textContent = 'Name the company and give your reason first.'; return; }
+      if (list.length >= MAX) { status.textContent = 'All 20 slots are used.'; return; }
+      list.push({ co: g('co'), px: +g('px') || 0, why: g('why'), wrong: g('wrong'), d: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) });
+      status.textContent = store() ? 'Saved in this browser.' : 'This browser does not allow saving.'; f.reset(); show();
+    });
+    show();
   });
 
   // ---------- Damodaran ----------

@@ -3,7 +3,7 @@ import { page, html, SITE_NAME } from '../_layout.js';
 import { PLAYBOOKS, makeData, buffettSeries, netLiquiditySeries, addMonths, isoDate, monthLabel, quarterLabel } from '../_playbooks.js';
 import { lineChart } from '../_svg.js';
 import { grahamScreen } from '../_graham.js';
-import { lookThrough } from '../_buffett.js';
+import { lookThrough, indicatorStudy, indicatorSections, INDICATOR_SOURCES } from '../_buffett.js';
 import { mungerScreen, mungerChecklist } from '../_munger.js';
 import { lynchSorter } from '../_lynch.js';
 import { fisherPoints } from '../_fisher.js';
@@ -82,8 +82,10 @@ ${pb.notTracked && pb.notTracked.length ? `<h2>Not tracked here</h2><ul class="l
 }
 
 async function buffett(env, url) {
-  let obs = {};
-  try { obs = await rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: '1950-01-01', p_monthly: false }); } catch (err) { obs = {}; }
+  const [obs, now] = await Promise.all([
+    rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: '1950-01-01', p_monthly: false }).catch(() => ({})),
+    rpc(env, 'tt_obs', { p_ids: ['BOGZ1FA106121075Q', 'DGS10'], p_start: addMonths(isoDate(Date.now()), -20), p_monthly: true }).catch(() => ({})),
+  ]);
   const s = buffettSeries(obs);
   const last = s[s.length - 1];
   const body0 = '<h1>The Buffett Indicator</h1><p class="note">Data is temporarily unavailable.</p>';
@@ -96,6 +98,7 @@ async function buffett(env, url) {
   const at = (d) => { const x = s.find(([dd]) => dd === d); return x ? x[1] : null; };
   const zone = pctile >= 90 ? 'far above its historical range' : pctile >= 70 ? 'above its historical average' : pctile >= 30 ? 'near its historical average' : 'below its historical average';
   const marks = [['2000-01-01', 'Dot-com peak (Q1 2000)'], ['2009-01-01', 'Financial-crisis low (Q1 2009)'], ['2021-10-01', 'Q4 2021']].map(([d, l]) => [l, at(d)]).filter(([, v]) => v != null);
+  const more = indicatorSections(indicatorStudy(s, obs, now));
   const chart = s.filter(([d]) => d >= '1970-01-01').map(([d, v]) => [d.slice(0, 7), +v.toFixed(1)]);
 
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Warren Buffett</p>
@@ -110,16 +113,21 @@ async function buffett(env, url) {
 <section class="chart-box pb-chart" data-points='${e(JSON.stringify(chart))}' data-unit="%" aria-label="Buffett Indicator since 1970"><div class="legend"><span><i style="background:var(--accent)"></i>Stock market value as % of GDP</span><span><i style="background:var(--muted)"></i>Long-run average</span></div><div class="chart" data-avg="${avg.toFixed(1)}"></div></section>
 ${marks.length ? `<h2>Past turning points</h2><ul class="mini">${marks.map(([l, v]) => `<li><span>${e(l)}</span><span>${v.toFixed(0)}%</span></li>`).join('')}</ul>` : ''}
 <h2>What it measures</h2>
-<p>In a 2001 interview with Fortune, Warren Buffett said the ratio of the stock market’s total value to the size of the economy was probably the best single measure of where valuations stand. The idea is simple: over long periods, company values cannot grow much faster than the economy that produces their profits. A high reading means investors are paying a lot for each dollar of economic output.</p>
+<p>In a <a href="https://fortune.com/2001/12/10/warren-buffett-stock-market/" rel="noopener" target="_blank">2001 essay in Fortune</a>, Warren Buffett (1930–2026) said the ratio of the stock market’s total value to the size of the economy was probably the best single measure of where valuations stand. The idea is simple: over long periods, company values cannot grow much faster than the economy that produces their profits. A high reading means investors are paying a lot for each dollar of economic output.</p>
+<p>He gave two marks. Buying at 70% to 80% was likely to work out well. Buying near 200%, he warned, was “playing with fire.” His own chart counted every listed US company and showed 133% when he wrote${more.was ? `; ours was ${more.was.toFixed(0)}% that quarter` : ''}, so read his marks as rough guides here.</p>
 <p>It has limits. US companies now earn much of their profit abroad, interest rates change what investors will pay, and the ratio can stay high for years. It works better as a gauge of long-term expected returns than as a timing signal.</p>
+${more.hist}
+${more.sum10}
+${more.did}
 <h2>How we calculate it</h2>
-<p class="note">Market value of US nonfinancial corporate equities (Federal Reserve Financial Accounts, Z.1, series NCBEILQ027S) divided by nominal GDP (BEA), both quarterly. Other sites use a total stock market index instead, which gives somewhat different levels; the trend is similar. Updated when the Fed publishes new quarterly data, about 10 weeks after each quarter. Warren Buffett is not affiliated with and does not endorse EconGlance. Not investment advice.</p>`;
+<p class="note">Market value of US nonfinancial corporate equities (Federal Reserve Financial Accounts, Z.1, series NCBEILQ027S) divided by nominal GDP (BEA), both quarterly. Other sites use a total stock market index instead, which gives somewhat different levels; the trend is similar. Updated when the Fed publishes new quarterly data, about 10 weeks after each quarter. ${INDICATOR_SOURCES}</p>
+<p><a href="/playbooks/buffett-look-through-earnings">What your own stocks earned for you</a> · <a href="/investor/berkshire-hathaway">Berkshire Hathaway’s portfolio</a> · <a href="/playbooks/marks-market-temperature">The market temperature</a></p>`;
   return html(page({
     title: `Buffett Indicator today: ${last[1].toFixed(0)}% (${quarterLabel(last[0])}) | ${SITE_NAME}`,
     description: `The Buffett Indicator (stock market value to GDP) is ${last[1].toFixed(0)}% as of ${quarterLabel(last[0])}, higher than ${pctile}% of quarters since 1950. Chart and history from Federal Reserve data.`,
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
-    scripts: '<script src="/playbook.js" defer></script>',
+    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=2" defer></script>',
   }), { maxAge: 3600 });
 }
 

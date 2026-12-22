@@ -29,7 +29,7 @@ export async function onRequestGet(context) {
   }).join('');
 
   const body = `<h1>Latest 13F filings: what famous investors bought and sold</h1>
-<p class="lede">Every quarter, investment firms managing over $100 million in US stocks report their holdings to the SEC on Form 13F. Here are the newest reports from Warren Buffett, Stanley Druckenmiller, Bill Ackman and other well-known investors, with their biggest buys and sales.</p>
+<p class="lede">Every quarter, investment firms managing over $100 million in US stocks report their holdings to the SEC on Form 13F. Here are the newest reports from Berkshire Hathaway, Stanley Druckenmiller, Bill Ackman and other well-known investors, with their biggest buys and sales.</p>
 ${subscribeForm({ title: 'Get an email when a new 13F comes out', text: 'We email you the biggest buys and sales the day a famous investor files. Free, unsubscribe any time.', source: '13f', button: 'Email me', all13f: true })}
 ${top ? `<h2 id="quarter">Most bought in ${e(qn)}</h2>
 <p class="note">Stocks the most of these ${qtr.n_managers} investors opened or added to in ${e(qn)}. <a href="/13f/${e(qs)}">See the full ${e(qn)} list, including the most sold</a>.</p>
@@ -39,8 +39,8 @@ ${top ? `<h2 id="quarter">Most bought in ${e(qn)}</h2>
 <p class="note">${e(FLOW_NOTE)} 13F reports show US-listed stocks, ETFs and options held at quarter-end and are filed up to 45 days later; they leave out short positions, cash, bonds and non-US holdings. The people named are not affiliated with and do not endorse EconGlance. Not investment advice.</p>`;
 
   return html(page({
-    title: `Latest 13F Filings: What Buffett, Druckenmiller & Ackman Bought and Sold | ${SITE_NAME}`,
-    description: `The newest 13F reports from famous investors${qn ? ` for ${qn}` : ''}: biggest buys, sales and new positions from Warren Buffett, Stanley Druckenmiller, Bill Ackman and more.`,
+    title: `Latest 13F Filings: What Berkshire, Druckenmiller & Ackman Bought and Sold | ${SITE_NAME}`,
+    description: `The newest 13F reports from famous investors${qn ? ` for ${qn}` : ''}: biggest buys, sales and new positions from Berkshire Hathaway, Stanley Druckenmiller, Bill Ackman and more.`,
     canonical: `${origin}/13f`, path: '/13f', body,
   }), { maxAge: 1800 });
 }

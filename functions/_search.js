@@ -87,7 +87,7 @@ export async function siteSearch(env, q, limit = 10) {
   for (const r of etfs || []) (r.ticker === up ? exact : secs).push({ u: `/etf/${encodeURIComponent(r.ticker)}`, t: r.ticker, s: companyName(r.name), k: 'ETF' });
   for (const r of cos || []) (r.ticker === up ? exact : secs).push({ u: `/company/${encodeURIComponent(r.ticker)}`, t: r.ticker, s: companyName(r.name), k: r.kind === 'fund' ? 'Fund' : 'Stock' });
   for (const m of invs || []) {
-    if (hit(norm(`${m.person} ${m.display_name}`))) people.push({ u: `/investor/${encodeURIComponent(m.slug)}`, t: m.person || m.display_name, s: m.display_name, k: 'Investor' });
+    if (hit(norm(`${m.person} ${m.display_name}${m.slug === 'berkshire-hathaway' ? ' warren buffett' : ''}`))) people.push({ u: `/investor/${encodeURIComponent(m.slug)}`, t: m.person || m.display_name, s: m.display_name, k: 'Investor' });
   }
   for (const m of members || []) if (hit(norm(`${m.member} congress politician`))) people.push({ u: `/congress-trades/${encodeURIComponent(m.slug)}`, t: m.member, s: `${m.trades} stock trades`, k: 'Congress' });
   for (const [t, n, w] of FOREIGN) if (t === up || (q.length > 2 && hit(norm(`${t} ${n} ${w || ''}`)))) (t === up ? exact : secs).push({ u: `/company/${t}`, t, s: n, k: 'Stock' });

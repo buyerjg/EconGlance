@@ -533,3 +533,13 @@ table.scale th[scope=row] { white-space: normal; min-width: 130px; font-weight: 
 /* ---------- Look-through earnings ---------- */
 .own-n { width: 7.5em; font: inherit; font-size: 16px; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raise); color: var(--fg); }
 .table-wrap + .panel:has([data-own-sum]) { margin-top: 18px; } [data-own-sum] { margin: 0 0 10px; font-size: 18px; } [data-own-log]:empty { display: none; }
+
+/* ---------- Buffett ---------- */
+.fit th, [data-ratio-out] th { white-space: normal; }
+.slots { display: grid; grid-template-columns: repeat(10, 22px); gap: 6px; margin: 18px 0 8px; }
+.slots span { width: 22px; height: 22px; border: 1px solid var(--muted); border-radius: 50%; }
+.slots .on { background: var(--accent); border-color: var(--accent); }
+.slot { border-top: 1px solid var(--line); padding: 10px 0; overflow-wrap: anywhere; } .slot p { margin: 0 0 4px; }
+.cases th[scope="row"] { width: 20%; } .cases td:nth-child(2) { width: 36%; }
+[data-tool="score"] .table-wrap { max-width: 560px; } [data-tool="score"] .panel { margin-top: 16px; }
+@media (max-width: 700px) { .cases thead { display: none; } .cases tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; } .cases th[scope="row"], .cases td, .cases td:nth-child(2) { display: block; width: auto; border: 0; padding: 2px 0; } }

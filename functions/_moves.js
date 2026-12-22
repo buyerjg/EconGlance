@@ -46,7 +46,7 @@ export function moveLists(buys, sells, { buyTitle = 'Bought', sellTitle = 'Sold'
 
 export const FLOW_NOTE = 'Dollar amounts are estimates: the change in shares valued at the quarter-end price (for sales out of a position, its value the quarter before).';
 
-// The people behind one stock's moves, e.g. "Buffett (new), Tepper (added)"
+// The people behind one stock's moves, e.g. "Tepper (new), Ackman (added)"
 export function whoList(who, max = 4) {
   const list = (who || []).slice(0, max).map((w) => {
     const short = String(w.person || '').replace(/\s*\(.*\)$/, '');
