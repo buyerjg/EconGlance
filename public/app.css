@@ -491,3 +491,23 @@ table.fc-math { font-size: 14px; } table.fc-math th, table.fc-math td { padding:
 .fc-results td { vertical-align: top; } .fc-results .fc-you { white-space: normal; min-width: 9em; }
 .fc-teaser { background: color-mix(in srgb, var(--accent) 9%, var(--bg)); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; padding: 10px 14px; margin: 22px 0 0; max-width: 46em; }
 
+
+/* ---------- Munger checklist ---------- */
+.mq { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 14px 0 12px; min-width: 0; }
+.mq legend { float: left; width: 100%; padding: 0; font-weight: 600; font-size: 17px; line-height: 1.4; }
+.mq legend + * { clear: both; }
+.mq p { margin: 4px 0 8px; }
+.mq-a { display: flex; flex-wrap: wrap; gap: 8px; }
+.mq-a label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.mq-a label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.mq-sign { border-top: 1px solid var(--line); padding: 10px 0; }
+.mq-sign label { display: flex; gap: 10px; align-items: baseline; cursor: pointer; font-size: 17px; }
+.mq-sign .fix { margin: 4px 0 0 25px; color: var(--muted); }
+.mq input[type=radio], .mq-sign input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+#verdict { margin-top: 28px; } #verdict p { margin: 0; font-size: 18px; } #verdict ul { margin: 10px 0 0; padding-left: 20px; } #verdict ul:empty { display: none; }
+.mq-notes { display: grid; gap: 14px; max-width: 42em; }
+.mq-notes label { display: grid; gap: 4px; font-size: 15px; color: var(--muted); }
+.mq-notes textarea, .mq-notes input { font: inherit; font-size: 16px; padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raise); color: var(--fg); width: 100%; }
+.mq-notes input { width: auto; justify-self: start; }
+.mq-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+[data-munger-sit-out] th { white-space: normal; }

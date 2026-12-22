@@ -3,6 +3,7 @@ import { page, html, SITE_NAME } from '../_layout.js';
 import { PLAYBOOKS, makeData, buffettSeries, netLiquiditySeries, addMonths, isoDate, monthLabel, quarterLabel } from '../_playbooks.js';
 import { lineChart } from '../_svg.js';
 import { grahamScreen } from '../_graham.js';
+import { mungerScreen, mungerChecklist } from '../_munger.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
@@ -15,6 +16,8 @@ export async function onRequestGet(context) {
   if (name === 'buffett-indicator') return buffett(env, url);
   if (name === 'fed-liquidity') return liquidity(env, url);
   if (name === 'graham-stock-screen') return grahamScreen(env, url);
+  if (name === 'munger-stock-screen') return mungerScreen(env, url);
+  if (name === 'munger-decision-checklist') return mungerChecklist(env, url);
   const pb = PLAYBOOKS[name];
   if (!pb) return html(page({ title: `Not found | ${SITE_NAME}`, description: '', body: '<h1>Playbook not found</h1><p><a href="/playbooks">All playbooks</a></p>' }), { maxAge: 300 });
 
