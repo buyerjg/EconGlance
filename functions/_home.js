@@ -42,7 +42,7 @@ export function marketBoard(markets, marketDate, hist = {}) {
 // Its attribution (logo and "by TradingView" line) must stay as designed: tradingview.com/policies.
 const TAPE = ['FOREXCOM:SPXUSD', 'FOREXCOM:NSXUSD', 'FOREXCOM:DJI', 'TVC:GOLD', 'TVC:USOIL', 'FX:EURUSD', 'FX:USDJPY', 'BITSTAMP:BTCUSD', 'BITSTAMP:ETHUSD'];
 export function liveTape() {
-  return `<section class="tape" aria-label="Live prices from TradingView" data-symbols="${TAPE.join(',')}" hidden><div class="tape-w"></div><p class="tape-n">Live around the clock. US500, NAS100 and US30 are contracts that follow the S&amp;P 500, Nasdaq-100 and Dow, so they can differ from the official index.</p></section>`;
+  return `<section class="tape" aria-label="Live prices from TradingView" data-symbols="${TAPE.join(',')}" hidden><div class="tape-w"></div><p class="tape-n">Live prices. The index figures are contracts that follow the S&amp;P 500, Nasdaq-100 and Dow; they trade nearly around the clock on weekdays and can differ from the official index.</p></section>`;
 }
 
 // Three clocks: the stock market's open or close, the next big data release, and the national debt.
