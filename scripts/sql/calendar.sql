@@ -305,9 +305,15 @@ begin
   select decrypted_secret into key from vault.decrypted_secrets where name = 'fred_api_key' limit 1;
   d := (e.ts at time zone 'America/New_York')::date; target := briefing.cal_day(e.period);
   first_ := e.est is null or e.est in ('Advance','Initial','P');
-  if not first_ and e.ts > now() - interval '2 days' then   -- a revision: wait until FRED has loaded it
-    upd := (briefing.cal_get('https://api.stlouisfed.org/fred/series?file_type=json&series_id=' || k.snap[1] || '&api_key=' || key)::jsonb #>> '{seriess,0,last_updated}')::timestamptz;
-    if upd < e.ts then return false; end if;
+  if not first_ and e.ts > now() - interval '2 days' then
+    -- A revision: wait until FRED has loaded it. FRED leaves a series alone when its number did not change
+    -- (Q3 2026 growth stayed 4.3%), so look at every series of the release, and after an hour at the release itself.
+    select max((briefing.cal_get('https://api.stlouisfed.org/fred/series?file_type=json&series_id=' || x || '&api_key=' || key)::jsonb #>> '{seriess,0,last_updated}')::timestamptz)
+      into upd from unnest(k.snap || coalesce(k.load, '{}')) x;
+    if upd < e.ts and now() > e.ts + interval '1 hour' and k.fred_release is not null then
+      upd := (briefing.cal_get('https://api.stlouisfed.org/fred/release/series?file_type=json&release_id=' || k.fred_release || '&order_by=last_updated&sort_order=desc&limit=1&api_key=' || key)::jsonb #>> '{seriess,0,last_updated}')::timestamptz;
+    end if;
+    if upd < e.ts or upd > now() - interval '4 minutes' then return false; end if;
   end if;
   foreach s in array k.snap loop
     select coalesce(jsonb_object_agg(x->>'date', (x->>'value')::numeric), '{}') into o from jsonb_array_elements(briefing.cal_get(

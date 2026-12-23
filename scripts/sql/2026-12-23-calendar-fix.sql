@@ -1,4 +1,4 @@
--- Copies of two functions changed on December 23, 2026 (sources: calendar.sql, 2026-12-23-site-watch.sql), to run on their own.
+-- Copies of three functions changed on December 23, 2026 (sources: calendar.sql, 2026-12-23-site-watch.sql), to run on their own.
 create or replace function briefing.cal_put(p_src text, p_rows jsonb, p_force boolean default false) returns int language plpgsql set search_path to 'briefing','public' as $$
 declare n int; had int; kept int; moved int;
 begin
@@ -72,3 +72,35 @@ begin
   delete from outbox where sent_at < now() - interval '90 days';
   delete from url where gone_at < now() - interval '120 days';
 end $f$;
+
+create or replace function briefing.cal_snap(p_id text) returns boolean language plpgsql set search_path to 'briefing','public' as $$
+declare e cal_events; k cal_kinds; s text; key text; d date; o jsonb; out jsonb := '{}'; prior jsonb := '{}'; full_ boolean := true; target date; upd timestamptz; first_ boolean; done_ boolean;
+begin
+  select * into e from cal_events where id = p_id; select * into k from cal_kinds where kind = e.kind;
+  select decrypted_secret into key from vault.decrypted_secrets where name = 'fred_api_key' limit 1;
+  d := (e.ts at time zone 'America/New_York')::date; target := briefing.cal_day(e.period);
+  first_ := e.est is null or e.est in ('Advance','Initial','P');
+  if not first_ and e.ts > now() - interval '2 days' then
+    -- A revision: wait until FRED has loaded it. FRED leaves a series alone when its number did not change
+    -- (Q3 2026 growth stayed 4.3%), so look at every series of the release, and after an hour at the release itself.
+    select max((briefing.cal_get('https://api.stlouisfed.org/fred/series?file_type=json&series_id=' || x || '&api_key=' || key)::jsonb #>> '{seriess,0,last_updated}')::timestamptz)
+      into upd from unnest(k.snap || coalesce(k.load, '{}')) x;
+    if upd < e.ts and now() > e.ts + interval '1 hour' and k.fred_release is not null then
+      upd := (briefing.cal_get('https://api.stlouisfed.org/fred/release/series?file_type=json&release_id=' || k.fred_release || '&order_by=last_updated&sort_order=desc&limit=1&api_key=' || key)::jsonb #>> '{seriess,0,last_updated}')::timestamptz;
+    end if;
+    if upd < e.ts or upd > now() - interval '4 minutes' then return false; end if;
+  end if;
+  foreach s in array k.snap loop
+    select coalesce(jsonb_object_agg(x->>'date', (x->>'value')::numeric), '{}') into o from jsonb_array_elements(briefing.cal_get(
+      'https://api.stlouisfed.org/fred/series/observations?file_type=json&series_id=' || s || '&realtime_start=' || d || '&realtime_end=' || d || '&sort_order=desc&limit=15&api_key=' || key)::jsonb -> 'observations') x where x->>'value' ~ '^-?\d+(\.\d+)?$';
+    out := out || jsonb_build_object(s, o);
+    if not o ? target::text and not (s = 'CCSA' and o ? (target - 7)::text) then full_ := false; if s = k.snap[1] then return false; end if; end if;
+    if not first_ then
+      prior := prior || jsonb_build_object(s, (select (x->>'value')::numeric from jsonb_array_elements(briefing.cal_get(
+        'https://api.stlouisfed.org/fred/series/observations?file_type=json&series_id=' || s || '&realtime_start=' || (d - 1) || '&realtime_end=' || (d - 1) || '&observation_start=' || target || '&observation_end=' || target || '&api_key=' || key)::jsonb -> 'observations') x where x->>'value' ~ '^-?\d+(\.\d+)?$' limit 1));
+    end if;
+  end loop;
+  if prior <> '{}' then out := out || jsonb_build_object('prior', prior); end if;
+  update cal_events set snap = out, done_at = case when full_ then now() end where id = p_id;
+  return true;
+end $$;
