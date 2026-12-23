@@ -567,6 +567,7 @@ EXTRA_YEARS = {'interest': ['InterestExpense', 'InterestExpenseNonoperating', 'I
                'deals': ['PaymentsToAcquireBusinessesNetOfCashAcquired', 'PaymentsToAcquireBusinessesGross', 'PaymentsToAcquireBusinessesAndInterestInAffiliates'],
                'issued': ['ProceedsFromIssuanceOfCommonStock', 'ProceedsFromIssuanceOrSaleOfEquity'],
                'sbc': ['ShareBasedCompensation', 'AllocatedShareBasedCompensationExpense'],
+               'rnd': ['ResearchAndDevelopmentExpense', 'ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost'],
                'bb': ['PaymentsForRepurchaseOfCommonStock', 'PaymentsForRepurchaseOfEquity', 'TreasuryStockValueAcquiredCostMethod', 'StockRepurchasedDuringPeriodValue'],
                'bb_avg': ['TreasuryStockAcquiredAverageCostPerShare'],
                'bb_v1': ['StockRepurchasedDuringPeriodValue'], 'bb_n1': ['StockRepurchasedDuringPeriodShares'],
@@ -671,8 +672,9 @@ DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'n
 #   rnda  research spending of the past five years not yet written off, straight line, $
 #   fms   free cash flow after stock pay, % of sales in a typical year
 #   now   sales of the newest quarter times four, % of the last fiscal year: far below 100 after a spinoff or a sale
+#   owe, known   the long-term debt used for nd, and 1 where the company reports it and it fits the interest paid
 #   roca  return on capital in a typical year with research treated as an investment, %
-MODERN_COLS = ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'fms', 'roca', 'now']
+MODERN_COLS = ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'fms', 'roca', 'now', 'owe', 'known']
 
 
 def add_modern(data, modern, cols=MODERN_COLS):
@@ -821,9 +823,15 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
             mg, kind = margin({y: ni(y) for y in ys}), 'net'
         ltd = at(y1, 'long_term_debt')
         ltd = at(y1, 'ltd_lease') if ltd is None else ltd
-        beyond = None
-        if at(y1, 'liabilities') is not None and at(y1, 'current_liabilities') is not None:
-            beyond = max(0.0, at(y1, 'liabilities') - at(y1, 'current_liabilities'))
+        beyond, all_ = None, at(y1, 'liabilities')
+        if all_ is None and asst[y1] is not None and eq[y1] is not None:
+            all_ = asst[y1] - eq[y1]
+        if all_ is not None and at(y1, 'current_liabilities') is not None:
+            beyond = max(0.0, all_ - at(y1, 'current_liabilities'))
+        # Some filers tag only a sliver of their debt (Marriott $23 million, Domino's its leases). Interest gives them away.
+        paid_int = abs((yearly or {}).get(cik, {}).get('interest', {}).get(y1, 0.0))
+        if ltd is not None and paid_int > 2e7 and paid_int > 0.25 * ltd:
+            ltd = None
         fin = at(y1, 'current_assets') is None
         now = sh.get(y1)
         if not now:
@@ -883,8 +891,8 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
             sbc_ = {y: abs(z['sbc'][y]) for y in ys if y in z.get('sbc', {})}
             bb_ = [y for y in ys if a[y].get('buybacks') or z.get('bb', {}).get(y)]
             owe = ltd if ltd is not None else beyond
-            rd = lambda y: a.get(y, {}).get('rnd')  # noqa: E731
-            stock = lambda y: sum((rd(y - k) or 0.0) * (1 - k / 5) for k in range(5))  # noqa: E731
+            rd = lambda y: a.get(y, {}).get('rnd') or z.get('rnd', {}).get(y)  # noqa: E731
+            stock = lambda y: sum((rd(y - k) or 0.0) * (1 - k / 5) for k in range(5)) if sum(1 for k in range(5) if rd(y - k)) >= 4 else 0.0  # noqa: E731
             roca = []
             for y in ys:
                 l_y = at(y, 'long_term_debt') if at(y, 'long_term_debt') is not None else at(y, 'ltd_lease')
@@ -899,7 +907,8 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
                            n0(mean([fcf[y] for y in k3])) if n >= 3 and all(y in fcf for y in k3) else None, n0(mean([sbc_.get(y, 0.0) for y in k3])),
                            sum(1 for v in cfo.values() if v > 0), len(cfo), len(bb_), n, r(chg), n0(stock(y1)) or None,
                            r(mid([100 * (fcf[y] - sbc_.get(y, 0.0)) / rev(y) for y in ys if y in fcf and rev(y) > 0])), r(mid(roca)) if len(roca) >= 5 else None,
-                           r(400 * lastq[cik][1] / rev(y1), 0) if cik in lastq and fy_end and lastq[cik][0] > fy_end and rev(y1) > 0 else None]
+                           r(400 * lastq[cik][1] / rev(y1), 0) if cik in lastq and fy_end and lastq[cik][0] > fy_end and rev(y1) > 0 else None,
+                           n0(owe), int(ltd is not None and cash is not None)]
         if cap is None:
             continue
         # Outsiders page (functions/_outsiders.js): ten years of cash, where it went, and what was paid for the company's own shares.
@@ -1002,13 +1011,22 @@ def main():
     pack = lambda x: json.dumps(_clean(x), separators=(',', ':'), default=str).encode()  # noqa: E731
     dodd_list, cap_list, modern, now = [], [], {}, dt.date.today()
     book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern)
-    books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms', 'now']))
+    books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms', 'now', 'known']))
     log('book rows', len(book_data['rows']), len(books), 'bytes')
-    graham = pack(add_modern(graham_rows(conn), modern, ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'now']))
+    ltd_of = {row[0]: row[DODD_COLS.index('ltd')] for row in dodd_list}
+    g_data, m_data = graham_rows(conn), munger_rows(conn)
+    for row in g_data['rows']:  # long-term debt that does not fit the interest paid: treat it as not reported, as book_rows does
+        if row[0] in ltd_of and ltd_of[row[0]] is None:
+            row[g_data['cols'].index('ltd')] = None
+    for row in m_data['rows']:
+        m = modern.get(row[0])
+        if m and ltd_of.get(row[0], 0) is None and row[m_data['cols'].index('ltd_known')]:
+            row[m_data['cols'].index('ltd')], row[m_data['cols'].index('ltd_known')] = m[MODERN_COLS.index('owe')], False
+    graham = pack(add_modern(g_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'now', 'known']))
     log('graham rows', len(json.loads(graham)['rows']), len(graham), 'bytes')
-    munger = pack(add_modern(munger_rows(conn), modern, ['nd', 'sbc3', 'rnda', 'roca', 'now']))
+    munger = pack(add_modern(m_data, modern, ['nd', 'sbc3', 'rnda', 'roca', 'now', 'known']))
     log('munger rows', len(json.loads(munger)['rows']), len(munger), 'bytes')
-    dodd = pack(add_modern({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}, modern, ['nd', 'fcf3', 'now']))
+    dodd = pack(add_modern({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}, modern, ['nd', 'fcf3', 'now', 'known']))
     log('dodd rows', len(dodd_list), len(dodd), 'bytes')
     cap = json.dumps(_clean({'cols': CAP_COLS, 'built': dt.date.today().isoformat(), 'rows': cap_list}), separators=(',', ':'), default=str).encode()
     log('capital rows', len(cap_list), len(cap), 'bytes')
