@@ -409,7 +409,7 @@ begin
   end loop;
   -- 5. the second source has another date
   for r in select e.id, e.kind, (e.ts at time zone 'America/New_York')::date d, (select string_agg(distinct x.day::text, ', ') from cal_second x where x.kind = e.kind and abs(x.day - (e.ts at time zone 'America/New_York')::date) <= 10) other
-      from cal_events e where e.ts > now() and e.ts < now() + interval '14 days' and e.kind <> 'claims' loop
+      from cal_events e where e.ts > now() and e.ts < now() + interval '60 days' and e.kind <> 'claims' loop
     if r.other is not null and position(r.d::text in r.other) = 0 then p := p || format('%s: we have %s, the second source has %s', r.id, r.d, r.other); end if;
   end loop;
   p := array(select x from unnest(p) x where x not in (select msg from cal_ack));
