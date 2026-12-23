@@ -634,7 +634,7 @@ def clean_prices(paid, seen):
     """Average price paid for own shares, checked against the value per share on the cover of the annual report.
 
     paid: {year: [prices worked out from different filing tags, best first]}. seen is too low by a steady factor where insiders
-    hold a lot, so each year is compared with the company's usual ratio. The first price is kept if it fits, otherwise the one that
+    hold a lot, so each year is compared with the company's usual ratio. The first price within 25% is kept, otherwise the one that
     fits best. Share counts still on the old basis after a split of 3 for 1 or more are put right, and anything else is dropped.
     Returns (prices, factor from outsiders' value to the whole company)"""
     paid = {y: v for y, v in paid.items() if v and seen.get(y)}
@@ -648,7 +648,7 @@ def clean_prices(paid, seen):
         fair = seen[y] * mid
         off = lambda p: max(p / fair, fair / p)  # noqa: E731
         best = v[0] if off(v[0]) <= 1.25 else min(v, key=off)
-        if off(best) > 1.45:
+        if off(best) > 1.25:
             best = next((p / k for p in v for k in (3, 4, 5, 6, 8, 10, 15, 20, 30, 50) if off(p / k) <= 1.12), None)
         if best:
             out[y] = best
