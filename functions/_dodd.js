@@ -7,7 +7,7 @@ import { has, p0, p1, usd, mil, n0, num, pill, day, nameLink, coCell, missing, u
 
 const PATH = '/playbooks/graham-dodd-stock-test';
 const BOOK = '<a href="https://www.mheducation.com/highered/mhp/product/security-analysis-sixth-edition-foreword-warren-buffett.html" rel="noopener">Security Analysis</a>, by Benjamin Graham and David L. Dodd (McGraw-Hill; the sixth edition of 2009 reprints the 1940 text)';
-const CAP = 20, TYPICAL = 12.5; // times average earnings: the most the book allows, and what suits a company with ordinary prospects
+const CAP = 20, OLD_CAP = 16, TYPICAL = 12.5; // times average earnings: the most the 1940 and the 1934 edition allow, and what suits a company with ordinary prospects
 const set = (s) => new Set(s.split(' '));
 const UTILITY = set('NEE DUK SO D AEP EXC SRE XEL PEG ED WEC EIX ES DTE PPL FE AEE ETR CMS CNP NI LNT EVRG ATO PNW OGE IDA POR NWE BKH AVA MGEE OTTR NJR SR SWX NFG OGS NWN UGI AWK WTRG CWT AWR HTO MSEX YORW PCG TXNM HE ALE UTL CPK AES NWEC');
 const RAIL = set('UNP CSX NSC');
@@ -46,6 +46,23 @@ export function doddTest(r) {
   return x;
 }
 
+// The book's warning about cheap debt: cover last year if all long-term debt cost what top company bonds pay now. Null where that changes little.
+export function refinance(r, bond) {
+  if (r.fin || !bond || !(r.int > 0) || !(r.ltd > 0) || !has(r.ni)) return null;
+  const rate = r.int / r.ltd * 100, rent = (r.rent || 0) / 3, before = r.ni + r.int + rent;
+  if (rate < 1 || rate > bond - 0.5) return null; // below 1% the filing tags only part of the interest
+  return { rate, now: before / (r.int + rent), then: before / (r.ltd * bond / 100 + rent) };
+}
+
+// The market as a whole, added up the way the authors did for the end of 1938 (appendix, note 61).
+function market(rows) {
+  const s = rows.filter((r) => !r.fin && !UTILITY.has(r.ticker) && !RAIL.has(r.ticker) && r.px > 0 && r.sh > 0 && r.eps.length >= 5 && r.eps.every(has) && has(r.eq) && has(r.ca) && has(r.liab) && r.cl > 0);
+  if (s.length < 300) return null;
+  const sum = (f) => s.reduce((a, r) => a + f(r), 0), mv = (r) => r.px * r.sh, tang = (r) => r.eq - (r.gw || 0), all = sum(mv), share = (f) => s.filter(f).length / s.length * 100;
+  return { n: s.length, last: all / sum((r) => r.eps[r.eps.length - 1] * r.sh), five: all / sum((r) => mean(r.eps.slice(-5)) * r.sh), tang: all / sum(tang),
+    below: share((r) => tang(r) > mv(r)), net: share((r) => r.ca - r.liab > mv(r)), liquid: sum((r) => r.ca) / sum((r) => r.cl) };
+}
+
 async function load(env) {
   const [data, p, obs] = await Promise.all([
     env.FIN && env.FIN.get ? env.FIN.get('fin/dodd.json').then((o) => (o ? o.json() : null)) : null,
@@ -78,6 +95,8 @@ export async function doddPage(env, url) {
   const G = Object.fromEntries(['pass', 'price', 'debt', 'record', 'fin', 'short', 'open'].map((k) => [k, by(k)]));
   const low = L.bond ? 100 / (2 * L.bond) : null; // the book's own formula: capitalize at twice the yield of top bonds
   const nLow = low ? G.pass.filter((r) => r.x.mult <= low).length : null;
+  const strict = G.pass.filter((r) => r.x.mult <= OLD_CAP), loose = G.pass.filter((r) => r.x.mult > OLD_CAP), M = market(L.rows);
+  const cheapDebt = G.pass.map((r) => [r, refinance(r, L.bond)]).filter(([r, f]) => f && f.now >= r.x.need && f.then < r.x.need).map(([r]) => r);
   let result = '';
   if (t) {
     const a = find(L, t), b = vs && vs !== t ? find(L, vs) : null;
@@ -91,7 +110,7 @@ export async function doddPage(env, url) {
   const worst = (r) => p0(Math.min(...r.eps) / r.x.avg * 100);
   const faq = [
     ['What is the difference between investment and speculation?', 'In Security Analysis, buying a stock counts as an investment only if careful study shows that your money is safe and the return is good enough at the price you pay. Everything else is speculation. The same stock can be an investment at one price and a speculation at another.'],
-    ['What P/E ratio did Graham and Dodd allow?', 'In the 1940 edition, no more than about 20 times average earnings over five to ten years, and about 12 times for a company with ordinary prospects. They did not say that paying more was always a mistake. They said it was speculation, and that people who do it as a habit tend to lose money.'],
+    ['What P/E ratio did Graham and Dodd allow?', 'In the first edition, in 1934, no more than 16 times average earnings over five to ten years. In the 1940 edition they raised that to about 20, because bond yields had fallen by more than a third. For a company with ordinary prospects they wanted about 12. They did not say that paying more was always a mistake. They said it was speculation, and that people who do it as a habit tend to lose money.'],
     ['Why use average earnings instead of last year’s?', 'One good year is a poor guide. U.S. Steel’s stock rose to 126 in 1937 on a single good year and was down to 42 within twelve months. An average over a full business cycle is steadier, as long as the yearly figures stay reasonably close to it.'],
     ['How is this different from the seven tests in The Intelligent Investor?', 'The Intelligent Investor, written later for ordinary readers, gives a pass-or-fail list with strict limits on size, dividends and book value. Security Analysis asks how much of the price the record can support. You can run the seven tests on our Graham stock screen.'],
     ['Why does a famous company fail?', 'Usually because of losing years. One large write-off is enough to put a loss in the record, even when the business is healthy. Read the annual report for that year and decide whether it was really a one-time event.'],
@@ -101,9 +120,10 @@ export async function doddPage(env, url) {
 ${form(t, vs)}
 ${result}
 <h2 id="now">Where US stocks stand</h2>
-<p>We ran the book’s three tests on SEC filings. ${n0(G.pass.length)} companies pass all of them at ${e(L.period)} prices.</p>
+<p>We ran the book’s three tests on SEC filings. At ${e(L.period)} prices, ${n0(G.pass.length)} companies pass all of them if you allow 20 times earnings, as the 1940 edition does. If you allow 16, as the 1934 edition did, ${n0(strict.length)} pass.</p>
 <div class="table-wrap"><table class="playbook gd-groups"><thead><tr><th>Group</th><th class="num">Companies</th><th>Largest</th><th>What the book would do</th></tr></thead><tbody>
-${group('Pass all three', G.pass, 'Steady record, safe debt, fair price', 'Read further, then spread your money over a group of them')}
+${group('Pass all three', strict, 'Steady record, safe debt, and at most 16 times earning power', 'Read further, then spread your money over a group of them')}
+${group('Pass, but only just', loose, 'The same, at 16 to 20 times earning power', 'Pay this much only when bonds pay little (<a href="#aged">why</a>)')}
 ${group('Good record, high price', G.price, 'More than 20 times earning power', 'Admit that part of the price is a bet on growth')}
 ${group('Too much debt', G.debt, 'Profit does not cover interest and rent well enough', 'Leave it unless the price is very low')}
 ${group('Uneven record', G.record, 'A losing year, or three deep drops', 'Do not trust the average. Look at the assets instead')}
@@ -117,11 +137,12 @@ ${group('Not fully tested', [...G.fin, ...G.open, ...G.short].sort((a, b) => (b.
 <p>Cheapest first. The book’s own examples of sound stocks in December 1938 sold for 6 to 9 times their ten-year average earnings.${low ? ` ${nLow ? `Only ${nLow} of these ${nLow === 1 ? 'sells' : 'sell'}` : 'None of these sells'} for ${x1(low)} times or less, which is what the book’s formula gives at today’s bond yields (<a href="#aged">explained below</a>).` : ''}</p>
 <div class="table-wrap"><table class="fit gd-list"><thead><tr><th>Company</th><th class="num">Price / earning power</th><th class="num">Earning power a share</th><th class="num">Worst year vs. average</th><th class="num">Interest and rent cover</th></tr></thead><tbody>${cheap.slice(0, 40).map((r) => `<tr>${coCell(r, PATH)}${[`<strong>${x1(r.x.mult)}</strong>`, usd(r.x.ep), worst(r), r.x.noDebt ? 'No debt' : x1(r.x.cover)].map(num).join('')}</tr>`).join('')}</tbody></table></div>
 ${cheap.length > 40 ? '<p class="note">Showing the first 40.</p>' : ''}
+${cheapDebt.length ? `<p><strong>Watch for cheap old debt.</strong> The book warns that a low interest rate can make weak debt look safe, until the company has to borrow again. ${cheapDebt.length === 1 ? 'One company that passes' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][cheapDebt.length] || n0(cheapDebt.length)} companies that pass`} would miss the debt test on last year’s profit if all their long-term debt cost ${L.bond.toFixed(1)}%, which is what top company bonds pay now: ${names(cheapDebt, 12)}.</p>` : ''}
 <h2 id="tests">The three tests</h2>
 <ol>
 <li><strong>Is the record steady?</strong> We want at least seven years of earnings, no year with a loss or next to no profit, and no more than two years in which earnings per share fell by over a third. An average means something only if real years look like it.</li>
 <li><strong>Is the debt safe?</strong> Over up to seven years, profit after tax has to cover interest at least 3 times. The book accepts 2 for railroads and store chains and 1.75 for utilities. It also counts a third of the rent, because a long lease is a debt in disguise. And the stock should be worth at least as much as the long-term debt (half as much for a utility).</li>
-<li><strong>Is the price covered?</strong> Find the earning power, then allow at most 20 times that figure. If earnings have been level, earning power is the ten-year average. If they are rising or falling, we use the lower of last year and the last three years’ average, because the book never counts profits that have not been made yet.</li>
+<li><strong>Is the price covered?</strong> Find the earning power, then allow at most 20 times that figure, or 16 when bonds pay as much as they did in 1934. If earnings have been level, earning power is the ten-year average. If they are rising or falling, we use the lower of last year and the last three years’ average, because the book never counts profits that have not been made yet.</li>
 </ol>
 <p>The book tried this on General Electric in 1939. Its shares averaged $38. Over the previous ten years it had earned about $1.25 a share in a typical year, and the authors put the part backed by earnings at about $25, which is 20 times that. The other $13 was a bet on the future.</p>
 <h2 id="average">An average you can trust, and one you cannot</h2>
@@ -131,11 +152,24 @@ ${cheap.length > 40 ? '<p class="note">Showing the first 40.</p>' : ''}
 <tr><th scope="row">Worst and best year</th><td class="num">$2.80 to $5.92</td><td class="num">−$3.54 to $13.39</td></tr>
 <tr><th scope="row">Average, 1933–1939</th><td class="num"><strong>$4.21</strong></td><td class="num"><strong>−$0.83</strong></td></tr>
 </tbody></table></div>
-<h2 id="check">Seven questions the numbers cannot answer</h2>
+<h2 id="worked">Did it work? What the authors found</h2>
+<p>The 1940 edition goes back to earlier picks and tests to see how they did. The samples are small and not every result flatters the authors.</p>
+<div class="table-wrap"><table class="cases"><thead><tr><th>What they checked</th><th>What they found</th></tr></thead><tbody>${WORKED.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table></div>
+<h2 id="check">Eight questions the numbers cannot answer</h2>
 <p>A company can pass all three tests and still be a trap. These are the book’s warnings, with cases it lived through.</p>
 <div class="table-wrap"><table class="cases"><thead><tr><th>Ask</th><th>What happened then</th><th>Where to look now</th></tr></thead><tbody>${CASES.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>
-<h2 id="then">The same companies, 1938 and today</h2>
-<p>The book sorted nine stocks in December 1938. Three of them still trade today.</p>
+<h2 id="then">1938 and today</h2>
+${M ? `<p>For the end of 1938 the authors’ students at Columbia added up 648 industrial companies on the New York Stock Exchange. We did the same with the ${n0(M.n)} companies in our data that are not banks, insurers, utilities or railroads.</p>
+<div class="table-wrap"><table class="playbook fit"><thead><tr><th>All companies together</th><th class="num">End of 1938</th><th class="num">${e(L.period)}</th></tr></thead><tbody>
+<tr><th scope="row">Price, times last year’s earnings</th>${num('28')}${num(M.last.toFixed(0))}</tr>
+<tr><th scope="row">Price, times five-year average earnings</th>${num('20')}${num(M.five.toFixed(0))}</tr>
+<tr><th scope="row">Price of each $1 of net assets, without goodwill and other intangibles</th>${num('$1.47')}${num(usd(M.tang))}</tr>
+<tr><th scope="row">Companies that sold for less than those net assets</th>${num('47%')}${num(M.below < 1 ? 'Under 1%' : p0(M.below))}</tr>
+<tr><th scope="row">Companies that sold for less than current assets minus all debts</th>${num('8%')}${num(M.net === 0 ? 'None' : M.net < 1 ? 'Under 1%' : p0(M.net))}</tr>
+<tr><th scope="row">Current assets for each $1 due in a year</th>${num('$5.00')}${num(usd(M.liquid))}</tr>
+</tbody></table></div>
+<p class="note">Profits were poor in 1938, so the first figure for that year is higher than usual. And much of what companies own today, such as software and brands, is not counted in those net assets.</p>` : ''}
+<p>The book also sorted nine stocks that month. Three of them still trade today.</p>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Company</th><th>December 1938</th><th>${e(L.period)}</th></tr></thead><tbody>
 <tr><th scope="row">Coca-Cola</th><td>Speculative because of its price: 37 times average earnings</td><td>${now(ko)}</td></tr>
 <tr><th scope="row">General Electric</th><td>Speculative because of its price: 35 times average earnings</td><td>${now(ge)}</td></tr>
@@ -144,12 +178,13 @@ ${cheap.length > 40 ? '<p class="note">Showing the first 40.</p>' : ''}
 <h2 id="aged">How the book has aged</h2>
 <ul>
 <li><strong>Speculative did not mean bad.</strong> The book put Coca-Cola in the speculative group at the end of 1938. <a href="https://berkshirehathaway.com/letters/1993.html" rel="noopener">Warren Buffett worked out</a> that $40 put into the stock that same month, with dividends reinvested, became $25,000 by the end of 1993. The growth arrived. For the A&amp;P grocery chain, then the largest retailer in America, it did not: its shares went from 494 in 1929 to 36 in 1938.</li>
-${low ? `<li><strong>Twenty times was a number for its day.</strong> In early 1940 the safest company bonds paid about 2.5%. The book suggested valuing stocks so that they earn about twice what top bonds pay, and twice 2.5% is 5%, or 20 times earnings. Top company bonds now pay ${L.bond.toFixed(1)}%. Twice that gives only ${x1(low)} times. We keep 20 as the outer limit, and you can switch to ${x1(low)} after you test a stock.</li>` : ''}
-<li><strong>One-time losses are more common in reports now.</strong> Accounting rules make companies write down past deals in a single year. We use earnings as reported, so the test is hard on companies that bought a lot of others.</li>
+<li><strong>The price limit moved with interest rates.</strong> In 1934 the authors stopped at 16 times earnings. Good company bonds paid about 4.7% at the time. By early 1940 those bonds paid 2.8%, and the limit went up to 20. The fall in rates alone would have pointed to about 25. They refused to go that far, because the more you pay, the longer it takes to earn your money back, and because low rates may bring lower profits with them.${L.bond ? ` Top company bonds now pay ${L.bond.toFixed(1)}%. ${L.bond >= 4 ? 'That is much closer to 1934 than to 1940, so 16 is the better limit for now.' : 'That is closer to 1940 than to 1934, so 20 is a fair limit for now.'}` : ''}</li>
+${low ? `<li><strong>A stricter rule in the same book gives even less.</strong> It suggests valuing stocks so that they earn about twice what top bonds pay. Twice ${L.bond.toFixed(1)}% is a price of only ${x1(low)} times earnings. You can switch to either figure after you test a stock.</li>
+` : ''}<li><strong>One-time losses are more common in reports now.</strong> Accounting rules make companies write down past deals in a single year. We use earnings as reported, so the test is hard on companies that bought a lot of others.</li>
 <li><strong>Bargains like those of the 1930s are rare.</strong> At some point in 1932 more than 40% of the industrial stocks on the New York Stock Exchange sold for less than their current assets minus all debts. The few that do so today are on our ${TESTED}.</li>
 </ul>
 ${faqHtml(faq)}
-${source(BOOK, `The limit of 20 times, the 12½ times for ordinary companies, the debt minimums, the one-third-of-rent rule and the liquidation percentages are theirs. The book gives no exact cut-off for a steady record, so the two-drop rule is ours, and so is the way we pick earning power when earnings are rising or falling. The printed sixth edition leaves about a dozen chapters, mostly on bonds, to a CD that we did not use. Company figures come from XBRL filings with the SEC, rebuilt daily; last built ${e(L.built || '')}. Earnings are diluted earnings per share as reported, adjusted for splits we detect, so a few may be misread. Bond yields are from the US Treasury’s corporate bond curve. Prices are medians implied by 13F filings for ${e(L.period)}; type today’s price for a current answer. `)}`;
+${source(BOOK, `We read the whole 1940 text, with its appendix. The limits of 16 and 20 times, the 12½ times for ordinary companies, the debt minimums, the one-third-of-rent rule and the liquidation percentages are theirs. The book gives no exact cut-off for a steady record, so the two-drop rule is ours, and so is the way we pick earning power when earnings are rising or falling. Company figures come from XBRL filings with the SEC, rebuilt daily; last built ${e(L.built || '')}. Earnings are diluted earnings per share as reported, adjusted for splits we detect, so a few may be misread. Figures for foreign companies are per US-traded share (ADS). Bond yields are from the US Treasury’s corporate bond curve. Prices are medians implied by 13F filings for ${e(L.period)}; type today’s price for a current answer. `)}`;
   return bookPage(url, { slug: 'graham-dodd-stock-test', who: 'Benjamin Graham and David Dodd', name: 'Graham and Dodd stock test',
     title: 'Investment or Speculation? Graham and Dodd’s Stock Test',
     description: `How much of a stock’s price is backed by earnings, and how much is hope? The three tests from Graham and Dodd’s Security Analysis, run on ${n0(L.rows.length)} US companies. Test any ticker or compare two.`,
@@ -159,11 +194,20 @@ ${source(BOOK, `The limit of 20 times, the 12½ times for ordinary companies, th
 const CASES = [
   ['Is there a one-time gain in the profit?', 'Manhattan Electrical Supply reported $10.25 a share for 1926. Without the sale of its battery business it was about $3.40.', '“Gain on sale” and “discontinued operations” in the income statement'],
   ['Does the tax bill match the profit?', 'In 1929 Park &amp; Tilford’s tax bill pointed to a profit of about $744,000. It told shareholders $1,076,000.', 'Taxes paid in cash, in the cash flow statement or the tax note'],
-  ['Is it charging enough for wear and tear?', 'Baldwin Locomotive reported an average of $3.33 a share for 1924–1928. With proper depreciation it was $0.06.', 'Depreciation as a share of sales, next to a rival’s'],
+  ['Is it charging enough for wear and tear?', 'Baldwin Locomotive reported an average of $3.33 a share for 1924–1928. With proper depreciation it was $0.06.', 'Depreciation next to what it spends on plant each year, in the cash flow statement. Be wary if spending is always higher and the company is not growing'],
   ['Will the source of the profit last?', 'Freeport sold stock in 1933 on its past earnings. Most of them came from a sulphur deposit with about three years left.', 'Patents, contracts and big customers, under “Risk Factors” in the 10-K'],
   ['Is it a fashion?', 'Coty, the cosmetics maker, sold for 30 times its best year in 1929, at $82 a share. In 1932 it touched $1.50.', 'How sales did after the last craze'],
-  ['Is money pouring into the industry?', 'When beer became legal in 1933, new breweries sold shares on what they would earn at full capacity. The authors expected too many breweries and too little profit.', 'New listings and new factories in the same business'],
+  ['Is money pouring into the industry?', 'When beer became legal in 1933, new breweries sold shares on what they would earn at full capacity. Of 72 such stocks, 62 were below their offering price at the end of 1938. Together they had lost half their value.', 'New listings and new factories in the same business'],
+  ['Has part of the growth been promised to others?', 'Barnsdall, an oil company, earned $5.34 a share in 1926. It had also given out rights to buy almost as many new shares at a fixed price. Counting those, it was $3.54.', 'Options, warrants and stock pay. Use diluted earnings, as we do here, and check whether the share count keeps rising'],
   ['Do you trust the people in charge?', 'United Cigar Stores had profits that covered its preferred dividend about seven times in 1928. It was bankrupt in 1932. The authors’ rule: no discount makes up for managers you cannot trust, so stay away.', 'Pay, share sales and deals with insiders, in the proxy statement'],
+];
+
+const WORKED = [
+  ['Cheap stocks or expensive ones?', 'Every March from 1924 to 1931 they took the quarter of New York industrial stocks that cost most for last year’s earnings and the quarter that cost least. The expensive companies did grow faster, but not by enough to make up for a price about three times as high. The authors called the result inconclusive, with a lean toward the cheap ones.'],
+  ['Does interest cover protect you?', 'In the slump of 1937–38, industrial bonds whose interest had been covered more than three times fell about 9% from high to low. Those covered less than two and a half times fell about 26%.'],
+  ['Nine stocks from July 1933, held to the end of 1939', 'With dividends, the three that met the tests gained a little under half and the three high-priced ones gained 16%. The three with uneven records more than doubled. The authors called that an accident.'],
+  ['Record or outlook?', 'In late 1933 a stock service told readers to hold Baldwin Locomotive for its better outlook and to switch out of Beatrice Creamery. The authors, going by the record, saw it the other way round. By the end of 1939 Beatrice had gone from $12.50 to $27.50, and Baldwin from about $11 to the equivalent of $3.'],
+  ['When safe was not safe', 'In 1928 Willys-Overland, the carmaker, earned the interest on its bonds 12 times over, and its stock was worth 22 times the bonds. After four years of losses it was in receivership. Good figures lower the odds of trouble. They do not remove it.'],
 ];
 
 const yearsOf = (r) => (Array.isArray(r.ys) ? r.ys : r.eps.map((_, i) => r.fy - r.eps.length + 1 + i)); // ys is set only when a year is missing
@@ -177,10 +221,13 @@ function bars(r) {
 }
 
 function company(r, L, low) {
-  const x = r.x, at = r.px ? `${usd(r.px)} on ${e(L.period)}` : '';
+  const x = r.x, f = x.debt ? refinance(r, L.bond) : null, at = r.px ? `${usd(r.px)} on ${e(L.period)}` : '';
+  // The splitter opens on 20, or on 16 where that limit is the one that matters: a price between the two while bonds pay as they did in 1934.
+  const m = x.price && x.mult > OLD_CAP && L.bond >= 4 ? OLD_CAP : CAP, max = x.max ? m * x.ep : null, hope = max && r.px ? Math.max(0, 1 - max / r.px) * 100 : null;
+  const opt = (v, label) => `<option value="${v}"${+v === m ? ' selected' : ''}>${v}, ${label}</option>`;
   const trend = { up: x.last < x.avg3 ? 'Earnings are well above their long average but have slipped, so we count last year’s figure and no more.' : 'Earnings are rising, so we count only what it already makes, not what it might.', down: 'Earnings are falling, so the ten-year average would flatter it.', flat: 'Earnings have been roughly level, so the average is a fair guide.' }[x.trend];
   const head = {
-    pass: `<strong>Passes all three tests.</strong> At ${at}, it cost ${x1(x.mult)} times its earning power, within the book’s limit of 20. ${x.mult <= TYPICAL ? 'That is a fair price even for a company with ordinary prospects.' : 'For a company with ordinary prospects the book would want about 12 times, so this price assumes it is better than ordinary.'}`,
+    pass: `<strong>${x.mult <= OLD_CAP ? 'Passes all three tests.' : 'Passes, but only just.'}</strong> At ${at}, it cost ${x1(x.mult)} times its earning power. ${x.mult <= TYPICAL ? 'That is a fair price even for a company with ordinary prospects.' : x.mult <= OLD_CAP ? 'That is within the 16 the authors allowed in 1934 and the 20 they allowed in 1940. For a company with ordinary prospects they wanted about 12, so this price assumes it is better than ordinary.' : `That is within the 20 the authors allowed in 1940, when good bonds paid 2.8%. In 1934, with bonds at about 4.7%, they stopped at 16.${L.bond >= 4 ? ` Top bonds pay ${L.bond.toFixed(1)}% now, so 16 is the better limit.` : ''}`}`,
     price: `<strong>A good record at a speculative price.</strong> At ${at}, it cost ${x1(x.mult)} times its earning power. The book stops at 20.`,
     debt: `<strong>The debt is too heavy for this test.</strong> ${x.thin ? 'Its stock is worth less than its long-term debt.' : `Profit covers interest and a third of rents ${times(x.cover)} on average. The book asks for ${x.need}.`}`,
     record: `<strong>The record is too uneven to value.</strong> ${x.loss ? `It lost money in ${x.loss} of ${r.n} years.` : `Earnings per share fell by more than a third in ${x.drops} different years.`} An average of figures like these says little about the next ten years. ${x.loss <= 1 ? 'Before you rule it out, check whether a single write-off caused it.' : 'The book would set the average aside and look at what the company owns.'}`,
@@ -203,14 +250,15 @@ function company(r, L, low) {
   const melt = ncav > 0 && has(r.ncav0) && r.ncav0 > 0 ? (ncav / r.ncav0 - 1) * 100 : null;
   return `<div class="panel" id="result"><h2>${nameLink(r)}</h2>
 <p>${head}</p>
-${x.steady && x.ep > 0 ? `<form data-tool="hope" class="controls"><label>Price today $ <input type="number" name="price" min="0" step="0.01" inputmode="decimal" value="${r.px ? r.px.toFixed(2) : ''}"></label><label>Earning power $ <input type="number" name="ep" min="0" step="0.01" inputmode="decimal" value="${x.ep.toFixed(2)}"></label><label>How many times earnings? <select name="m"><option value="20">20, the most the book allows</option><option value="12.5">12.5, ordinary prospects</option>${low ? `<option value="${low.toFixed(1)}">${low.toFixed(1)}, at today’s bond yields</option>` : ''}</select></label></form><div data-hope-out aria-live="polite">${x.max && r.px ? `<div class="gd-hope" aria-hidden="true"><span style="width:${(100 - x.hope).toFixed(1)}%"></span></div><p><strong>${x.hope > 0 ? `${usd(x.max)} is backed by earnings and ${usd(r.px - x.max)} (${p0(x.hope)}) is a bet on growth.` : 'Earnings it has already made cover the whole price.'}</strong></p>` : ''}</div>` : ''}
+${x.steady && x.ep > 0 ? `<form data-tool="hope" class="controls"><label>Price today $ <input type="number" name="price" min="0" step="0.01" inputmode="decimal" value="${r.px ? r.px.toFixed(2) : ''}"></label><label>Earning power $ <input type="number" name="ep" min="0" step="0.01" inputmode="decimal" value="${x.ep.toFixed(2)}"></label><label>How many times earnings? <select name="m">${opt(CAP, 'the 1940 limit')}${opt(OLD_CAP, 'the 1934 limit')}${opt(TYPICAL, 'ordinary prospects')}${low ? opt(low.toFixed(1), 'twice today’s bond yield') : ''}</select></label></form><div data-hope-out aria-live="polite">${hope !== null ? `<div class="gd-hope" aria-hidden="true"><span style="width:${(100 - hope).toFixed(1)}%"></span></div><p><strong>${hope > 0 ? `${usd(max)} is backed by earnings and ${usd(r.px - max)} (${p0(hope)}) is a bet on growth.` : 'Earnings it has already made cover the whole price.'}</strong></p>` : ''}</div>` : ''}
 ${x.kind === 'short' ? '' : `<h3>Earnings per share</h3>${bars(r)}
 <p class="note">Fiscal years ${yearsOf(r)[0]} to ${r.fy}, as reported${r.ys ? ' (one year is missing)' : ''}.${x.steady && x.ep > 0 ? ` The line is its earning power, ${usd(x.ep)} a share. ${trend}` : ''}</p>
 <div class="table-wrap"><table class="playbook"><tbody>
 ${row('1. Steady record', 'No year with a loss or next to no profit, and at most two drops of over a third', `${x.loss ? `${x.loss} losing year${x.loss > 1 ? 's' : ''}` : 'No losing year'}; ${x.drops || 'no'} deep drop${x.drops === 1 ? '' : 's'} in ${r.n} years`, pill(x.steady))}
 ${row('2. Safe debt', r.fin ? 'Does not fit banks and insurers' : `Profit covers interest and a third of rents ${x.need} times or more`, r.fin ? '—' : x.noDebt ? 'No long-term debt or interest' : `${has(x.cover) ? `${x1(x.cover)} times on average` : 'Not reported'}${has(r.covw) ? `; ${times(r.covw)} for interest alone in the worst year` : ''}`, r.fin ? pill(null, '', '', 'Not tested') : pill(x.debt))}
-${row('3. Fair price', `At most ${CAP} times earning power`, x.steady ? (x.mult ? `${x1(x.mult)} times` : 'No recent price') : 'No earning power to measure', pill(x.steady ? x.price : null))}
-</tbody></table></div>`}
+${row('3. Fair price', `At most ${CAP} times earning power`, x.steady ? (x.mult ? `${x1(x.mult)} times${x.price && x.mult > OLD_CAP ? ', over the 1934 limit of 16' : ''}` : 'No recent price') : 'No earning power to measure', pill(x.steady ? x.price : null))}
+</tbody></table></div>${f ? `
+<p>${f.then >= x.need ? '' : '<strong>Cheap debt flatters this result.</strong> '}It pays about ${f.rate.toFixed(1)}% on its long-term debt. If all of that debt cost ${L.bond.toFixed(1)}%, which is what top company bonds pay now, last year’s profit would cover interest and a third of rents ${times(f.then)} instead of ${x1(f.now)}.</p>` : ''}`}
 <h3>What stands behind a share</h3>
 <p>${x.mv ? `At this price the whole company sells for ${mil(x.mv)}. ${has(r.eq) ? `Its owners have ${r.eq > 0 ? `${mil(r.eq)} of net assets in it on paper` : 'no net assets in it on paper, usually because it has bought back so many shares'}. ` : ''}${r.rev > 0 ? `Each $1 of stock comes with $${(r.rev / x.mv).toFixed(2)} of yearly sales.` : ''}` : 'The book’s first question is what the whole company sells for. Multiply the price by the number of shares.'}</p>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>A share</th><th class="num">Amount</th><th class="num">Of the price</th></tr></thead><tbody>
