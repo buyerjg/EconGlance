@@ -542,7 +542,14 @@ EXTRA_TAGS = {'inventory': ['InventoryNet'], 'receivables': ['AccountsReceivable
               'goodwill': ['Goodwill'], 'intangibles': ['IntangibleAssetsNetExcludingGoodwill', 'FiniteLivedIntangibleAssetsNet']}
 # Yearly amounts for the Graham and Dodd page: what a company pays its lenders and landlords. The first tag that has a figure wins.
 EXTRA_YEARS = {'interest': ['InterestExpense', 'InterestExpenseNonoperating', 'InterestAndDebtExpense', 'InterestExpenseDebt', 'InterestPaidNet', 'InterestPaid'],
-               'rent': ['OperatingLeaseCost', 'OperatingLeaseExpense']}
+               'rent': ['OperatingLeaseCost', 'OperatingLeaseExpense'],
+               # For the Outsiders page: where the cash went and what the company paid for its own shares.
+               'deals': ['PaymentsToAcquireBusinessesNetOfCashAcquired', 'PaymentsToAcquireBusinessesGross', 'PaymentsToAcquireBusinessesAndInterestInAffiliates'],
+               'issued': ['ProceedsFromIssuanceOfCommonStock', 'ProceedsFromIssuanceOrSaleOfEquity'],
+               'sbc': ['ShareBasedCompensation', 'AllocatedShareBasedCompensationExpense'],
+               'bb': ['PaymentsForRepurchaseOfCommonStock', 'PaymentsForRepurchaseOfEquity', 'TreasuryStockValueAcquiredCostMethod', 'StockRepurchasedDuringPeriodValue'],
+               'bb_sh': ['StockRepurchasedDuringPeriodShares', 'TreasuryStockSharesAcquired', 'StockRepurchasedAndRetiredDuringPeriodShares']}
+SHARE_UNITS = {'bb_sh'}
 
 
 def extra_balances(today):
@@ -573,7 +580,7 @@ def extra_years(today):
     for metric, names in EXTRA_YEARS.items():
         for name in names:
             for y in range(today.year - 11, today.year):
-                resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/USD/CY{y}.json')
+                resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/{"shares" if metric in SHARE_UNITS else "USD"}/CY{y}.json')
                 if resp.status_code != 200:
                     if resp.status_code != 404:
                         log('SEC', name, y, resp.status_code)
@@ -583,11 +590,25 @@ def extra_years(today):
     return out
 
 
+def public_floats(today):
+    """{cik: [(date, value), ...]}: market value of the shares outsiders hold, from the cover of each annual report."""
+    q0, out = 4 * today.year + (today.month - 1) // 3, {}
+    for q in range(q0 - 47, q0):
+        resp = sec(f'https://data.sec.gov/api/xbrl/frames/dei/EntityPublicFloat/USD/CY{q // 4}Q{q % 4 + 1}I.json')
+        if resp.status_code != 200:
+            log('SEC public float', q // 4, q % 4 + 1, resp.status_code)
+            continue
+        for d in resp.json().get('data', []):
+            out.setdefault(MOVED.get(d['cik'], d['cik']), []).append((dt.date.fromisoformat(d['end']), float(d['val'])))
+    return out
+
+
+CAP_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'ni', 'cfo', 'capex', 'deals', 'deal1', 'deal1y', 'div', 'bb', 'bbp', 'issued', 'sbc', 'ltd0', 'ltd1', 'cash1', 'fl0', 'fl1', 'fls', 'fin']
 DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'ni', 'eps', 'ca', 'cl', 'liab', 'eq', 'gw', 'cash', 'secs', 'rec', 'inv', 'assets', 'ltd', 'ncav0',
              'int', 'rent', 'cov', 'covw', 'covy', 'covl', 'dps', 'streak', 'payout', 'fin']
 
 
-def book_rows(conn, extra, yearly=None, dodd=None):
+def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -595,7 +616,7 @@ def book_rows(conn, extra, yearly=None, dodd=None):
     ann, ends, bal, last = {}, {}, {}, {}
     with conn.cursor() as cur:
         cur.execute("""select cik, metric, period, val, end_date from fv where period ~ '^CY[0-9]{4}$'
-                       and metric in ('net_income','revenue','operating_income','op_cash_flow','capex','diluted_shares','eps_diluted','rnd','dps','dividends')""")
+                       and metric in ('net_income','revenue','operating_income','op_cash_flow','capex','diluted_shares','eps_diluted','rnd','dps','dividends','buybacks')""")
         for cik, m, p, v, d in cur:
             ann.setdefault(cik, {}).setdefault(int(p[2:]), {})[m] = float(v)
             if m in ('net_income', 'revenue') and d:
@@ -782,6 +803,25 @@ def book_rows(conn, extra, yearly=None, dodd=None):
                      r(ratio(both, sum(i_[y] for y in both))) if both else None, r(min(ratio([y], i_[y]) for y in both)) if both else None, len(both),
                      r(ratio(ly, sum(i_.get(y, 0.0) + l_[y] / 3 for y in ly))) if ly else None,
                      r(dps / f[y1], 3) if dps and dps > 0 and y1 in f else None, streak, r(100 * paid / ni(y1), 0) if paid and ni(y1) > 0 else None, int(fin)])
+        if cap is None:
+            continue
+        # Outsiders page (functions/_outsiders.js): ten years of cash, where it went, and what was paid for the company's own shares.
+        z_ = lambda k: {y: abs(z[k][y]) for y in ys if y in z.get(k, {})}  # noqa: E731
+        bb = {y: abs(a[y]['buybacks']) if 'buybacks' in a[y] else z_('bb').get(y) for y in ys}
+        nsh, deal, iss, sbc = z_('bb_sh'), z_('deals'), z_('issued'), z_('sbc')
+        divs = {y: abs(a[y]['dividends']) for y in ys if 'dividends' in a[y]}
+        cpx = {y: abs(a[y]['capex']) for y in ys if 'capex' in a[y]}
+        tot = lambda q: m(sum(q.values())) if q else None  # noqa: E731
+        top = max(deal, key=deal.get) if deal else None
+
+        def fl(y):  # reported for the last day of the second fiscal quarter; some filers date it with the year-end or the cover page
+            w = [(abs((d - e_[y]).days + 183), v) for d, v in (floats or {}).get(cik, []) if -260 <= (d - e_[y]).days <= 100 and v > 0]
+            return min(w)[1] if w else None
+        cap.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, ys if y1 - ys[0] != n - 1 else None, [r(sh[y] / 1e6, 2) if y in sh else None for y in ys],
+                    m(sum(ni(y) for y in ys)), tot(cfo) if len(cfo) == n else None, tot(cpx) if len(cpx) >= n - 1 else None, tot(deal), m(deal[top]) if top else None, top, tot(divs),
+                    [m(bb[y]) for y in ys], [r(bb[y] / (nsh[y] * f[y]), 2) if bb[y] and nsh.get(y) and y in f else None for y in ys], tot(iss), tot(sbc),
+                    m(at(ys[0], 'long_term_debt') if at(ys[0], 'long_term_debt') is not None else at(ys[0], 'ltd_lease')), m(ltd), m(cash), m(fl(ys[0])), m(fl(y1)),
+                    [r(fl(y) / sh[y], 2) if fl(y) and y in sh else None for y in ys], int(fin)])
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
@@ -848,11 +888,13 @@ def main():
     log('graham rows', len(json.loads(graham)['rows']), len(graham), 'bytes')
     munger = json.dumps(_clean(munger_rows(conn)), separators=(',', ':'), default=str).encode()
     log('munger rows', len(json.loads(munger)['rows']), len(munger), 'bytes')
-    dodd_list = []
-    books = json.dumps(_clean(book_rows(conn, extra_balances(dt.date.today()), extra_years(dt.date.today()), dodd_list)), separators=(',', ':'), default=str).encode()
+    dodd_list, cap_list, now = [], [], dt.date.today()
+    books = json.dumps(_clean(book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list)), separators=(',', ':'), default=str).encode()
     log('book rows', len(json.loads(books)['rows']), len(books), 'bytes')
     dodd = json.dumps(_clean({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}), separators=(',', ':'), default=str).encode()
     log('dodd rows', len(dodd_list), len(dodd), 'bytes')
+    cap = json.dumps(_clean({'cols': CAP_COLS, 'built': dt.date.today().isoformat(), 'rows': cap_list}), separators=(',', ':'), default=str).encode()
+    log('capital rows', len(cap_list), len(cap), 'bytes')
     raw_gz = dump_raw_csv(conn)
     report['raw_csv_gz_bytes'] = len(raw_gz)
     report['history_files'] = len(hist)
@@ -867,7 +909,7 @@ def main():
         open(f'{OUT}/munger.json', 'wb').write(munger)
         open(f'{OUT}/books.json', 'wb').write(books)
         import base64
-        for label, blob in (('BOOKS', books), ('DODD', dodd)):
+        for label, blob in (('BOOKS', books), ('DODD', dodd), ('CAP', cap)):
             z = base64.b64encode(gzip.compress(blob, 9)).decode()
             for i in range(0, len(z), 8000):
                 print(label, z[i:i + 8000], flush=True)
@@ -900,6 +942,7 @@ def main():
     r2_put(R, 'fin/munger.json', munger, 'application/json')
     r2_put(R, 'fin/books.json', books, 'application/json')
     r2_put(R, 'fin/dodd.json', dodd, 'application/json')
+    r2_put(R, 'fin/capital.json', cap, 'application/json')
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
     for k, rows in small.items():
