@@ -367,6 +367,32 @@ def per_ads(ann, newest, base):
             newest[cik] = (newest[cik][0], newest[cik][1] / k)
 
 
+def implied(q):
+    """Share count that net income and earnings per share point to."""
+    n, e = q.get('net_income'), q.get('eps_diluted')
+    return n / e if n and e and abs(e) >= 0.1 and n * e > 0 else None
+
+
+def share_count(a, y):
+    """Diluted shares of year y as reported, or as implied by profit per share where the report is missing or plainly on another basis.
+
+    Profit owed to preferred holders or partners also pulls the two apart, by up to several times, without the report being wrong.
+    So between 2 and 20 times, the implied count counts only if it is closer to the count reported for the next year or the last."""
+    q = a.get(y, {})
+    s, i = q.get('diluted_shares'), implied(q)
+    if not s or not i or 0.5 < i / s < 2:
+        return s or i
+    if not 0.05 < i / s < 20:
+        return i
+    near = next((v for v in (a.get(y + 1, {}).get('diluted_shares'), a.get(y - 1, {}).get('diluted_shares')) if v), None)
+    return min((s, i), key=lambda v: max(v / near, near / v)) if near else s
+
+
+def since_split(a, y, shares, newest):
+    """Split since the annual report, from the newest quarter's implied count against the year's, measured the same way."""
+    return split_factor(newest / (implied(a.get(y, {})) or shares), None)
+
+
 def graham_rows(conn):
     """Inputs for the Benjamin Graham stock tests (functions/_graham.js applies the thresholds)."""
     ann, inst = {}, {}
@@ -411,14 +437,10 @@ def graham_rows(conn):
             eps[y] = a[y]['eps_diluted'] / f
             prev = y
         val = lambda k: b[k][1] if k in b else None  # noqa: E731
-        shares = a.get(y1, {}).get('diluted_shares')
-        ni, e1 = a.get(y1, {}).get('net_income'), a.get(y1, {}).get('eps_diluted')
-        implied = ni / e1 if ni and e1 and abs(e1) >= 0.1 and ni * e1 > 0 else None
-        if implied and (not shares or not 0.5 < implied / shares < 2):
-            shares = implied  # reported in thousands or millions by mistake, or missing
+        shares = share_count(a, y1)
         since = 1.0
         if shares and cik in newest and fy_end and newest[cik][0] > fy_end:
-            since = split_factor(newest[cik][1] / shares, None)
+            since = since_split(a, y1, shares, newest[cik][1])
             if since != 1.0:
                 shares *= since
                 eps = {y: v / since for y, v in eps.items()}
@@ -502,12 +524,7 @@ def munger_rows(conn):
         m0, m1 = (mean([mg[y] for y in ys[:3]]), mean([mg[y] for y in ys[-3:]])) if full else (None, None)
         # Diluted shares on today's split basis
         sh, f, prev = {}, 1.0, None
-        def shares_of(y):  # as reported, or implied by net income and EPS where missing or in the wrong units
-            q = a.get(y, {})
-            s0, n0, e0 = q.get('diluted_shares'), q.get('net_income'), q.get('eps_diluted')
-            imp = n0 / e0 if n0 and e0 and abs(e0) >= 0.1 and n0 * e0 > 0 else None
-            return imp if imp and (not s0 or not 0.5 < imp / s0 < 2) else s0
-        raw_sh = {y: shares_of(y) for y in ys if shares_of(y)}
+        raw_sh = {y: share_count(a, y) for y in ys if share_count(a, y)}
         for y in sorted(raw_sh, reverse=True):
             if prev == y + 1:
                 r0, rr = a[y].get('revenue'), a[prev].get('revenue')
@@ -519,7 +536,7 @@ def munger_rows(conn):
         if chg is not None and not -80 < chg < 300:
             chg = None
         if now and cik in last and fy_end and last[cik][0] > fy_end:
-            now *= split_factor(last[cik][1] / now, None)
+            now *= since_split(a, y1, now, last[cik][1])
         f3 = mean([fcf[y] for y in ys[-3:]]) if all(y in fcf for y in ys[-3:]) else None
         f0 = mean([fcf[y] for y in ys[:3]]) if all(y in fcf for y in ys[:3]) else None
         g = None
@@ -702,17 +719,12 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
             d, v = min(pts, key=lambda x: abs((x[0] - end).days))
             return v if abs((d - end).days) <= days else None
 
-        def shares_of(y):
-            q = a.get(y, {})
-            s0, n0, e0 = q.get('diluted_shares'), q.get('net_income'), q.get('eps_diluted')
-            imp = n0 / e0 if n0 and e0 and abs(e0) >= 0.1 and n0 * e0 > 0 else None
-            return imp if imp and (not s0 or not 0.5 < imp / s0 < 2) else s0
         # split factors: f[y] = today's shares for one share as reported in year y
         def split(ratio, grew):  # a jump far beyond sales growth is a split even in a year of fast growth
             return split_factor(ratio, None if ratio and grew and max(ratio, 1 / ratio) > 2.5 * max(grew, 1 / grew) else grew)
-        raw_sh, f, cum, prev = {y: shares_of(y) for y in ys if shares_of(y)}, {}, 1.0, None
+        raw_sh, f, cum, prev = {y: share_count(a, y) for y in ys if share_count(a, y)}, {}, 1.0, None
         if raw_sh.get(y1) and cik in last and fy_end and last[cik][0] > fy_end:
-            cum = split_factor(last[cik][1] / raw_sh[y1], None)
+            cum = since_split(a, y1, raw_sh[y1], last[cik][1])
         for y in sorted(raw_sh, reverse=True):
             if prev is not None:
                 r0, rr = a[y]['revenue'], a[prev]['revenue']
