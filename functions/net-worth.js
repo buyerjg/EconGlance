@@ -52,6 +52,31 @@ function calculator(kind) {
 </script>`;
 }
 
+// The rule of thumb in The Millionaire Next Door (Stanley and Danko, 1996): age times yearly income, divided by ten, less inheritances.
+const RULE = `<h2 id="rule">Does your net worth fit your income?</h2>
+<p>Age explains only part of it. In <em>The Millionaire Next Door</em> (1996), Thomas Stanley and William Danko, who had surveyed wealthy households for twenty years, compared people with others who earn as much. Their rule: multiply your age by your yearly household income before tax, divide by ten, and take off anything you inherited. Twice that number puts you among the best savers for your pay. Half of it or less, and most of what you earn is being spent.</p>
+<form class="controls" id="mnd"><label>Your age<input name="age" type="number" min="18" max="100" value="45"></label><label>Household income before tax ($)<input name="inc" type="number" min="0" step="1000" value="110000"></label><label>Net worth ($)<input name="nw" type="number" step="1000" value="350000"></label><label>Of that, inherited ($)<input name="inh" type="number" min="0" step="1000" value="0"></label><label>What you spend in a year ($)<input name="spend" type="number" min="0" step="1000" value="75000"></label></form>
+<div class="panel" id="mnd-out" aria-live="polite"></div>
+<script>
+(function () {
+  var f = document.getElementById('mnd'), o = document.getElementById('mnd-out'), v = function (k) { return +f.elements[k].value || 0; }, usd = function (x) { return (x < 0 ? '−$' : '$') + Math.abs(Math.round(x)).toLocaleString('en-US'); };
+  function run() {
+    var want = v('age') * v('inc') / 10, own = v('nw') - v('inh'), r = want > 0 ? own / want : 0, y = v('spend') > 0 ? v('nw') / v('spend') : 0, young = v('age') < 40;
+    o.textContent = '';
+    if (!(want > 0)) return;
+    var a = document.createElement('p'), b = document.createElement('strong'), c = document.createElement('p');
+    b.textContent = r >= 2 ? 'You are one of the best savers for your pay.' : r >= 1 ? 'You are ahead of the rule.' : r > 0.5 ? 'You are below the rule, but in the wide middle.' : 'You are well below the rule.';
+    a.append(b, ' The rule expects ' + usd(want) + '. Without inheritances you have ' + usd(own) + (own > 0 ? ', or ' + Math.round(r * 100) + '% of that.' : '.') + (r <= 0.5 && young ? ' It is a harsh test before 40, when student debt and a new mortgage weigh the most.' : ''));
+    c.textContent = v('nw') > 0 && y > 0 ? 'Your net worth would pay for ' + (y < 10 ? y.toFixed(1) : Math.round(y)) + ' years of your spending. The typical millionaire in their study could go ten years or more without working.' : '';
+    o.append(a, c);
+  }
+  f.addEventListener('input', run); f.addEventListener('submit', function (ev) { ev.preventDefault(); }); run();
+})();
+</script>
+<p>The people they found behind large fortunes were rarely the ones who looked rich. The typical millionaire of 1996 earned about $131,000 a year, put 15% or more of it into investments, had lived in the same house for decades, and had never paid more than $399 for a suit. Four in five had built the money themselves.</p>
+<p class="muted">Treat the rule as a nudge. It was made for working people from 25 to 65 with incomes above $50,000 in 1996, and it asks more of the young than of the old. The book also looked only at people who made it. Many who lived just as carefully did not, because of illness, divorce or a failed business.</p>
+`;
+
 // GET /net-worth-by-age and /retirement-savings-by-age
 function build(kind) {
   return async function ({ request }) {
@@ -93,10 +118,10 @@ ${calculator(kind)}
 <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
 <h2 id="curve">Median and 75th percentile by age</h2>
 ${chart}
-<h2 id="faq">Questions</h2>
+${nw ? RULE : ''}<h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
-<p>Related: ${nw ? '<a href="/retirement-savings-by-age">retirement savings by age</a>' : '<a href="/net-worth-by-age">net worth by age</a>'} · <a href="/calculators">calculators</a> · <a href="/paycheck-calculator">paycheck calculator</a></p>
-<p class="note">${e(SOURCE)}</p>`;
+<p>Related: ${nw ? '<a href="/retirement-savings-by-age">retirement savings by age</a>' : '<a href="/net-worth-by-age">net worth by age</a>'} · <a href="/playbooks/bengen-4-percent-rule">4% rule calculator</a> · <a href="/calculators">calculators</a> · <a href="/paycheck-calculator">paycheck calculator</a></p>
+<p class="note">${e(SOURCE)}${nw ? ' The income rule is from The Millionaire Next Door by Thomas J. Stanley and William D. Danko (1996), in our own words. We are not affiliated with the authors or the publisher.' : ''}</p>`;
     return html(page({
       title: nw ? `Net Worth by Age (${Y} Fed Data): Median, Average and Percentile Calculator | ${SITE_NAME}` : `Retirement Savings by Age (${Y} Fed Data): Median 401(k) and IRA Balances | ${SITE_NAME}`,
       description: nw ? `Median and average US net worth by age from the Federal Reserve’s ${Y} Survey of Consumer Finances, plus a calculator to see your percentile.` : `How much Americans have in 401(k)s and IRAs by age, from the Fed’s ${Y} Survey of Consumer Finances, with a percentile calculator.`,
