@@ -319,6 +319,40 @@ def split_factor(ratio, rev_ratio):
     return best if ratio > 1 else 1 / best
 
 
+# Ordinary shares behind one US-traded ADS, where it is not one. Filings count ordinary shares; the prices we use are per ADS.
+ADS = {'ATHM': 4, 'BABA': 8, 'BZ': 2, 'BZUN': 3, 'DQ': 5, 'EDU': 10, 'FINV': 5, 'FUTU': 8, 'HCM': 5, 'HDB': 3, 'HTHT': 10, 'JD': 2, 'JFIN': 4, 'LI': 2, 'LX': 2,
+       'MOMO': 2, 'NTES': 5, 'ONC': 13, 'PDD': 4, 'QFIN': 2, 'TAL': 1 / 3, 'VIPS': 0.2, 'XNET': 5, 'YI': 20, 'YMM': 20, 'YRD': 2}
+
+
+def tidy_shares(ann, newest, tickers):
+    """Share counts filed in thousands or millions by mistake, put right in place; then per-share figures of ADSs per ADS.
+
+    ann: cik -> year -> figures. newest: cik -> (date, share count implied by the latest quarter). tickers: cik -> ticker."""
+    def implied(q):
+        n0, e0 = q.get('net_income'), q.get('eps_diluted')
+        return n0 / e0 if n0 and e0 and abs(e0) >= 0.1 and n0 * e0 > 0 else None
+    fixed = 0
+    for cik, a in ann.items():
+        good = sorted(v for v in (implied(q) for q in a.values()) if v)
+        ref = newest[cik][1] if cik in newest else good[len(good) // 2] if good else None
+        for q in a.values() if ref else ():
+            s, own = q.get('diluted_shares'), implied(q)
+            if not s or s <= 0 or (own and 0.5 < own / s < 2):
+                continue
+            k = next((k for k in (1e3, 1e6) if 0.2 < s * k / ref < 5), None)
+            if k:
+                q['diluted_shares'], fixed = s * k, fixed + 1
+        k = ADS.get(tickers.get(cik))
+        if k:
+            for q in a.values():
+                for m, f in (('eps_diluted', k), ('dps', k), ('diluted_shares', 1 / k)):
+                    if m in q:
+                        q[m] *= f
+            if cik in newest:
+                newest[cik] = (newest[cik][0], newest[cik][1] / k)
+    return fixed
+
+
 def graham_rows(conn):
     """Inputs for the Benjamin Graham stock tests (functions/_graham.js applies the thresholds)."""
     ann, inst = {}, {}
@@ -340,6 +374,7 @@ def graham_rows(conn):
         cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year
                        from company_latest l left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
         base = cur.fetchall()
+    tidy_shares(ann, newest, {b[0]: b[1] for b in base})
     def share_ratio(q0, q1):
         """Share count of year q1 over year q0: as reported, or implied by net income and EPS in both years
         where either report is missing (Alphabet, 2016-2021)."""
@@ -407,6 +442,7 @@ def munger_rows(conn):
             last[cik] = (d, float(ni) / float(e))
         cur.execute("select cik, ticker, name, fy_period, fy_end, revenue from company_latest where kind = 'company' and revenue is not null")
         base = cur.fetchall()
+    tidy_shares(ann, last, {b[0]: b[1] for b in base})
     r1 = lambda v, n=1: None if v is None else round(v, n)  # noqa: E731
     mean = lambda xs: sum(xs) / len(xs)  # noqa: E731
     out = []
@@ -562,6 +598,7 @@ def book_rows(conn, extra, yearly=None, dodd=None):
         cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year from company_latest l
                        left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
         base = cur.fetchall()
+    log('share counts put right:', tidy_shares(ann, last, {b[0]: b[1] for b in base}))
     for cik, x in extra.items():
         for m, pts in x.items():
             bal.setdefault(cik, {})[m] = pts
