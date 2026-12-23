@@ -719,12 +719,12 @@ def add_modern(data, modern, cols=MODERN_COLS):
 # Lists run from the oldest to the latest fiscal year: up to ten years for flows and equity, four for the balance sheet.
 QUAL_COLS = ['t', 'cik', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'fin', 'util', 'rev', 'gp', 'sga', 'rnd', 'op', 'int', 'ni', 'da', 'cfo', 'capex', 'eq', 'taxr',
              'rec', 'inv', 'pay', 'cogs', 'assets', 'ppe', 'gwi', 'dep', 'deals', 'spec', 'ca', 'cl', 'cash', 'secs', 'std', 'ltd', 'liab', 'kept', 'made', 'px',
-             'dps', 'div', 'bb', 'iss', 'ltd0', 'streak', 'dl']
+             'dps', 'div', 'bb', 'iss', 'ltd0', 'streak', 'dl', 'sh0', 'debt0', 'debt1', 'noa0', 'noa1']
 
 
 def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=None, pays=None):
     """head: ticker, cik, name, fiscal year, its end, number of years. a: yearly figures by year, z: extra yearly figures, at: balance-sheet lookup.
-    pays: dividends a share (today's shares), dividends, buybacks and shares sold by year, last year's debt, years of raises, last year with a dividend."""
+    pays: dividends a share (today's shares), dividends, buybacks and shares sold by year, last year's long-term debt, years of dividends, last year with one, last year's shares."""
     m = lambda v: None if v is None else round(v / 1e6, 1) if abs(v) < 1e9 else round(v / 1e6)  # noqa: E731
     x = lambda k, y: z.get(k, {}).get(y)  # noqa: E731
 
@@ -758,10 +758,20 @@ def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=N
     y3 = [y for y in ys[-3:] if x('tax', y) is not None and (x('pretax', y) or 0) > 0]
     taxr = 100 * sum(x('tax', y) for y in y3) / sum(x('pretax', y) for y in y3) if y3 else None
     spec = [m(plus('restr', 'impair', y)) for y in ys]
-    now = at(y1, 'debt_now', 45)
-    if now is None:
-        parts = [v for v in (at(y1, 'ltd_now', 45), at(y1, 'borrowed', 45)) if v is not None]
-        now = sum(parts) if parts else None
+    def soon(y):  # debt due within a year
+        v = at(y, 'debt_now', 45)
+        parts = [v] if v is not None else [w for w in (at(y, 'ltd_now', 45), at(y, 'borrowed', 45)) if w is not None]
+        return sum(parts) if parts else None
+
+    def owed(y, long):  # interest-bearing debt
+        return None if long is None else long + (soon(y) or 0.0)
+
+    def noa(y, long):  # net operating assets: what the business uses, without cash on one side and debt on the other
+        t, li = at(y, 'assets'), at(y, 'liabilities')
+        if li is None and t is not None and eq.get(y) is not None:
+            li = t - eq[y]
+        return None if t is None or li is None or long is None else t - (at(y, 'cash') or 0.0) - (at(y, 'securities', 45) or 0.0) - (li - owed(y, long))
+    now, yp = soon(y1), ys[-2] if len(ys) > 1 else y1 - 1
     reg, assets = at(y1, 'regulated', 100), at(y1, 'assets')
     util = int(4900 <= sic < 4950) if sic else int(bool(reg and assets and reg > 0.015 * assets))
     fin = fin or bool(sic and 6000 <= sic < 6800)  # banks, insurers, brokers, property companies and funds
@@ -774,7 +784,8 @@ def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=N
                    None if taxr is None else round(taxr, 1), b('receivables'), b('inventory'), b('payables'), [m(cogs(y)) for y in y4], [m(at(y, 'assets')) for y in y4], b('ppe'),
                    [m(sum(both(y))) if both(y) else None for y in y4], [m(dep(y)) for y in y4], [m(neg(x('deals', y))) for y in y4], spec if any(spec) else None,
                    m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(at(y1, 'cash')), m(at(y1, 'securities', 45)), m(now), m(ltd), m(at(y1, 'liabilities')), m(kept), m(made), px,
-                   pays[0] if any(pays[0]) else None, *[[m(v) for v in q] if any(q) else None for q in pays[1:4]], m(pays[4]), pays[5], pays[6]]
+                   pays[0] if any(pays[0]) else None, *[[m(v) for v in q] if any(q) else None for q in pays[1:4]], m(pays[4]), pays[5], pays[6],
+                   None if not pays[7] else round(pays[7] / 1e6, 2), m(owed(yp, pays[4])), m(owed(y1, ltd)), m(noa(yp, pays[4])), m(noa(y1, ltd))]
 
 
 def industry_codes(old, ciks):
@@ -1055,7 +1066,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
         if qual is not None:
             qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made, (sic or {}).get(str(cik)), (tape or {}).get(str(cik)),
                                     ([r(a[y]['dps'] / f[y], 3) if (a[y].get('dps') or 0) > 0 and y in f else None for y in ys], [divs.get(y) for y in ys], [bb[y] for y in ys], [iss.get(y) for y in ys],
-                                     at(yp, 'long_term_debt') if at(yp, 'long_term_debt') is not None else at(yp, 'ltd_lease'), streak, div_last)))
+                                     at(yp, 'long_term_debt') if at(yp, 'long_term_debt') is not None else at(yp, 'ltd_lease'), streak, div_last, sh.get(yp) if near(yp, y1) else None)))
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
