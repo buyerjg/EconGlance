@@ -1,0 +1,4 @@
+-- briefing.refresh_companies() (cron "sec-companies", Sundays 22:10 UTC) had not succeeded since 2026-11-29:
+-- a ticker taken over by a new holding company (SYY, BN, NVGS, PBT, WQEY) broke the unique index and rolled back the whole update.
+-- Migration refresh_companies_skip_ticker_handovers: rows in a handover are left unchanged and reported with a warning; a short SEC file is refused.
+-- Tested with a rolled-back run on 2026-12-23: 7,929 rows, 45 new companies. Successor companies still need their history joined by hand.
