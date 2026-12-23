@@ -533,7 +533,7 @@ def extra_years(today):
     return out
 
 
-DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'y0', 'sh', 'rev', 'ni', 'eps', 'ca', 'cl', 'liab', 'eq', 'gw', 'cash', 'secs', 'rec', 'inv', 'assets', 'ltd', 'ncav0',
+DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'ni', 'eps', 'ca', 'cl', 'liab', 'eq', 'gw', 'cash', 'secs', 'rec', 'inv', 'assets', 'ltd', 'ncav0',
              'int', 'rent', 'cov', 'covw', 'covy', 'covl', 'dps', 'streak', 'payout', 'fin']
 
 
@@ -724,7 +724,7 @@ def book_rows(conn, extra, yearly=None, dodd=None):
         if n >= 4 and at(y3, 'ca_old', 45) is not None and owed(y3) is not None and sh.get(y3):
             then = (at(y3, 'ca_old', 45) - owed(y3)) / sh[y3]
         gw = [at(y1, k, 45) for k in ('goodwill', 'intangibles')]
-        dodd.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, ys[0], r(now / 1e6, 2), m(rev(y1)), m(ni(y1)),
+        dodd.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, ys if y1 - ys[0] != n - 1 else None, r(now / 1e6, 2), m(rev(y1)), m(ni(y1)),
                      [r(eps.get(y), 3) for y in ys], m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(owed(y1)), m(eq[y1]),
                      m(sum(v for v in gw if v)) if any(v is not None for v in gw) else None, m(cash), m(sec_), m(at(y1, 'receivables', 45)), m(at(y1, 'inventory', 45)),
                      m(asst[y1]), m(ltd), r(then, 2), m(i_.get(y1)), m(l_.get(y1)),
