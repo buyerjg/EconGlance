@@ -104,6 +104,92 @@ export function flags(r) {
   return { dso, dsi, dpo, c3, n3, wear, w0, w1, spN, d3, f3, gm, gmUp, f, on: FLAGS.filter((k) => f[k] === true).length, known: FLAGS.filter((k) => f[k] !== null).length };
 }
 
+// ---- Rappaport and Mauboussin: read the sales growth out of the price. Rates in %, money in $ millions. ----
+// p: rev, g (sales growth), m (margin), t (tax), fix and wc (investment for each $100 of new sales), k (cost of capital), inf (growth afterwards), cash, debt.
+export function worth(p, n) {
+  let v = 0, rev = p.rev, f = 1, after = 0;
+  for (let i = 0; i < n; i++) {
+    const next = rev * (1 + p.g / 100);
+    after = (next * p.m * (1 - p.t / 100)) / 100; f *= 1 + p.k / 100;
+    v += (after - ((next - rev) * (p.fix + p.wc)) / 100) / f; rev = next;
+  }
+  return v + (after * (1 + p.inf / 100)) / ((p.k - p.inf) / 100) / f + p.cash - p.debt;
+}
+// Sales growth that makes the business worth mv after n years of it. null when growth adds no value or no rate up to 60% is enough.
+export function growthFor(p, mv, n = 10) {
+  const at = (g) => worth({ ...p, g }, n);
+  if (!(p.m > 0) || !(at(20) > at(0))) return null;
+  let lo = -30, hi = 60;
+  if (at(hi) < mv || at(lo) > mv) return null;
+  for (let i = 0; i < 60; i++) { const q = (lo + hi) / 2; if (at(q) < mv) lo = q; else hi = q; }
+  return hi;
+}
+// Years of growth at p.g that the price needs: their market-implied forecast period.
+export function yearsFor(p, mv, max = 40) { for (let n = 1; n <= max; n++) if (worth(p, n) >= mv) return n; return null; }
+export const pace = (v, k) => { const a = last(v, k + 1), b = last(v); return a > 0 && b > 0 ? 100 * ((b / a) ** (1 / k) - 1) : null; };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// What the last years suggest for each driver. rf: ten-year Treasury yield on the day of the price.
+export function drivers(r, rf) {
+  const mv = capOf(r), rev = last(r.rev), debt = has(r.debt1) ? r.debt1 : debtOf(r), k5 = Math.min(5, r.rev.length - 1);
+  const om = tail(r.op, 3).map((v, i) => { const s = tail(r.rev, 3)[i]; return has(v) && s > 0 ? (100 * v) / s : null; });
+  if (r.fin || !has(mv) || !has(debt) || om.length < 3 || !om.every(has) || k5 < 3) return null;
+  const up = rev - r.rev[r.rev.length - 1 - k5], cx = sum(tail(r.capex, k5)), da = sum(tail(r.da, k5)), y = r.rec.length, own = (i) => (r.rec[i] || 0) + (r.inv[i] || 0) - (r.pay[i] || 0);
+  const upWc = y >= 3 ? rev - r.rev[r.rev.length - y] : null, t = has(r.taxr) && r.taxr >= 10 && r.taxr <= 35 ? r.taxr : 21;
+  const fix = has(cx) && has(da) && up > 0.05 * rev ? clamp((100 * (cx - da)) / up, 0, 80) : 15, wc = upWc > 0.05 * rev && has(r.rec[y - 1]) ? clamp((100 * (own(y - 1) - own(0))) / upWc, -20, 40) : 5;
+  const part = debt / (debt + mv), k = (1 - part) * (rf + 5) + part * (rf + 1.5) * (1 - t / 100);
+  return { rev, m: mean(om), t, fix, wc, k: Math.max(6, k), inf: 1, cash: cashOf(r), debt, mv, g5: pace(r.rev, k5), g9: r.rev.length >= 10 ? pace(r.rev, 9) : null, k5 };
+}
+
+// ---- O'Shaughnessy: rank a company against all others on price, on accounting and on outside money ----
+export const PRICE = ['pb', 'pe', 'ps', 'eb', 'pc', 'sy'], BOOKS = ['acc', 'noa', 'wear'];
+export function measures(r) { // each one turned so that more is better; null = not known
+  const mc = capOf(r), debt = has(r.debt1) ? r.debt1 : debtOf(r), ev = has(debt) && !r.fin ? mc + debt - cashOf(r) : null, a1 = last(r.assets), a0 = last(r.assets, 2), av = has(a1) && has(a0) ? (a1 + a0) / 2 : null;
+  const of = (v) => (has(v) && mc > 0 ? (100 * v) / mc : null), ebitda = has(last(r.op)) && has(last(r.da)) ? last(r.op) + last(r.da) : null, paid = r.div ? last(r.div) : null;
+  const div = has(paid) ? paid : has(r.dl) && r.dl >= r.fy - 1 ? null : 0, back = has(r.sh0) && r.sh0 > 0 ? 100 * (1 - r.sh / r.sh0) : null;
+  const cfo = last(r.cfo), ni = last(r.ni), cx = last(r.capex), w = last(r.da);
+  const out = has(av) && av > 0 && has(r.debt0) && has(r.debt1) ? (100 * (r.debt1 - r.debt0 + ((r.iss && last(r.iss)) || 0) - ((r.bb && last(r.bb)) || 0) - (div || 0))) / av : null;
+  return { mc, pb: of(last(r.eq)), pe: of(ni), ps: r.fin ? null : of(last(r.rev)), eb: ev > 0 && has(ebitda) ? (100 * ebitda) / ev : null, pc: r.fin ? null : of(cfo), dy: has(div) ? of(div) : null, back,
+    sy: has(div) && has(back) ? of(div) + back : null, acc: has(ni) && has(cfo) && av > 0 && !r.fin ? (-100 * (ni - cfo)) / av : null, noa: has(r.noa0) && has(r.noa1) && r.noa0 > 0 && !r.fin ? -100 * (r.noa1 / r.noa0 - 1) : null,
+    wear: has(w) && cx > 0 && !r.fin ? (100 * w) / cx : null, out: r.fin ? null : has(out) ? -out : null };
+}
+export const place = (v, cuts) => { if (!has(v)) return null; let lo = 0, hi = cuts.length; while (lo < hi) { const q = (lo + hi) >> 1; if (cuts[q] <= v) lo = q + 1; else hi = q; } return lo + 1; }; // 1 to 100
+export function strategy(x, cuts) { // unknown figures count as 50, as in the book
+  const rank = Object.fromEntries([...PRICE, ...BOOKS, 'out'].map((k) => [k, place(x[k], cuts[k])])), add = (ks) => ks.reduce((a, k) => a + (rank[k] || 50), 0);
+  const price = place(add(PRICE), cuts.price), books = BOOKS.some((k) => has(rank[k])) ? place(add(BOOKS), cuts.books) : null;
+  return { rank, price, books, out: rank.out, known: PRICE.filter((k) => has(rank[k])).length };
+}
+
+// ---- Peters: the three questions about a dividend ----
+export const HURDLE = [12, 12, 11, 10, 9, 9, 9, 9, 10, 11, 12]; // return he asks for at a yield of 0, 1, 2 ... 10%
+export const hurdle = (y) => { const a = clamp(y, 0, 10), i = Math.min(9, Math.floor(a)); return HURDLE[i] + (HURDLE[i + 1] - HURDLE[i]) * (a - i); };
+export function drill(px, dps, eps, g, roe) { // per share; g and roe in %
+  const cost = roe > 0 ? (g / roe) * eps : 0, gap = eps - dps - cost, shares = (100 * gap) / px, dg = g + shares, y = (100 * dps) / px;
+  return { cost, gap, shares, dg, y, ret: y + dg };
+}
+export function dividend(r) {
+  const n = r.rev.length, d = r.dps || [], dps = last(d), eps = has(last(r.ni)) && r.sh > 0 ? last(r.ni) / r.sh : null, i = last(r.int), op = last(r.op);
+  const seen = d.map((v, k) => (k && has(v) && has(d[k - 1]) && d[k - 1] > 0 ? v / d[k - 1] - 1 : null)), known = d.filter(has).length;
+  const e = r.ni.map((v) => (has(v) ? v / r.sh : null)), low = Math.min(...e.filter(has)), roes = r.ni.map((v, k) => (has(v) && r.eq[k] > 0 ? (100 * v) / r.eq[k] : null)).slice(-5).filter(has);
+  const fcf = tail(r.cfo, 3).map((v, k) => (has(v) && has(tail(r.capex, 3)[k]) ? v - tail(r.capex, 3)[k] : null)), f3 = mean(fcf), d3 = r.div ? mean(tail(r.div, 3)) : null;
+  const ds = d.filter(has), typical = ds.length >= 4 ? [...ds.slice(-4, -1)].sort((a, b) => a - b)[1] : null;
+  const x = { dps, eps, pay: has(dps) && eps > 0 ? (100 * dps) / eps : null, cuts: seen.filter((v) => has(v) && v < -0.02).length, ups: seen.filter((v) => has(v) && v > 0.005).length, known, low, low2: e.filter((v) => has(v) && has(dps) && v < dps).length, n,
+    cover: !r.fin && has(op) && i > 0 ? op / i : null, cash: has(f3) && d3 > 0 && !r.fin ? f3 / d3 : null, roe: roes.length >= 3 ? mean(roes) : null, extra: has(typical) && dps > 1.6 * typical, y: has(dps) && r.px > 0 ? (100 * dps) / r.px : null };
+  const g5 = pace(r.rev, Math.min(5, n - 1)), g9 = pace(r.rev, n - 1), e9 = n >= 8 && mean(tail(r.ni, 3)) > 0 && mean(r.ni.slice(0, 3)) > 0 ? 100 * ((mean(tail(r.ni, 3)) / mean(r.ni.slice(0, 3))) ** (1 / (n - 3)) - 1) : null;
+  x.g = clamp(Math.min(...[g5, g9, has(e9) ? e9 : g9].filter(has)), 0, 8); x.g5 = g5; x.g9 = g9; x.e9 = e9;
+  const top = r.util ? 80 : 65;
+  x.top = top;
+  x.t = {
+    pay: r.reit ? null : has(x.pay) ? x.pay <= top : eps <= 0 ? false : null,
+    cash: has(x.cash) && !r.util ? x.cash >= 1.2 : null,
+    low: has(dps) && n >= 8 ? x.low2 <= 1 : null,
+    cover: has(x.cover) ? x.cover >= (r.util ? 2 : 4) : null,
+    cut: known >= 8 ? x.cuts === 0 : null,
+    yield: has(x.y) ? x.y < 7 : null,
+  };
+  x.ok = Object.values(x.t).filter((v) => v === true).length; x.bad = Object.values(x.t).filter((v) => v === false).length;
+  return x;
+}
+
 // ---- loading ----
 const read = async (env, key) => (env.FIN && env.FIN.get ? env.FIN.get(key).then((o) => (o ? o.json() : null)) : null);
 export const shard = (t) => (/^[A-Z]/.test(t) ? t[0] : '0');
