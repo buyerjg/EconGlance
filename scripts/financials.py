@@ -389,8 +389,11 @@ def share_count(a, y):
 
 
 def since_split(a, y, shares, newest):
-    """Split since the annual report, from the newest quarter's implied count against the year's, measured the same way."""
-    return split_factor(newest / (implied(a.get(y, {})) or shares), None)
+    """Split since the annual report, from the share count the newest quarter's profit points to.
+
+    It has to show up against both the count reported for the year and the one the year's own profit points to."""
+    k = split_factor(newest / shares, None)
+    return k if k == split_factor(newest / (implied(a.get(y, {})) or shares), None) else 1.0
 
 
 def graham_rows(conn):
