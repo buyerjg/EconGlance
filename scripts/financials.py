@@ -662,7 +662,30 @@ DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'n
              'int', 'rent', 'cov', 'covw', 'covy', 'covl', 'dps', 'streak', 'payout', 'fin']
 
 
-def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
+# Figures behind the "today's version" of the older rules (Graham, Dodd, Dorsey, Lynch and Munger pages); the pages set the cut-offs.
+#   cov   profit after tax before interest and a third of rents, as a multiple of both, over up to seven years
+#   nd    long-term debt (everything owed beyond a year where it is not reported) minus cash and securities, $
+#   fcf3, sbc3   free cash flow and stock pay, three-year averages, $
+#   cfon, cfoy   years with cash coming in from operations, and years on file
+#   bbn, yrs     years with share buybacks, and years on file;  shch  change in the share count over the record, %
+#   rnda  research spending of the past five years not yet written off, straight line, $
+#   fms   free cash flow after stock pay, % of sales in a typical year
+#   roca  return on capital in a typical year with research treated as an investment, %
+MODERN_COLS = ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'fms', 'roca']
+
+
+def add_modern(data, modern, cols=MODERN_COLS):
+    """Append the MODERN_COLS figures to a page's rows (None where a company has none)."""
+    i = [MODERN_COLS.index(c) for c in cols]
+    names = ['m_' + c for c in cols]
+    for row in data['rows']:
+        m = modern.get(row[0])
+        row += [m[k] if m else None for k in i]
+    data['cols'] = data['cols'] + names
+    return data
+
+
+def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -852,6 +875,26 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
                      r(ratio(both, sum(i_[y] for y in both))) if both else None, r(min(ratio([y], i_[y]) for y in both)) if both else None, len(both),
                      r(ratio(ly, sum(i_.get(y, 0.0) + l_[y] / 3 for y in ly))) if ly else None,
                      r(dps / f[y1], 3) if dps and dps > 0 and y1 in f else None, streak, r(100 * paid / ni(y1), 0) if paid and ni(y1) > 0 else None, int(fin)])
+        if modern is not None:
+            sbc_ = {y: abs(z['sbc'][y]) for y in ys if y in z.get('sbc', {})}
+            bb_ = [y for y in ys if a[y].get('buybacks') or z.get('bb', {}).get(y)]
+            owe = ltd if ltd is not None else beyond
+            rd = lambda y: a.get(y, {}).get('rnd')  # noqa: E731
+            stock = lambda y: sum((rd(y - k) or 0.0) * (1 - k / 5) for k in range(5))  # noqa: E731
+            roca = []
+            for y in ys:
+                l_y = at(y, 'long_term_debt') if at(y, 'long_term_debt') is not None else at(y, 'ltd_lease')
+                if eq[y] is None or l_y is None or any(rd(y - k) is None for k in range(6)):
+                    continue
+                c_ = eq[y] + l_y + stock(y)
+                if c_ > 0:
+                    roca.append(100 * (ni(y) + rd(y) - sum(rd(y - k) for k in range(1, 6)) / 5) / c_)
+            n0 = lambda v: None if v is None else int(round(v))  # noqa: E731
+            modern[cik] = [dodd[-1][DODD_COLS.index('covl')] if dodd[-1][DODD_COLS.index('covl')] is not None else dodd[-1][DODD_COLS.index('cov')],
+                           n0(owe - (cash or 0) - (sec_ or 0)) if owe is not None and not fin else None,
+                           n0(mean([fcf[y] for y in k3])) if n >= 3 and all(y in fcf for y in k3) else None, n0(mean([sbc_.get(y, 0.0) for y in k3])),
+                           sum(1 for v in cfo.values() if v > 0), len(cfo), len(bb_), n, r(chg), n0(stock(y1)) or None,
+                           r(mid([100 * (fcf[y] - sbc_.get(y, 0.0)) / rev(y) for y in ys if y in fcf and rev(y) > 0])), r(mid(roca)) if len(roca) >= 5 else None]
         if cap is None:
             continue
         # Outsiders page (functions/_outsiders.js): ten years of cash, where it went, and what was paid for the company's own shares.
@@ -951,14 +994,16 @@ def main():
             hist[cik] = body
             manifest[str(cik)] = hashlib.md5(body).hexdigest()
     log('histories', len(hist))
-    graham = json.dumps(_clean(graham_rows(conn)), separators=(',', ':'), default=str).encode()
+    pack = lambda x: json.dumps(_clean(x), separators=(',', ':'), default=str).encode()  # noqa: E731
+    dodd_list, cap_list, modern, now = [], [], {}, dt.date.today()
+    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern)
+    books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms']))
+    log('book rows', len(book_data['rows']), len(books), 'bytes')
+    graham = pack(add_modern(graham_rows(conn), modern, ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda']))
     log('graham rows', len(json.loads(graham)['rows']), len(graham), 'bytes')
-    munger = json.dumps(_clean(munger_rows(conn)), separators=(',', ':'), default=str).encode()
+    munger = pack(add_modern(munger_rows(conn), modern, ['nd', 'sbc3', 'rnda', 'roca']))
     log('munger rows', len(json.loads(munger)['rows']), len(munger), 'bytes')
-    dodd_list, cap_list, now = [], [], dt.date.today()
-    books = json.dumps(_clean(book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list)), separators=(',', ':'), default=str).encode()
-    log('book rows', len(json.loads(books)['rows']), len(books), 'bytes')
-    dodd = json.dumps(_clean({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}), separators=(',', ':'), default=str).encode()
+    dodd = pack(add_modern({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}, modern, ['nd', 'fcf3']))
     log('dodd rows', len(dodd_list), len(dodd), 'bytes')
     cap = json.dumps(_clean({'cols': CAP_COLS, 'built': dt.date.today().isoformat(), 'rows': cap_list}), separators=(',', ':'), default=str).encode()
     log('capital rows', len(cap_list), len(cap), 'bytes')
@@ -976,7 +1021,7 @@ def main():
         open(f'{OUT}/munger.json', 'wb').write(munger)
         open(f'{OUT}/books.json', 'wb').write(books)
         import base64
-        for label, blob in (('BOOKS', books), ('DODD', dodd), ('CAP', cap)):
+        for label, blob in (('BOOKS', books), ('DODD', dodd), ('CAP', cap), ('GRAHAM', graham), ('MUNGER', munger)):
             z = base64.b64encode(gzip.compress(blob, 9)).decode()
             for i in range(0, len(z), 8000):
                 print(label, z[i:i + 8000], flush=True)
