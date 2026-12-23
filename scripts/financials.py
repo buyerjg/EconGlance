@@ -856,6 +856,9 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
         bb = {y: abs(a[y]['buybacks']) if 'buybacks' in a[y] else z_('bb').get(y) for y in ys}
         deal, iss, sbc = z_('deals'), z_('issued'), z_('sbc')
         divs = {y: abs(a[y]['dividends']) for y in ys if 'dividends' in a[y]}
+        for y in ys:  # some filers (Bank of America) tag only the dividend per share
+            if y not in divs and (a[y].get('dps') or 0) > 0 and raw_sh.get(y):
+                divs[y] = a[y]['dps'] * raw_sh[y]
         cpx = {y: abs(a[y]['capex']) for y in ys if 'capex' in a[y]}
         tot = lambda q: m(sum(q.values())) if q else None  # noqa: E731
         top = max(deal, key=deal.get) if deal else None
@@ -880,7 +883,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
             vg = 100 * ((seen[y1] / seen[y0]) ** (1 / yrs(y0, y1)) - 1)
         cap.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, ys if y1 - ys[0] != n - 1 else None, [r(sh[y] / 1e6, 2) if y in sh else None for y in ys],
                     m(sum(ni(y) for y in ys)), tot(cfo) if len(cfo) == n else None, tot(cpx) if len(cpx) >= n - 1 else None, tot(deal), m(deal[top]) if top else None, top,
-                    r(100 * deal[top] / value(top)) if top and value(top) else None, tot(divs), [m(bb[y]) for y in ys], [r(paid_[y], 2) if y in paid_ else None for y in ys], tot(iss), tot(sbc),
+                    r(100 * deal[top] / value(top)) if top and value(top) else None, tot(divs) if divs else None if div_last else 0, [m(bb[y]) for y in ys], [r(paid_[y], 2) if y in paid_ else None for y in ys], tot(iss), tot(sbc),
                     m(at(y0, 'long_term_debt') if at(y0, 'long_term_debt') is not None else at(y0, 'ltd_lease')), m(ltd), r(growth(eps.get)),
                     r(growth(lambda y: fcf[y] / sh[y] if y in fcf and y in sh else None)), m(v0), m(v1), r(vg), m(kept), m(made), int(fin)])
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
