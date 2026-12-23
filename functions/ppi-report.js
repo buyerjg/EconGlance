@@ -34,7 +34,7 @@ async function report({ env, request }, want) {
   const today = new Date().toISOString().slice(0, 10);
   const nextRel = PPI_RELEASES.find((r) => r[0] > ym && r[1] >= today), cpiRel = CPI_RELEASES.find((r) => r[0] === ym);
   const title = `PPI ${mon(ym)}: Producer Prices ${spct(hm)} for the Month, ${pct(head)} Over 12 Months`;
-  const faq = [[`What was PPI inflation in ${mon(ym)}?`, `The PPI for final demand was ${spct(hm)} for the month and ${pct(head)} over 12 months (seasonally adjusted). Core PPI, excluding food and energy, was ${spct(cm)} for the month and ${pct(core)} over 12 months; excluding food, energy and trade services it was ${pct(core2)}.`],
+  const faq = [[`What was PPI inflation in ${mon(ym)}?`, `The PPI for final demand was ${spct(hm)} for the month and ${pct(head)} over 12 months (seasonally adjusted). Core PPI, excluding food and energy, was ${spct(cm)} for the month and ${pct(core)} over 12 months (${pct(core2)} before seasonal adjustment, the version BLS uses for 12-month changes).`],
     ['What is the difference between PPI and CPI?', 'CPI measures what consumers pay; PPI measures what domestic producers receive for their goods and services, including those sold to businesses and government. Rising producer costs can pass through to consumer prices later, so investors watch PPI as an early signal. PPI also includes trade services, which track retailer and wholesaler margins.']];
   if (cpiRel) faq.push([`When does CPI for ${mon(ym)} come out?`, `${day(cpiRel[1])} at 8:30 a.m. Eastern.`]);
   if (nextRel) faq.push(['When is the next PPI report?', `PPI for ${mon(nextRel[0])} comes out ${day(nextRel[1])} at 8:30 a.m. Eastern.`]);
@@ -49,7 +49,7 @@ async function report({ env, request }, want) {
 </div>
 <h2 id="components">Producer prices by category</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Price index</th><th class="num">${e(monShort(ym))}</th><th class="num">12 months</th></tr></thead><tbody>
-${row('Final demand (headline PPI)', 'PPIFIS', true)}${row('Less foods and energy (core)', 'PPIFES', true)}${row('Less foods, energy and trade services', 'PPICOR')}${COMP.map(([id, n]) => row(n, id)).join('')}
+${row('Final demand (headline PPI)', 'PPIFIS', true)}${row('Less foods and energy (core)', 'PPIFES', true)}${row('Less foods and energy, not seasonally adjusted', 'PPICOR')}${COMP.map(([id, n]) => row(n, id)).join('')}
 </tbody></table></div>
 <h2 id="trend">PPI vs. CPI, last three years</h2>
 ${lineChart([{ name: 'PPI final demand', points: trend }, { name: 'Core PPI', points: ctrend }, { name: 'CPI', points: cpiT }], { unit: '%', decimals: 1, label: 'Producer and consumer price inflation, change from a year earlier' })}

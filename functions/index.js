@@ -28,7 +28,7 @@ export async function onRequestGet(context) {
   const yearAgo = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
   const obs = Object.fromEntries(Object.entries(series).map(([k, v]) => [k, (v || []).filter((x) => x[0] >= yearAgo)]));
   // The next few scheduled releases, with exact times, for the countdown.
-  const upcoming = events().map((x) => ({ t: eastern(x.d, x.kind === 'Fed' ? '14:00' : '08:30'), n: x.name.replace(/ \(2 p\.m\. ET\)/, ''), u: x.link })).filter((x) => x.t > Date.now()).slice(0, 6);
+  const upcoming = events().map((x) => ({ t: eastern(x.d, x.tm), n: x.name, u: x.link })).filter((x) => x.t > Date.now()).slice(0, 6);
   const reads = (await allArticles(env, rpc)).slice(0, 4);
   try {
     data = await rpc(env, 'tt_today');

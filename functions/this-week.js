@@ -2,7 +2,7 @@
 // the dollar and energy moved. The Monday email (weeklyContent in _email.js) uses the same data.
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
-import { events, results } from './econ-calendar.js';
+import { events, results, macro, timeLabel } from './econ-calendar.js';
 import { weeklyMovers } from './fx.js';
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -30,7 +30,7 @@ export const valueText = fmt;
 
 export async function weekData(env, now = new Date()) {
   const w = weekWindow(now);
-  const [S, mk, fxd] = await Promise.all([rpc(env, 'tt_macro_recent', { p_months: 6 }).catch(() => ({})), rpc(env, 'tt_week_markets').catch(() => []), rpc(env, 'tt_fx').catch(() => ({}))]);
+  const [S, mk, fxd] = await Promise.all([macro(env, 6), rpc(env, 'tt_week_markets').catch(() => []), rpc(env, 'tt_fx').catch(() => ({}))]);
   const R = results(S);
   const all = events();
   const ahead = all.filter((x) => x.d >= w.today && x.d <= w.end);
@@ -68,7 +68,7 @@ export async function onRequestGet({ env, request }) {
   const lede = `${d.ahead.length ? `Coming up for the week of ${shortDate(d.start)}: ${h}.` : `No major US data releases are scheduled for the week of ${shortDate(d.start)}.`} Below are the dates and times, what last week’s numbers showed, and how interest rates, the dollar and energy prices moved over the past week.`;
   const byDay = {};
   for (const x of d.ahead) (byDay[x.d] ||= []).push(x);
-  const aheadHtml = Object.keys(byDay).length ? Object.entries(byDay).map(([dd, xs]) => `<h3>${e(dayName(dd))}</h3><ul>${xs.map((x) => `<li><a href="${x.link}">${e(x.name)}</a> <span class="muted small">${x.kind === 'Fed' ? '2 p.m. ET' : '8:30 a.m. ET'}</span></li>`).join('')}</ul>`).join('') : '<p>No scheduled releases from the calendar we track.</p>';
+  const aheadHtml = Object.keys(byDay).length ? Object.entries(byDay).map(([dd, xs]) => `<h3>${e(dayName(dd))}</h3><ul>${xs.map((x) => `<li><a href="${x.link}">${e(x.name)}</a> <span class="muted small">${timeLabel(x.tm)} ET</span></li>`).join('')}</ul>`).join('') : '<p>No scheduled releases from the calendar we track.</p>';
   const recentHtml = d.recent.length ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Release</th><th>Result</th></tr></thead><tbody>${d.recent.map((x) => `<tr><td>${e(shortDate(x.d).replace(/, \d{4}$/, ''))}</td><td><a href="${x.link}">${e(x.name)}</a></td><td>${x.result ? e(x.result) : x.kind === 'Fed' ? '<a href="' + x.link + '">See decision</a>' : 'Data pending'}</td></tr>`).join('')}</tbody></table></div>` : '<p>No releases in the past week.</p>';
   const mkHtml = d.markets.length ? `<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th></th><th class="num">Latest</th><th class="num">A week earlier</th><th class="num">Change</th></tr></thead><tbody>${d.markets.map((m) => `<tr><td>${e(m.name)}</td><td class="num"><strong>${fmt(m, m.value)}</strong></td><td class="num">${fmt(m, m.week)}</td><td class="num">${e(moveText(m))}</td></tr>`).join('')}</tbody></table></div>` : '';
   const body = `<h1>This week in the economy: ${e(h.charAt(0).toUpperCase() + h.slice(1))}</h1>

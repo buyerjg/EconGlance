@@ -6,6 +6,7 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { money, moneyWords, companyName, quarterName, dateText } from './_fin.js';
 import { playbookSnapshot } from './_playbooks.js';
+import { timeLabel } from './econ-calendar.js';
 import { weekData, headline, moveText, valueText, dayName, shortDate, fxVal, fxPct } from './this-week.js';
 
 const VERB = { new: 'new position', added: 'added', reduced: 'cut', sold: 'sold out' };
@@ -110,7 +111,7 @@ export async function weeklyContent(env) {
   const h = headline(d.ahead);
   const row = (a, b, c, color) => `<tr><td style="padding:5px 0;border-bottom:1px solid #eef2f1">${a}</td><td align="right" style="padding:5px 0 5px 12px;border-bottom:1px solid #eef2f1">${b}</td>${c != null ? `<td align="right" style="padding:5px 0 5px 12px;border-bottom:1px solid #eef2f1;color:${color || '#58696a'}">${c}</td>` : ''}</tr>`;
   const tbl = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows}</table>`;
-  const ahead = d.ahead.map((x) => row(`<a href="${e(site + x.link)}" style="color:#142221">${e(x.name)}</a>`, e(dayName(x.d).replace(/, .*/, '') + (x.kind === 'Fed' ? ' 2 p.m.' : ' 8:30 a.m.')), null)).join('');
+  const ahead = d.ahead.map((x) => row(`<a href="${e(site + x.link)}" style="color:#142221">${e(x.name)}</a>`, e(dayName(x.d).replace(/, .*/, '') + ` ${timeLabel(x.tm)}`), null)).join('');
   const recent = d.recent.filter((x) => x.result).map((x) => row(`<a href="${e(site + x.link)}" style="color:#142221">${e(x.name)}</a>`, e(x.result), null)).join('');
   const mk = d.markets.map((m) => { const mv = moveText(m); const up = /^\+/.test(mv), dn = /^−/.test(mv); return row(e(m.name), e(valueText(m, m.value)), e(mv), up ? '#137a45' : dn ? '#c03a2b' : '#58696a'); }).join('');
   const fx = d.fx.map((r) => row(`<a href="${e(site)}/exchange-rates/usd-to-${r.code.toLowerCase()}" style="color:#142221">${e(r.code)} per dollar</a>`, e(fxVal(r.v)), e(fxPct(r.wk)), r.wk > 0 ? '#137a45' : r.wk < 0 ? '#c03a2b' : '#58696a')).join('');

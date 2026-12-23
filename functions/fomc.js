@@ -20,7 +20,7 @@ const bp = (a, b) => (a == null || b == null ? '—' : `${b - a > 0 ? '+' : b - 
 const mv = (a, b) => (a == null || b == null ? 'was unavailable' : b === a ? 'was unchanged' : `${b > a ? 'rose' : 'fell'} ${Math.round(Math.abs(b - a) * 100)} basis point${Math.round(Math.abs(b - a) * 100) === 1 ? "" : "s"}`);
 const statementUrl = (d) => `https://www.federalreserve.gov/newsevents/pressreleases/monetary${d.replace(/-/g, '')}a.htm`;
 const today = () => new Date().toISOString().slice(0, 10);
-function outcome(x) {
+export function outcome(x) {
   if (!x || x.hi_after == null) return null;
   const ch = Math.round((x.hi_after - x.hi_before) * 100);
   return { ch, word: ch > 0 ? `raised rates by ${ch} basis points` : ch < 0 ? `cut rates by ${-ch} basis points` : 'held rates steady', short: ch > 0 ? `Hike +${ch} bp` : ch < 0 ? `Cut −${-ch} bp` : 'Hold' };
