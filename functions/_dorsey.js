@@ -1,6 +1,7 @@
 // /playbooks/dorsey-10-minute-test — Pat Dorsey (Morningstar, 2004): nine quick questions, moat numbers, red flags, margin of safety.
 import { rpc, escapeHtml as e } from './_lib.js';
 import { has, p0, p1, sg, usd, mil, n0, num, pill, loadBooks, wanted, pick, nameLink, coCell, tickerForm, missing, unavailable, years, bookPage, faqHtml, source, secNote } from './_books.js';
+import { COVER, carries, debtWords, money, SRC, twins, testShort } from './_modern.js';
 
 const PATH = '/playbooks/dorsey-10-minute-test';
 const BOOK = '<a href="https://www.wiley.com/en-us/The+Five+Rules+for+Successful+Stock+Investing%3A+Morningstar%27s+Guide+to+Building+Wealth+and+Winning+in+the+Market-p-9780471686170" rel="noopener">The Five Rules for Successful Stock Investing</a>, by Pat Dorsey (Morningstar / Wiley, 2004)';
@@ -19,9 +20,14 @@ export function dorseyTest(r) {
     fcf: r.fin || !has(r.fm) ? null : r.fm >= 5,
     shares: has(r.shc3) ? r.shc3 <= 6.1 : null,
   };
+  // Today's version of three of them: debt judged by profit and cash instead of equity, profit on assets where buybacks have eaten the equity, and stock pay counted as a cost.
+  const bent = !r.fin && (r.eq <= 0 || r.lev > 4), now = { ...t,
+    roe: bent && r.roa_y >= 5 ? r.roa6 / r.roa_y >= 0.8 : t.roe,
+    sheet: r.fin ? null : carries({ cov: r.m_cov, nd: r.m_nd, fcf3: r.m_fcf3, known: r.m_known }),
+    fcf: r.fin || !has(r.m_fms) ? null : r.m_fms >= 5 };
   const soft = { roe: t.roe === false && roe >= 0.8, fcf: t.fcf === false && (r.fm > 0 || roe >= 0.8) };
   const vals = Object.values(t);
-  return { t, soft, de, cap, passed: vals.filter((v) => v === true).length, failed: vals.filter((v) => v === false).length, all: vals.every((v) => v === true) };
+  return { t, soft, de, cap, passed: vals.filter((v) => v === true).length, failed: vals.filter((v) => v === false).length, all: vals.every((v) => v === true), now, bent, allNow: Object.values(now).every((v) => v === true) };
 }
 const moatOf = (r) => [[r.fm5, r.fm_y], [r.nm15, r.nm_y], [r.roe15, r.roe_y], [r.roa6, r.roa_y]];
 // Free cash flow against the cost of the whole company: shares at market plus long-term debt minus cash.
@@ -46,16 +52,30 @@ export async function dorseyPage(env, url) {
   const [L, obs] = await Promise.all([loadBooks(env).catch(() => null), rpc(env, 'tt_obs', { p_ids: ['DGS10'], p_start: new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({}))]);
   if (!L) return unavailable('The Dorsey 10-minute test');
   const bond = obs && obs.DGS10 && obs.DGS10.length ? +obs.DGS10[obs.DGS10.length - 1][1] : null;
-  const raw = wanted(url), best = [], cnt = {};
+  const raw = wanted(url), best = [], fresh = [], cnt = {}, cntNow = {};
   let moats = 0;
   for (const r of L.rows) {
     const x = dorseyTest(r);
-    for (const k in x.t) if (x.t[k] === true) cnt[k] = (cnt[k] || 0) + 1;
+    for (const k in x.t) { if (x.t[k] === true) cnt[k] = (cnt[k] || 0) + 1; if (x.now[k] === true) cntNow[k] = (cntNow[k] || 0) + 1; }
     const m = moatOf(r).every(([a, b]) => b >= 8 && a / b >= 0.8);
     if (m) moats++;
     if (x.all) best.push([r, cashReturn(r), m]);
+    if (x.allNow) fresh.push([r, cashReturn(r), x.all]);
   }
   best.sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
+  const added = fresh.filter((x) => !x[2]).sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1)), dropped = best.filter(([r]) => !fresh.some(([q]) => q === r)).sort((a, b) => b[0].rev - a[0].rev);
+  const owing = L.rows.filter((r) => !r.fin && r.eq <= 0), pays = L.rows.filter((r) => !r.fin && r.m_fcf3 > 0), heavy = pays.filter((r) => r.m_sbc3 > 0.25 * r.m_fcf3);
+  const of = (v) => `<strong>${n0(v || 0)}</strong> of ${n0(L.rows.length)} pass`, tick = (xs) => xs.map(([r]) => `<a href="${PATH}?t=${encodeURIComponent(r.ticker)}#result">${e(r.ticker)}</a>`).join(', ');
+  const changes = [
+    { q: 'Is the balance sheet clean?', was: 'Assets of no more than four times equity, and no more long-term debt than equity.', wasN: of(cnt.sheet),
+      now: `Over up to seven years, profit after tax covers interest and a third of the rent at least ${COVER} times, and four years of free cash flow would repay any long-term debt left after cash.`, nowN: of(cntNow.sheet),
+      why: `Equity used to be a fair picture of what the owners had put in. Buybacks have changed that. A company that buys its shares above book value shrinks its own equity, which is one reason Warren Buffett stopped judging Berkshire by book value (${SRC.book2018}). On paper, ${n0(owing.length)} of the companies here now owe more than everything they own is worth, and some of them are very profitable. So we ask what a lender asks: do profit and cash cover the debt? The ${COVER} comes from <a href="/playbooks/graham-stock-screen#tests">Benjamin Graham’s bond tests</a>, and the four years are ours. In ${SRC.proof} of US companies from 2015 on, 9% of those that passed only the new rule had a losing year within three years. For those that passed only the old one it was 43%.` },
+    { q: 'Is return on equity above 10%?', was: '10% or more in at least four years out of five, with assets of no more than four times equity.', wasN: of(cnt.roe),
+      now: 'The same. But if equity is negative, or assets are more than four times equity, we look at profit on all assets instead: 6% or more in at least four years out of five.', nowN: of(cntNow.roe),
+      why: 'The same problem again. Divide by a very small equity and any profit looks wonderful, and with negative equity there is no answer at all. Dorsey gives the replacement himself: a return on assets of 6% is one of his signs of a moat.' },
+    { q: 'Is there free cash flow?', was: '5% of sales or more in a typical year.', wasN: of(cnt.fcf), now: '5% of sales or more, after taking off the shares the company hands to its staff.', nowN: of(cntNow.fcf),
+      why: `When the book came out, most stock options did not appear as a cost at all. Rules that took effect in 2005 and 2006 put them into profit (${SRC.stockpay}). Cash flow still leaves them out, because no cash changes hands on the day. The owners pay later, when the company buys shares to make up for the new ones. At ${n0(heavy.length)} of the ${n0(pays.length)} companies here with free cash flow, stock pay is worth more than a quarter of it.` },
+  ];
   const amd = L.rows.find((r) => r.ticker === 'AMD');
   let result = '';
   if (raw) { const r = pick(L, raw); result = r ? company(r, bond, L) : missing(raw); }
@@ -83,7 +103,12 @@ ${tickerForm(PATH, raw, 'Test a stock', 'Run the test', 'MSFT')}
 ${result}
 <h2 id="questions">The nine questions</h2>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Question</th><th class="num">Companies that pass</th></tr></thead><tbody>${T.map(([k, q, w], i) => `<tr><th scope="row">${i + 1}. ${e(q)}<div class="muted small">${e(w)}</div></th><td class="num">${k ? `<strong>${n0(cnt[k] || 0)}</strong><div class="muted small">of ${n0(L.rows.length)}</div>` : 'Yours to check'}</td></tr>`).join('')}</tbody></table></div>
-<h2 id="list">Companies that pass all eight</h2>
+<h2 id="now">Three questions we updated, and why</h2>
+<p>The book is from 2004, and most of its questions have not aged. Three of its yardsticks have. Here they are next to a version for today.</p>
+${twins(changes, 'Dorsey, 2004')}
+<p>With these three changes, ${n0(fresh.length)} companies pass all eight tests instead of ${n0(best.length)}.${added.length ? ` New on the list: ${tick(added.slice(0, 40))}${added.length > 40 ? ` and ${added.length - 40} more` : ''}.` : ''}${dropped.length ? ` No longer on it, usually because of debt or stock pay: ${tick(dropped.slice(0, 20))}${dropped.length > 20 ? ` and ${dropped.length - 20} more` : ''}.` : ''}</p>
+<p class="note">${testShort}</p>
+<h2 id="list">Companies that pass all eight as he wrote them</h2>
 <p>${best.length} companies pass everything we can test. They are listed by cash return: free cash flow divided by what it would cost to buy the whole company, debt included. ${bond ? `A 10-year Treasury pays ${bond.toFixed(2)}%, without the risk but without the growth.` : ''}</p>
 <div class="table-wrap"><table><thead><tr><th>Company</th><th class="num">Return on equity</th><th class="num">Free cash flow, % of sales</th><th class="num">Earnings growth</th><th class="num">Cash return</th><th>Moat numbers</th></tr></thead><tbody>${best.slice(0, 60).map(([r, c, m]) => `<tr>${coCell(r, PATH)}${[p0(r.roe), p0(r.fm), sg(r.eg), `<strong>${p1(c)}</strong>`].map(num).join('')}<td>${m ? 'All four' : ''}</td></tr>`).join('')}</tbody></table></div>
 <p class="note">${best.length > 60 ? 'Showing the first 60. ' : ''}“All four” means the company also met his four signs of a moat in at least 80% of years: free cash flow of 5% of sales, a net margin of 15%, a return on equity of 15% and a return on assets of 6%. ${moats} companies do. Financial companies cannot appear here because two tests do not fit them.</p>
@@ -124,7 +149,7 @@ ${result}
 <ul>
 ${amd && amd.px ? `<li><strong>The test will reject some winners.</strong> The book walks through AMD in 2003, at $12 a share, finds weak profits and heavy debt, and passes. In the third quarter of 2026 it traded around ${usd(amd.px)}. The reasoning was sound for what was known. Turnarounds do not pass tests like this.</li>` : ''}
 <li><strong>Moats dry up.</strong> Its 2003 examples of companies with a wide moat include Dell, Intel and H&amp;R Block next to eBay, Adobe and Walmart. Check again every year.</li>
-<li><strong>Buybacks distort return on equity.</strong> Above about 40% the figure is often meaningless, because little equity is left.</li>
+<li><strong>Some yardsticks no longer fit.</strong> Buybacks and stock pay have changed what equity and cash flow tell you. See <a href="#now">what we updated and why</a>.</li>
 </ul>
 ${faqHtml(faq)}
 ${source(BOOK, `The questions, the 4-in-5-years rule and the moat numbers are his. Where he gave no number, such as for size and steadiness, the cut-off is ours. The industry notes shorten chapters written by Morningstar analysts in 2003. ${secNote(L)}`)}`;
@@ -136,7 +161,8 @@ ${source(BOOK, `The questions, the 4-in-5-years rule and the moat numbers are hi
 
 function company(r, bond, L) {
   const x = dorseyTest(r), c = cashReturn(r);
-  const line = (k, q, got) => `<tr><th scope="row">${q}</th><td>${got}</td><td>${x.soft[k] ? '<span class="pill flat">Look closer</span>' : pill(x.t[k])}</td></tr>`;
+  const also = r.fin ? {} : { sheet: debtWords({ cov: r.m_cov, nd: r.m_nd, fcf3: r.m_fcf3, known: r.m_known }, money), fcf: has(r.m_fms) ? `${p1(r.m_fms)} after stock pay` : 'No data', ...(x.bent ? { roe: r.roa_y ? `6% on assets in ${r.roa6} of ${r.roa_y} years` : 'No data' } : {}) };
+  const line = (k, q, got) => `<tr><th scope="row">${q}</th><td class="tw-full">${got}</td><td data-l="As written">${x.soft[k] ? '<span class="pill flat">Look closer</span>' : pill(x.t[k])}</td><td data-l="Today’s version">${also[k] ? `${pill(x.now[k])}<div class="muted small">${also[k]}</div>` : x.soft[k] ? '<span class="pill flat">Look closer</span>' : pill(x.t[k])}</td></tr>`;
   const mrow = (q, a, b, typ) => `<tr><th scope="row">${q}</th><td>${b ? `${a} of ${b} years` : 'No data'}${has(typ) ? `; ${p1(typ)} in a typical year` : ''}</td></tr>`;
   const flags = [
     has(r.rec) && has(r.rg1) && r.rec > r.rg1 + 10 && r.rec > 10 ? `Customers owe it ${sg(r.rec)} more than a year ago while sales changed ${sg(r.rg1)}. It may be selling on easier terms.` : '',
@@ -146,8 +172,8 @@ function company(r, bond, L) {
     r.roe > 40 ? 'Return on equity above 40% usually means buybacks or write-offs have shrunk the equity, so do not read much into it.' : '',
   ].filter(Boolean);
   return `<div class="panel" id="result"><h2>${nameLink(r)}</h2>
-<p><strong>Passes ${x.passed} of the 8 tests we can run${x.failed ? ` and misses ${x.failed}` : ''}.</strong>${r.fin ? ' It looks like a bank, insurer or property company, so the debt and free-cash tests do not apply.' : ''}</p>
-<div class="table-wrap"><table class="playbook"><tbody>
+<p><strong>Passes ${x.passed} of the 8 tests we can run${x.failed ? ` and misses ${x.failed}` : ''}.</strong>${r.fin ? '' : ` In today’s version it passes ${Object.values(x.now).filter((v) => v === true).length}.`}${r.fin ? ' It looks like a bank, insurer or property company, so the debt and free-cash tests do not apply.' : ''}</p>
+<div class="table-wrap"><table class="playbook tw-4"><thead><tr><th>Test</th><th>${e(r.ticker)}</th><th>As written</th><th>Today’s version</th></tr></thead><tbody>
 ${line('size', '1. Established', `${years(r)} of filings${x.cap ? `, worth about ${mil(x.cap)}` : ''}`)}
 ${line('profit', '2. Has made an operating profit', r.op_y ? `In ${r.op_n} of ${r.op_y} years` : `Net profit in ${r.n - r.loss} of ${r.n} years`)}
 ${line('cash', '3. Cash from the business', r.cfo_y ? `Positive in ${r.cfo_n} of ${r.cfo_y} years` : 'No data')}
@@ -155,7 +181,7 @@ ${line('roe', `4. Return on equity of ${r.fin ? 12 : 10}% or more`, r.roe_y ? `I
 ${line('steady', '5. Steady earnings growth', `${has(r.eg) ? `${sg(r.eg, 1)} a year; ` : ''}earnings fell in ${r.edown} of ${r.n - 1} years`)}
 ${line('sheet', '6. Clean balance sheet', r.fin ? 'Not comparable' : r.eq <= 0 ? 'Equity is negative' : `${has(r.lev) ? `Assets ${r.lev.toFixed(1)} times equity` : ''}${x.de !== null ? `; long-term debt ${x.de.toFixed(1)} times equity` : ''}`)}
 ${line('fcf', '7. Free cash flow', has(r.fm) ? `${p1(r.fm)} of sales in a typical year` : 'No data')}
-<tr><th scope="row">8. “One-time” charges</th><td>Read the last five income statements</td><td><span class="pill flat">Yours</span></td></tr>
+<tr><th scope="row">8. “One-time” charges</th><td class="tw-full">Read the last five income statements</td><td data-l="As written"><span class="pill flat">Yours</span></td><td data-l="Today’s version"><span class="pill flat">Yours</span></td></tr>
 ${line('shares', '9. Share count', has(r.shc3) ? `${sg(r.shc3, 1)} in three years` : 'No data')}
 </tbody></table></div>
 <h3>Do the numbers point to a moat?</h3>

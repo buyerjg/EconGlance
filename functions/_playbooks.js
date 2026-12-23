@@ -324,7 +324,7 @@ export async function playbookSnapshot(env) {
   ]);
   const D = makeData(m);
   const G = makeData(gm);
-  const count = (pb, D0 = D) => { let on = 0, off = 0, n = 0; for (const it of pb.items) { let r = null; try { r = it.calc(D0, today); } catch (err) { r = null; } if (r) { n++; if (r.tone === 'on') on++; if (r.tone === 'off') off++; } } return { on, off, n }; };
+  const count = (pb, D0 = D) => { let on = 0, off = 0, n = 0; for (const it of pb.items) { if (it.alt) continue; let r = null; try { r = it.calc(D0, today); } catch (err) { r = null; } if (r) { n++; if (r.tone === 'on') on++; if (r.tone === 'off') off++; } } return { on, off, n }; };
   const item = (pb, key) => { try { return pb.items.find((x) => x.key === key).calc(D, today); } catch (err) { return null; } };
   const bi = buffettSeries(q).pop();
   const L = netLiquiditySeries(lq), last = L[L.length - 1], back = (w) => L[Math.max(0, L.length - 1 - w)];

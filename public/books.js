@@ -165,7 +165,7 @@
   // ---------- Bogle ----------
   tool('cost', function (f, out) {
     var a = val(f, 'amt', 0), m = val(f, 'add', 0), y = Math.min(70, Math.max(1, val(f, 'yrs', 30))), r = val(f, 'ret', 7) / 100, load = Math.min(20, val(f, 'load', 0)) / 100;
-    var c = (val(f, 'er', 0) + val(f, 'adv', 0) + val(f, 'turn', 0) / 100) / 100, x = val(f, 'idx', 0) / 100;
+    var c = (val(f, 'er', 0) + val(f, 'adv', 0) + val(f, 'turn', 0) / 100 * val(f, 'tc', 1)) / 100, x = val(f, 'idx', 0) / 100;
     var free = grow(a, m, y, r, 0, 0), mine = grow(a, m, y, r, c, load), idx = grow(a, m, y, r, x, 0), inn = a + m * Math.round(y * 12);
     if (!(inn > 0) || !(free > 0)) { put(out, [para('Type an amount to invest.')]); return; }
     var keep = function (v) { return free > inn ? pc((v - inn) / (free - inn) * 100, 0) : '—'; };

@@ -2,6 +2,7 @@ import { rpc, escapeHtml as e } from '../_lib.js';
 import { page, html, SITE_NAME } from '../_layout.js';
 import { PLAYBOOKS, makeData, buffettSeries, netLiquiditySeries, addMonths, isoDate, monthLabel, quarterLabel } from '../_playbooks.js';
 import { lineChart } from '../_svg.js';
+import { SRC, twins } from '../_modern.js';
 import { grahamScreen } from '../_graham.js';
 import { lookThrough, indicatorStudy, indicatorSections, INDICATOR_SOURCES } from '../_buffett.js';
 import { mungerScreen, mungerChecklist } from '../_munger.js';
@@ -49,20 +50,20 @@ export async function onRequestGet(context) {
   const rows = pb.items.map((it) => {
     let now = null, then = null;
     try { now = it.calc(D, today); then = it.calc(D, vs); } catch (err) { /* missing data */ }
-    if (now) { n++; if (now.tone === 'on') on++; if (now.tone === 'off') off++; }
-    const cell = (r) => r ? `<td><span class="pill ${TONE[r.tone] || 'flat'}">${e(r.label)}</span><div class="num-big">${e(r.value)}</div><div class="muted small">${e(r.text || '')}</div></td>` : '<td class="muted">—</td>';
+    if (now && !it.alt) { n++; if (now.tone === 'on') on++; if (now.tone === 'off') off++; }
+    const cell = (r, l) => r ? `<td data-l="${e(l)}"><span class="pill ${TONE[r.tone] || 'flat'}">${e(r.label)}</span><div class="num-big">${e(r.value)}</div><div class="muted small">${e(r.text || '')}</div></td>` : `<td class="muted" data-l="${e(l)}">—</td>`;
     const changed = now && then && now.label !== then.label ? ' class="changed"' : '';
-    return `<tr${changed}><th scope="row">${e(it.label)}<div class="muted small">${e(it.why)}</div></th>${cell(then)}${cell(now)}</tr>`;
+    return `<tr${changed}><th scope="row">${e(it.label)}<div class="muted small">${e(it.why)}${it.src ? ` <a href="${e(it.src[0])}" rel="noopener">${e(it.src[1])}</a>` : ''}</div></th>${cell(then, monthLabel(vs))}${cell(now, 'Today')}</tr>`;
   }).join('');
-  const flips = pb.items.filter((it) => { try { const a = it.calc(D, today), b = it.calc(D, vs); return a && b && a.label !== b.label; } catch (err) { return false; } }).length;
+  const main = pb.items.filter((it) => !it.alt), flips = main.filter((it) => { try { const a = it.calc(D, today), b = it.calc(D, vs); return a && b && a.label !== b.label; } catch (err) { return false; } }).length;
 
   const vsLabel = vs === pb.defaultVs ? `${monthLabel(vs)}` : monthLabel(vs);
   const quick = [[pb.defaultVs, monthLabel(pb.defaultVs || '')], [addMonths(today, -3), '3 months ago'], [addMonths(today, -12), '1 year ago'], [addMonths(today, -60), '5 years ago']]
     .filter(([d]) => d).map(([d, l]) => `<a href="?vs=${d}"${d === vs ? ' class="active"' : ''}>${e(l)}</a>`).join('');
 
   const summary = name === 'druckenmiller-checklist'
-    ? `Today ${on} of ${n} signals point to easy conditions for growth and risk-taking and ${off} point the other way. ${flips} of ${pb.items.length} have changed since ${vsLabel}.`
-    : `${off} of ${n} measures are flashing warning signs today. ${flips} of ${pb.items.length} have changed category since ${vsLabel}.`;
+    ? `Today ${on} of ${n} signals point to easy conditions for growth and risk-taking and ${off} point the other way. ${flips} of ${main.length} have changed since ${vsLabel}.`
+    : `${off} of ${n} measures are flashing warning signs today. ${flips} of ${main.length} have changed category since ${vsLabel}.`;
 
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · ${e(pb.investor)}</p>
 <h1>${e(pb.title)}</h1>
@@ -74,7 +75,7 @@ ${pb.source ? `<p class="note">Source: <a href="${e(pb.source.url)}" rel="noopen
 <div class="panel"><strong>${e(summary)}</strong></div>
 <form class="controls" method="get"><label>Compare with <input type="date" name="vs" value="${e(vs)}" min="1991-01-01" max="${e(today)}"></label><button type="submit" class="btn">Compare</button></form>
 <p class="quick-links">Quick compare: ${quick}</p>
-<div class="table-wrap"><table class="playbook"><thead><tr><th>Signal</th><th>${e(vsLabel)}</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div class="table-wrap"><table class="playbook tw-4"><thead><tr><th>Signal</th><th>${e(vsLabel)}</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">Rows highlighted have changed since ${e(vsLabel)}. Each reading uses the latest data for that period available in our database; past readings use revised data, so they can differ slightly from what was known at the time.</p>
 ${pb.notTracked && pb.notTracked.length ? `<h2>Not tracked here</h2><ul class="list">${pb.notTracked.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
 <section><h2>About this page</h2><p class="note">${pb.book ? `This page applies ideas from The Intelligent Investor (Benjamin Graham, revised edition 1973) in our own words, with current official data from the Federal Reserve, BEA, BLS and the Treasury. Where he gave a number, we use it; the other cut-offs and all labels are ours. EconGlance is not affiliated with the book’s publisher or Graham’s estate.` : `This page summarizes publicly stated views of ${e(pb.investor)} and measures them with official data from the Federal Reserve, BEA, BLS and the Treasury. The labels (such as “Loose” or “Tightening”) are our own simple rules, not ${e(pb.investor)}’s. ${e(pb.investor)} is not affiliated with and does not endorse EconGlance.`} Not investment advice.</p></section>`;
@@ -88,9 +89,10 @@ ${pb.notTracked && pb.notTracked.length ? `<h2>Not tracked here</h2><ul class="l
 }
 
 async function buffett(env, url) {
-  const [obs, now] = await Promise.all([
+  const [obs, now, pf] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: '1950-01-01', p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: ['BOGZ1FA106121075Q', 'DGS10'], p_start: addMonths(isoDate(Date.now()), -20), p_monthly: true }).catch(() => ({})),
+    rpc(env, 'tt_obs', { p_ids: ['NFCPATAX', 'B933RC1Q027SBEA'], p_start: '1950-01-01', p_monthly: false }).catch(() => ({})),
   ]);
   const s = buffettSeries(obs);
   const last = s[s.length - 1];
@@ -105,6 +107,24 @@ async function buffett(env, url) {
   const zone = pctile >= 90 ? 'far above its historical range' : pctile >= 70 ? 'above its historical average' : pctile >= 30 ? 'near its historical average' : 'below its historical average';
   const marks = [['2000-01-01', 'Dot-com peak (Q1 2000)'], ['2009-01-01', 'Financial-crisis low (Q1 2009)'], ['2021-10-01', 'Q4 2021']].map(([d, l]) => [l, at(d)]).filter(([, v]) => v != null);
   const more = indicatorSections(indicatorStudy(s, obs, now));
+  // Then and now: (1) without profits earned abroad, (2) split into the share of the economy that is profit and the price of a dollar of profit.
+  const prof = new Map((pf.NFCPATAX || []).map(([d, v]) => [d, +v])), gdp = new Map((obs.GDP || []).map(([d, v]) => [d, +v]));
+  const abroad = new Map((pf.B933RC1Q027SBEA || []).map(([d, v]) => [d, +v / (+v + prof.get(d)) * 100]));
+  const cut = s.filter(([d]) => prof.get(d) > 0).map(([d, v]) => ({ d, v, away: abroad.get(d), home: abroad.has(d) ? v * (1 - abroad.get(d) / 100) : null, part: prof.get(d) / gdp.get(d) * 100, price: v * gdp.get(d) / 100 / prof.get(d) }));
+  const A0 = cut.find((x) => x.home), Z = cut[cut.length - 1], of = (f) => cut.reduce((a, x) => a + f(x), 0) / cut.length, up = (f) => f(Z) / f(A0);
+  const q1 = (x) => e(quarterLabel(x.d)), pc0 = (v) => (v === null || v === undefined ? '—' : `${v.toFixed(0)}%`);
+  const two = A0 && Z.home && cut.length > 200 ? `<h2 id="now">The indicator, then and now</h2>
+<p>People raise two objections to this ratio today: American companies earn a lot abroad, and they are more profitable than they used to be. We tested both.</p>
+${twins([
+    { q: 'Do profits from abroad explain it?', was: 'The market value of US companies, divided by everything the US economy produces.', wasN: `<strong>${pc0(Z.v)}</strong> in ${q1(Z)}`,
+      now: 'The same, but counting only the share of company value that matches profits earned in the United States.', nowN: `<strong>${pc0(Z.home)}</strong> in ${q1(Z)}`,
+      why: `The objection is fair. S&amp;P 500 companies made 43% of their sales abroad in 2018, the latest figure we could find (${SRC.abroad}). US output leaves those sales out, while share prices count them. So we take that part of the value out. The level drops, but ${up((x) => x.home) >= up((x) => x.v) ? `the rise does not go away. Profits from abroad were ${pc0(A0.away)} of the total in early ${A0.d.slice(0, 4)}, the year Buffett wrote his essay, and are ${pc0(Z.away)} now. The original ratio is ${up((x) => x.v).toFixed(1)} times what it was then, and today’s version is ${up((x) => x.home).toFixed(1)} times` : `part of the rise stays. The original ratio is ${up((x) => x.v).toFixed(1)} times what it was in early ${A0.d.slice(0, 4)}, and today’s version is ${up((x) => x.home).toFixed(1)} times`}.` },
+    { q: 'Are prices high, or are profits high?', was: 'One number. It rises when investors pay more for profits, and also when profits take a bigger share of the economy.', wasN: `Average since ${cut[0].d.slice(0, 4)}: <strong>${pc0(of((x) => x.v))}</strong>`,
+      now: 'Two numbers: profits after tax as a share of the economy, and what investors pay for each dollar of them.', nowN: `<strong>${Z.part.toFixed(1)}%</strong> of GDP and <strong>$${Z.price.toFixed(0)}</strong> a dollar`,
+      why: `It tells you what has to stay true for today’s prices to hold. Profits now take ${Z.part.toFixed(1)}% of GDP, against an average of ${of((x) => x.part).toFixed(1)}%. Investors pay $${Z.price.toFixed(0)} for each dollar of them, against $${of((x) => x.price).toFixed(0)}. So ${Z.part / of((x) => x.part) > Z.price / of((x) => x.price) ? 'more of the high reading comes from high profits than from high prices. If you think companies can keep that share of the economy, the market looks less extreme. If taxes, wages or competition bring it down, prices have further to fall than a price-to-earnings ratio suggests' : 'more of the high reading comes from high prices than from high profits'}.` },
+  ], 'Buffett, 2001')}
+<div class="table-wrap"><table class="tw-sum fit"><thead><tr><th>Quarter</th><th class="num">Ratio</th><th class="num">Without profits from abroad</th><th class="num">Profits, % of GDP</th><th class="num">Price of $1 of profit</th></tr></thead><tbody>${['1968-10-01', '2000-01-01', A0.d, '2007-07-01', '2009-01-01', '2021-10-01', Z.d].map((d) => cut.find((x) => x.d === d)).filter(Boolean).map((x) => `<tr><th scope="row">${q1(x)}</th><td class="num">${pc0(x.v)}</td><td class="num">${pc0(x.home)}</td><td class="num">${x.part.toFixed(1)}%</td><td class="num">$${x.price.toFixed(0)}</td></tr>`).join('')}</tbody></table></div>
+<p class="note">Do not hold the adjusted ratio against Buffett’s marks of 70% and 200%, which belong to the original. Profits are after tax, for US nonfinancial companies, and profits from abroad are what all US companies received from the rest of the world, quarterly since 2001 (both from the Bureau of Economic Analysis). Some of the foreign profits belong to banks, so the true adjustment is a little smaller. We assume investors pay the same for a dollar earned abroad as for one earned at home.</p>` : '';
   const chart = s.filter(([d]) => d >= '1970-01-01').map(([d, v]) => [d.slice(0, 7), +v.toFixed(1)]);
 
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Warren Buffett</p>
@@ -118,10 +138,11 @@ async function buffett(env, url) {
 </div>
 <section class="chart-box pb-chart" data-points='${e(JSON.stringify(chart))}' data-unit="%" aria-label="Buffett Indicator since 1970"><div class="legend"><span><i style="background:var(--accent)"></i>Stock market value as % of GDP</span><span><i style="background:var(--muted)"></i>Long-run average</span></div><div class="chart" data-avg="${avg.toFixed(1)}"></div></section>
 ${marks.length ? `<h2>Past turning points</h2><ul class="mini">${marks.map(([l, v]) => `<li><span>${e(l)}</span><span>${v.toFixed(0)}%</span></li>`).join('')}</ul>` : ''}
+${two}
 <h2>What it measures</h2>
 <p>In a <a href="https://fortune.com/2001/12/10/warren-buffett-stock-market/" rel="noopener" target="_blank">2001 essay in Fortune</a>, Warren Buffett (1930–2026) said the ratio of the stock market’s total value to the size of the economy was probably the best single measure of where valuations stand. The idea is simple: over long periods, company values cannot grow much faster than the economy that produces their profits. A high reading means investors are paying a lot for each dollar of economic output.</p>
 <p>He gave two marks. Buying at 70% to 80% was likely to work out well. Buying near 200%, he warned, was “playing with fire.” His own chart counted every listed US company and showed 133% when he wrote${more.was ? `; ours was ${more.was.toFixed(0)}% that quarter` : ''}, so read his marks as rough guides here.</p>
-<p>It has limits. US companies now earn much of their profit abroad, interest rates change what investors will pay, and the ratio can stay high for years. It works better as a gauge of long-term expected returns than as a timing signal.</p>
+<p>It has limits. US companies earn much of their profit abroad and profits take a bigger share of the economy than they used to (<a href="#now">we tested both</a>), interest rates change what investors will pay, and the ratio can stay high for years. It works better as a gauge of long-term expected returns than as a timing signal.</p>
 ${more.hist}
 ${more.sum10}
 ${more.did}
@@ -133,7 +154,7 @@ ${more.did}
     description: `The Buffett Indicator (stock market value to GDP) is ${last[1].toFixed(0)}% as of ${quarterLabel(last[0])}, higher than ${pctile}% of quarters since 1950. Chart and history from Federal Reserve data.`,
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
-    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=4" defer></script>',
+    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=5" defer></script>',
   }), { maxAge: 3600 });
 }
 

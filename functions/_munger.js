@@ -4,6 +4,7 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { TICKER, companyName, companyLink } from './_fin.js';
+import { SRC, twins } from './_modern.js';
 
 const has = (v) => v !== null && v !== undefined;
 const p0 = (v) => (has(v) ? `${v.toFixed(0)}%` : '—');
@@ -33,11 +34,15 @@ export function evaluate(r, px) {
     debt: r.fin || !has(r.ltd) || !has(r.fcf3) ? null : r.fcf3 > 0 && years <= 4 ? true : r.ltd_known || r.fcf3 <= 0 ? false : null,
     dil: has(r.share_chg) ? r.share_chg <= 5 : null,
   };
+  // Stricter: research counted as an investment, and shares handed to staff counted as a cost.
+  const fcfs = has(r.fcf3) ? r.fcf3 - (r.m_sbc3 || 0) : null, now = { ...t,
+    roc: t.roc && has(r.m_roca) && r.m_rnda ? r.m_roca >= 15 : t.roc,
+    debt: t.debt === null || !has(r.m_nd) || fcfs === null ? t.debt : fcfs > 0 && r.m_nd / fcfs <= 4 ? true : r.m_known || fcfs <= 0 ? false : null };
   const passed = Object.values(t).filter((v) => v === true).length;
   const cps = r.fcf3 > 0 && r.shares > 0 ? r.fcf3 / r.shares : null;
   const y = px > 0 && cps ? (cps / px) * 100 : null;
   const odd = y !== null && y > 40; // price and share count on different bases (another share class, or a split)
-  return { t, passed, all: passed === 6, med, worst, years, cps, yld: odd ? null : y, odd };
+  return { t, now, allNow: Object.values(now).every((v) => v === true), passed, all: passed === 6, med, worst, years, cps, yld: odd ? null : y, odd };
 }
 
 async function load(env) {
@@ -73,7 +78,7 @@ export async function mungerScreen(env, url) {
       check = `<div class="panel" id="result"><h2><a href="${companyLink(r.ticker)}">${e(companyName(r.name))} (${e(r.ticker)})</a></h2>
 <p><strong>Passes ${x.passed} of the 6 tests.</strong>${r.fin ? ' It does not report current assets, which is typical of banks, insurers and property companies. Debt means something different for them, so this screen cannot judge them.' : ''}</p>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Test</th><th>${e(r.ticker)}</th><th>Result</th></tr></thead><tbody>
-${line('1. High return on capital', 'A typical (median) year at 15% or more', has(x.med) ? `${p0(x.med)} in a typical year; ${p0(x.worst)} in the worst` : 'Fewer than seven usable years', x.t.roc)}
+${line('1. High return on capital', 'A typical (median) year at 15% or more', has(x.med) ? `${p0(x.med)} in a typical year; ${p0(x.worst)} in the worst${has(r.m_roca) && r.m_rnda ? `. With <a href="#now">research counted as capital</a>: ${p0(r.m_roca)}` : ''}` : 'Fewer than seven usable years', x.t.roc)}
 ${line('2. Profits arrive as cash', 'Free cash flow of at least 80% of reported profit over 10 years', has(r.conv) ? `$${(r.conv / 100).toFixed(2)} of cash for each $1 of profit` : 'Not enough data, or losses overall', x.t.cash)}
 ${line('3. Margins are holding', `${r.mkind === 'op' ? 'Operating' : 'Net profit'} margin of the last three years at least 90% of the first three`, has(r.m0) ? `${p1(r.m0)} then, ${p1(r.m1)} now` : 'Not enough data', x.t.margin)}
 ${line('4. No losing years', 'A profit in each of the last 10 years', has(r.losses) ? (r.losses ? `${r.losses} losing year${r.losses > 1 ? 's' : ''}` : 'None') : 'Fewer than 10 years of data', x.t.loss)}
@@ -98,6 +103,15 @@ ${x.cps ? `<h3>What would you have to believe at today’s price?</h3>
     ['debt', 'Long-term debt worth four years of free cash flow or less', 'Borrowing is how a sound business gets ruined by one bad stretch.'],
     ['dil', 'Share count up by no more than 5%', 'He counted stock options as a real cost to owners. Buybacks work the other way.'],
   ];
+  const strict = rows.filter((r) => r.x.allNow), link = (rs) => rs.map((r) => `<a href="/playbooks/munger-stock-screen?t=${encodeURIComponent(r.ticker)}#result">${e(r.ticker)}</a>`).join(', ');
+  const out = pass.filter((r) => !r.x.allNow).sort((a, b) => b.revenue - a.revenue), come = strict.filter((r) => !r.x.all).sort((a, b) => b.revenue - a.revenue), research = rows.filter((r) => r.x.t.roc && has(r.m_roca) && r.m_rnda > 0.1 * r.revenue), less = research.filter((r) => r.m_roca < 15).length;
+  const of = (k) => `<strong>${rows.filter((r) => r.x.now[k] === true).length.toLocaleString('en-US')}</strong> of ${n.toLocaleString('en-US')} pass`, was = (k) => `<strong>${cnt(k).toLocaleString('en-US')}</strong> of ${n.toLocaleString('en-US')} pass`;
+  const changes = [
+    { q: 'How much does it earn on its capital?', was: 'Net income is 15% or more of equity and long-term debt in a typical year.', wasN: was('roc'), now: 'The same, with the past five years of research counted as capital too, and written off evenly.', nowN: of('roc'),
+      why: `Accounts treat a new factory as an investment and a new drug or chip design as a cost of the year. A company that lives on research therefore seems to need hardly any capital. That mattered less when the average company spent almost seven times as much on plant and equipment as on research, as in 1975. By 2015 it spent more on research (${SRC.rnd}).${research.length ? ` For most companies the change is small. But of the ${research.length} research-heavy ones that pass the plain test, ${less} no longer do.` : ''}` },
+    { q: 'Could it repay its debts quickly?', was: 'Long-term debt is worth four years of free cash flow or less.', wasN: was('debt'), now: 'The same, but we take cash off the debt, and stock pay off the free cash flow.', nowN: of('debt'),
+      why: `Munger and Buffett argued for years that stock options are pay, and pay is a cost. Accounting rules have agreed since 2005 and 2006 (${SRC.stockpay}), but cash flow still leaves stock pay out. Taking cash off the debt works the other way. A company that could repay everything tomorrow should not fail a debt test.` },
+  ];
   const faq = [
     ['Did Charlie Munger use these exact numbers?', 'No. He refused to hand out a formula and said each company needs its own checklist. The ideas are his. The cut-offs of 15%, 80%, four years and so on are ours, chosen so the ideas can be tested on public filings.'],
     ['Why is Berkshire Hathaway not on the list?', 'Banks, insurers and holding companies do not report current assets, and their debt works differently, so the screen leaves them out. Munger kept a pile for things that were too hard to judge. This is ours.'],
@@ -115,6 +129,10 @@ ${check}
 <h2 id="list">Companies that pass all six</h2>
 <p>Listed by cash yield: the free cash flow you got for the price at ${e(pday)}, highest first. ${bond ? `For comparison, a 10-year Treasury paid ${bond.v.toFixed(2)}% on ${e(day(bond.d))}. ` : ''}The last two columns matter most: the yearly growth in cash per share a buyer would need, without end, to earn ${WANT}% a year, and the growth the company managed over the past seven years.</p>
 <div class="table-wrap"><table><thead><tr><th>Company</th><th class="num">Return on capital, typical year</th><th class="num">Worst year</th><th class="num">Margin, then and now</th><th class="num">Shares</th><th class="num">Cash yield</th><th class="num">Growth needed</th><th class="num">Growth achieved</th></tr></thead><tbody>${pass.map((r) => row(r, [p0(r.x.med), p0(r.x.worst), `${p1(r.m0)} → ${p1(r.m1)}`, sg(r.share_chg), `<strong>${p1(r.x.yld)}</strong>`, has(r.x.yld) ? p1(neededGrowth(r.x.yld, WANT)) : '—', p1(r.growth)].map(num).join(''))).join('')}</tbody></table></div>
+<h2 id="now">The same tests, with research and stock pay counted</h2>
+<p>The ideas behind the six tests are not tied to any decade. Company accounts are. Two adjustments make them fit companies that invest in research and pay in shares.</p>
+${twins(changes, 'Test above', 'Adjusted for today')}
+<p>${strict.length} companies pass all six after these changes, against ${pass.length} before.${out.length ? ` ${out.length === 1 ? 'One drops' : `${out.length} drop`} out: ${link(out.slice(0, 30))}${out.length > 30 ? ` and ${out.length - 30} more` : ''}.` : ''}${come.length ? ` ${come.length === 1 ? 'One comes in, because its cash covers much of its debt:' : `${come.length} come in, mostly because their cash covers much of their debt:`} ${link(come.slice(0, 30))}${come.length > 30 ? ` and ${come.length - 30} more` : ''}.` : ''}</p>
 <h2 id="near">One test short</h2>
 <p>The largest companies that pass five of the six. Some are fine businesses that miss on a technicality, which is one reason he told people not to let a formula do their thinking.</p>
 <div class="table-wrap"><table><thead><tr><th>Company</th><th class="num">Return on capital, typical year</th><th class="num">Cash yield</th><th>Missed on</th></tr></thead><tbody>${near.slice(0, 40).map((r) => { const k = Object.keys(r.x.t).find((q) => r.x.t[q] !== true); return row(r, `${num(p0(r.x.med))}${num(p1(r.x.yld))}<td>${e(TEST_NAMES[k])}${r.x.t[k] === null ? ' <span class="muted">(no data)</span>' : ''}</td>`); }).join('')}</tbody></table></div>

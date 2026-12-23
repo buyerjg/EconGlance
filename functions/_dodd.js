@@ -4,6 +4,7 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { TICKER, companyName } from './_fin.js';
 import { has, p0, p1, usd, mil, n0, num, pill, day, nameLink, coCell, missing, unavailable, bookPage, faqHtml, source } from './_books.js';
+import { TOP, REPAY, fairMultiple, shrunk, SRC, twins, testShort } from './_modern.js';
 
 const PATH = '/playbooks/graham-dodd-stock-test';
 const BOOK = '<a href="https://www.mheducation.com/highered/mhp/product/security-analysis-sixth-edition-foreword-warren-buffett.html" rel="noopener">Security Analysis</a>, by Benjamin Graham and David L. Dodd (McGraw-Hill; the sixth edition of 2009 reprints the 1940 text)';
@@ -44,6 +45,18 @@ export function doddTest(r) {
   x.hope = x.max && r.px ? Math.max(0, 1 - x.max / r.px) * 100 : null;
   x.kind = !full ? 'short' : !x.steady ? 'record' : r.fin ? 'fin' : x.debt === false ? 'debt' : x.debt === null || x.price === null ? 'open' : x.price ? 'pass' : 'price';
   return x;
+}
+
+// Today's version of the debt and price tests. Cover: Graham's own later minimums (The Intelligent Investor, 1973, table 11-1, after tax).
+const needNow = (t) => (UTILITY.has(t) ? 2.65 : RAIL.has(t) || STORE.has(t) ? 3.2 : 4.3);
+export function doddNow(r, bond) {
+  const x = r.x, need = needNow(r.ticker), nd = r.m_nd, y = { need, years: nd > 0 && r.m_fcf3 > 0 ? nd / r.m_fcf3 : null, net: has(nd) && nd <= 0, max: fairMultiple(bond) };
+  const cover = x.noDebt ? true : has(x.cover) ? x.cover >= need : y.net ? true : null;
+  const repay = y.net ? true : UTILITY.has(r.ticker) ? (r.eq > 0 && has(r.ltd) ? r.ltd <= 2 * r.eq : null) : !has(nd) || !has(r.m_fcf3) ? null : y.years !== null && y.years <= REPAY ? true : r.m_known || r.m_fcf3 <= 0 ? false : null;
+  y.debt = r.fin ? null : cover === false || repay === false ? false : cover && repay ? true : null;
+  y.price = has(x.mult) && !shrunk(r.m_now) ? x.mult <= y.max : null;
+  y.all = !!x.steady && y.debt === true && y.price === true;
+  return y;
 }
 
 // The book's warning about cheap debt: cover last year if all long-term debt cost what top company bonds pay now. Null where that changes little.
@@ -97,6 +110,19 @@ export async function doddPage(env, url) {
   const nLow = low ? G.pass.filter((r) => r.x.mult <= low).length : null;
   const strict = G.pass.filter((r) => r.x.mult <= OLD_CAP), loose = G.pass.filter((r) => r.x.mult > OLD_CAP), M = market(L.rows);
   const cheapDebt = G.pass.map((r) => [r, refinance(r, L.bond)]).filter(([r, f]) => f && f.now >= r.x.need && f.then < r.x.need).map(([r]) => r);
+  const tested = L.rows.filter((r) => ['pass', 'price', 'debt', 'record', 'open'].includes(r.x.kind)), of = (f) => `<strong>${n0(tested.filter(f).length)}</strong> of ${n0(tested.length)} pass`;
+  for (const r of L.rows) r.y = doddNow(r, L.bond);
+  const today = L.rows.filter((r) => r.y.all).sort((a, b) => a.x.mult - b.x.mult), mt = L.bond ? fairMultiple(L.bond).toFixed(1) : String(TOP);
+  const changes = [
+    { q: 'Is the record steady?', keep: true, was: 'No losing year, and no more than two deep drops in up to ten years.', wasN: of((r) => r.x.steady),
+      why: `This rule is hard on companies that write off a bad acquisition. Until 2001 that cost was spread over up to 40 years. Now it lands in one (${SRC.goodwill}). So we checked whether a single loss can be ignored. It cannot. Of the companies with one losing year behind them, 33% lost money again within three years, against 16% of those with a clean record. A write-off is often a sign of what comes next.` },
+    { q: 'Is the debt safe?', was: 'Profit after tax covers interest and a third of the rent 3 times. For railroads and stores 2 times, for utilities 1.75.', wasN: of((r) => r.x.debt === true),
+      now: 'The cover rises to 4.3 times, 3.2 for railroads and stores, and 2.65 for utilities. Four years of free cash flow would also repay any long-term debt left after cash. A utility’s debt may instead be up to twice its equity.', nowN: of((r) => r.y.debt === true),
+      why: `Graham raised these limits himself. The higher figures are from the 1973 edition of The Intelligent Investor, and so is the rule for utilities. Repayment is our addition, because cover alone flatters old loans at low rates that will have to be renewed at today’s. In ${SRC.proof}, using 4.3 for every company, 15% of those that passed had a losing year within three years. Of those that met the old 3 times but not this rule, 26% did.` },
+    { q: 'Is the price covered?', was: `At most ${CAP} times earning power in the 1940 edition, or ${OLD_CAP} in the 1934 one.`, wasN: of((r) => r.x.price === true),
+      now: `At most ${mt} times. That is the price at which earnings equal what high-grade 10-year company bonds pay${L.bond ? `, now ${L.bond.toFixed(2)}%` : ''}. Never more than ${TOP}.`, nowN: of((r) => r.y.price === true),
+      why: 'The authors moved their limit once, because bond yields had fallen. A fixed number has to be moved by hand every time that happens, so we tie it to the yield. The method is Graham’s own from 1973: stocks should earn at least what good bonds pay. The ceiling of 20 is from this book.' },
+  ];
   let result = '';
   if (t) {
     const a = find(L, t), b = vs && vs !== t ? find(L, vs) : null;
@@ -145,6 +171,11 @@ ${cheapDebt.length ? `<p><strong>Watch for cheap old debt.</strong> The book war
 <li><strong>Is the price covered?</strong> Find the earning power, then allow at most 20 times that figure, or 16 when bonds pay as much as they did in 1934. If earnings have been level, earning power is the ten-year average. If they are rising or falling, we use the lower of last year and the last three years’ average, because the book never counts profits that have not been made yet.</li>
 </ol>
 <p>The book tried this on General Electric in 1939. Its shares averaged $38. Over the previous ten years it had earned about $1.25 a share in a typical year, and the authors put the part backed by earnings at about $25, which is 20 times that. The other $13 was a bet on the future.</p>
+<h2 id="today">The three tests, brought up to date</h2>
+<p>The questions have lasted. Some of the numbers have not. With the changes below, ${n0(today.length)} ${today.length === 1 ? 'company passes' : 'companies pass'} all three tests at ${e(L.period)} prices, against ${n0(G.pass.length)} under the 1940 limits.</p>
+${twins(changes, 'Graham and Dodd, 1940')}
+${today.length ? `<p><strong>Pass in today’s version, cheapest first:</strong> ${today.slice(0, 60).map((r) => `<a href="${PATH}?t=${encodeURIComponent(r.ticker)}#result">${e(r.ticker)}</a> (${x1(r.x.mult)})`).join(', ')}${today.length > 60 ? ` and ${today.length - 60} more` : ''}. The figure is the price divided by earning power.</p>` : ''}
+<p class="note">${testShort}</p>
 <h2 id="average">An average you can trust, and one you cannot</h2>
 <p>At the end of 1932 these two companies had almost the same ten-year average. Only one of the averages said anything about what came next.</p>
 <div class="table-wrap"><table class="playbook fit"><thead><tr><th>Earnings a share</th><th class="num">S. H. Kress (stores)</th><th class="num">Hudson Motors</th></tr></thead><tbody>
@@ -235,7 +266,7 @@ function company(r, L, low) {
     short: '<strong>The record is too short.</strong> We need at least seven years of earnings per share. The book treats a new company as a speculation, however good it looks.',
     open: `<strong>One figure is missing.</strong> ${x.debt === null ? 'It does not report enough about its debt for the second test.' : 'We have no recent price for it. Type one below.'}`,
   }[x.kind];
-  const row = (n, rule, got, v) => `<tr><th scope="row">${n}<div class="muted small">${rule}</div></th><td>${got}</td><td>${v}</td></tr>`;
+  const row = (n, rule, got, v, w) => `<tr><th scope="row">${n}<div class="muted small">${rule}</div></th><td class="tw-full">${got}</td><td data-l="As written">${v}</td><td data-l="Today’s version">${w}</td></tr>`, y = r.y, sub = (t) => `<div class="muted small">${t}</div>`;
   const per = (v) => (has(v) && r.sh ? v / r.sh : null);
   const book = per(r.eq), tang = has(r.eq) ? per(r.eq - (r.gw || 0)) : null, ncav = has(r.ca) && has(r.liab) ? per(r.ca - r.liab) : null;
   let liq = null;
@@ -253,10 +284,10 @@ function company(r, L, low) {
 ${x.steady && x.ep > 0 ? `<form data-tool="hope" class="controls"><label>Price today $ <input type="number" name="price" min="0" step="0.01" inputmode="decimal" value="${r.px ? r.px.toFixed(2) : ''}"></label><label>Earning power $ <input type="number" name="ep" min="0" step="0.01" inputmode="decimal" value="${x.ep.toFixed(2)}"></label><label>How many times earnings? <select name="m">${opt(CAP, 'the 1940 limit')}${opt(OLD_CAP, 'the 1934 limit')}${opt(TYPICAL, 'ordinary prospects')}${low ? opt(low.toFixed(1), 'twice today’s bond yield') : ''}</select></label></form><div data-hope-out aria-live="polite">${hope !== null ? `<div class="gd-hope" aria-hidden="true"><span style="width:${(100 - hope).toFixed(1)}%"></span></div><p><strong>${hope > 0 ? `${usd(max)} is backed by earnings and ${usd(r.px - max)} (${p0(hope)}) is a bet on growth.` : 'Earnings it has already made cover the whole price.'}</strong></p>` : ''}</div>` : ''}
 ${x.kind === 'short' ? '' : `<h3>Earnings per share</h3>${bars(r)}
 <p class="note">Fiscal years ${yearsOf(r)[0]} to ${r.fy}, as reported${r.ys ? ' (one year is missing)' : ''}.${x.steady && x.ep > 0 ? ` The line is its earning power, ${usd(x.ep)} a share. ${trend}` : ''}</p>
-<div class="table-wrap"><table class="playbook"><tbody>
-${row('1. Steady record', 'No year with a loss or next to no profit, and at most two drops of over a third', `${x.loss ? `${x.loss} losing year${x.loss > 1 ? 's' : ''}` : 'No losing year'}; ${x.drops || 'no'} deep drop${x.drops === 1 ? '' : 's'} in ${r.n} years`, pill(x.steady))}
-${row('2. Safe debt', r.fin ? 'Does not fit banks and insurers' : `Profit covers interest and a third of rents ${x.need} times or more`, r.fin ? '—' : x.noDebt ? 'No long-term debt or interest' : `${has(x.cover) ? `${x1(x.cover)} times on average` : 'Not reported'}${has(r.covw) ? `; ${times(r.covw)} for interest alone in the worst year` : ''}`, r.fin ? pill(null, '', '', 'Not tested') : pill(x.debt))}
-${row('3. Fair price', `At most ${CAP} times earning power`, x.steady ? (x.mult ? `${x1(x.mult)} times${x.price && x.mult > OLD_CAP ? ', over the 1934 limit of 16' : ''}` : 'No recent price') : 'No earning power to measure', pill(x.steady ? x.price : null))}
+<div class="table-wrap"><table class="playbook tw-4"><thead><tr><th>Test</th><th>${e(r.ticker)}</th><th>As written</th><th>Today’s version</th></tr></thead><tbody>
+${row('1. Steady record', 'No year with a loss or next to no profit, and at most two drops of over a third', `${x.loss ? `${x.loss} losing year${x.loss > 1 ? 's' : ''}` : 'No losing year'}; ${x.drops || 'no'} deep drop${x.drops === 1 ? '' : 's'} in ${r.n} years`, pill(x.steady), pill(x.steady))}
+${row('2. Safe debt', r.fin ? 'Does not fit banks and insurers' : `Profit covers interest and a third of rents ${x.need} times or more`, r.fin ? '—' : x.noDebt ? 'No long-term debt or interest' : `${has(x.cover) ? `${x1(x.cover)} times on average` : 'Not reported'}${has(r.covw) ? `; ${times(r.covw)} for interest alone in the worst year` : ''}`, r.fin ? pill(null, '', '', 'Not tested') : pill(x.debt), r.fin ? pill(null, '', '', 'Not tested') : pill(y.debt) + sub(`Cover of ${y.need} times${UTILITY.has(r.ticker) ? '; debt up to twice equity' : y.net ? '; more cash than long-term debt' : y.years !== null ? `; ${y.years.toFixed(1)} years to repay` : ''}`))}
+${row('3. Fair price', `At most ${CAP} times earning power`, x.steady ? (x.mult ? `${x1(x.mult)} times${x.price && x.mult > OLD_CAP ? ', over the 1934 limit of 16' : ''}` : 'No recent price') : 'No earning power to measure', pill(x.steady ? x.price : null), pill(x.steady ? y.price : null) + sub(`At most ${y.max.toFixed(1)} times`))}
 </tbody></table></div>${f ? `
 <p>${f.then >= x.need ? '' : '<strong>Cheap debt flatters this result.</strong> '}It pays about ${f.rate.toFixed(1)}% on its long-term debt. If all of that debt cost ${L.bond.toFixed(1)}%, which is what top company bonds pay now, last year’s profit would cover interest and a third of rents ${times(f.then)} instead of ${x1(f.now)}.</p>` : ''}`}
 <h3>What stands behind a share</h3>

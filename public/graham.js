@@ -3,13 +3,12 @@
   var usd = function (v, d) { return '$' + v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
 
   document.querySelectorAll('[data-graham]').forEach(function (f) {
-    var eps = +f.dataset.eps, bv = +f.dataset.bv, cap = +f.dataset.cap, out = f.querySelector('output');
+    var eps = +f.dataset.eps, bv = +f.dataset.bv, cap = +f.dataset.cap, now = +f.dataset.now, out = f.querySelector('output');
+    var side = function (p, c, name) { return c > 0 ? (p <= c ? 'Within ' + name + ' limit of ' + usd(c, 2) + '. ' : Math.round((p / c - 1) * 100) + '% above ' + name + ' limit of ' + usd(c, 2) + '. ') : ''; };
     function run() {
       var p = +f.elements.price.value;
       if (!(p > 0)) { out.textContent = ''; return; }
-      var pe = p / eps, pb = p / bv;
-      out.textContent = pe.toFixed(1) + ' times average earnings, ' + pb.toFixed(2) + ' times book. ' +
-        (p <= cap ? 'Within Graham’s limit of ' + usd(cap, 2) + '.' : Math.round((p / cap - 1) * 100) + '% above Graham’s limit of ' + usd(cap, 2) + '.');
+      out.textContent = (p / eps).toFixed(1) + ' times average earnings' + (bv > 0 ? ', ' + (p / bv).toFixed(2) + ' times book' : '') + '. ' + side(p, cap, 'the original') + side(p, now, 'today’s');
     }
     f.addEventListener('input', run);
     f.addEventListener('submit', function (ev) { ev.preventDefault(); run(); });

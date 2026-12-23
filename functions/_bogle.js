@@ -2,6 +2,7 @@
 import { rpc } from './_lib.js';
 import { makeData, quarterLabel, isoDate } from './_playbooks.js';
 import { has, p1, bookPage, faqHtml, source } from './_books.js';
+import { SRC, twins } from './_modern.js';
 
 const BOOK = '<a href="https://www.wiley.com/en-us/The+Little+Book+of+Common+Sense+Investing%3A+The+Only+Way+to+Guarantee+Your+Fair+Share+of+Stock+Market+Returns%2C+Updated+and+Revised-p-9781119404507" rel="noopener">The Little Book of Common Sense Investing</a>, by John C. Bogle (first edition, Wiley, 2007)';
 const IDS = ['NCBEILQ027S', 'NFCPATAX', 'BOGZ1FA106121075Q'];
@@ -40,9 +41,11 @@ export async function bogleCosts(env, url) {
 <form data-tool="cost"><div class="controls">
 ${f('Invested now $', 'amt', 10000, 500)}${f('Added every month $', 'add', 0, 50)}${f('Years', 'yrs', 30, 1, 'max="70"')}${f('Market return, % a year', 'ret', 7, 0.5)}
 </div><div class="controls">
-${f('Fund expense ratio, %', 'er', 0.6)}${f('Adviser or platform fee, %', 'adv', 1)}${f('Sales charge when you buy, %', 'load', 0, 0.25)}${f('Fund’s yearly turnover, %', 'turn', 40, 5)}${f('Index fund to compare, %', 'idx', 0.05, 0.01)}
+${f('Fund expense ratio, %', 'er', 0.6)}${f('Adviser or platform fee, %', 'adv', 1)}${f('Sales charge when you buy, %', 'load', 0, 0.25)}${f('Fund’s yearly turnover, %', 'turn', 40, 5)}${f('Cost of that trading, % of what is replaced', 'tc', 0.2, 0.1)}${f('Index fund to compare, %', 'idx', 0.05, 0.01)}
 </div><div data-out aria-live="polite"></div></form>
-<p class="note">Turnover is how much of its holdings the fund replaces each year. Following Bogle we count hidden trading costs of 1% of what is traded, so 40% turnover costs 0.4% a year. That rule dates from when trading cost more. Set it to 0 if you think it is too high. Taxes come on top.</p>
+<p class="note">Turnover is how much of its holdings the fund replaces each year. With 40% turnover and a trading cost of 0.2%, the hidden cost is 0.08% a year. Taxes come on top.</p>
+${twins([{ q: 'What does a fund’s trading cost you?', was: '1% of everything the fund replaces in a year. A fund that turns over 40% of its holdings loses 0.4% a year.', now: '0.2% for a fund of large US companies. Type 1% or more for a fund that trades small companies or foreign markets.',
+    why: `Prices moved in eighths of a dollar until the late 1990s, and brokers charged more. A study of $1.7 trillion of real orders from one large money manager found that a trade completed within a day moved the price by a little under 0.09% on average (${SRC.trading}). Replacing a holding takes two trades, a sale and a purchase, so we start from 0.2%. That manager was unusually careful. An older study of about 1,800 stock funds from 1995 to 2006 put trading costs at 1.44% of assets a year, more than the average fund charged in fees (${SRC.fundcost}). So treat 0.2% as the low end, and raise it if your fund is small, busy or exotic.` }], 'Bogle, 2007')}
 <h2 id="forecast">2. What might stocks return over the next ten years?</h2>
 <p>${M ? `At the end of ${quarterLabel(M.d)}, US companies outside finance paid dividends worth ${p1(M.dy)} of their market value and were priced at ${pe.toFixed(1)} times their after-tax profits. The average since ${M.since} is ${avg.toFixed(1)}. ` : ''}Bogle’s method needs only four numbers.</p>
 <form data-tool="decade" class="controls">
@@ -70,7 +73,7 @@ ${f('Dividend yield now, %', 'dy', dy.toFixed(1), 0.1)}${f('Earnings growth, % a
 </ul>
 <p>Next: <a href="/playbooks/bogle-fund-checkup">score your fund and see what your own dollars earned</a>, <a href="/etfs">compare ETF costs</a> or <a href="/retirement-calculator">see how long your savings would last</a>.</p>
 ${faqHtml(faq)}
-${source(BOOK, 'The arithmetic, the forecast method and the serious-money idea are his. The defaults and the comparison with recent data are ours. ')}`;
+${source(BOOK, 'The arithmetic, the forecast method and the serious-money idea are his. The defaults, the lower trading cost and the comparison with recent data are ours. ')}`;
   return bookPage(url, { slug: 'bogle-cost-calculator', who: 'John Bogle', name: 'Bogle cost calculator',
     title: 'John Bogle Cost Calculator: How Much of Your Return Do You Keep?',
     description: 'See what fund fees, an adviser and trading take from your savings over time, estimate the next ten years of stock returns with John Bogle’s method and today’s market data, and split your money his way.',

@@ -2,6 +2,10 @@
 import { escapeHtml as e } from './_lib.js';
 import { has, p0, p1, sg, usd, n0, num, pill, loadBooks, wanted, pick, nameLink, coCell, tickerForm, missing, unavailable, netCashPerShare, years, bookPage, faqHtml, saveBar, source, secNote } from './_books.js';
 import { companyName } from './_fin.js';
+import { COVER, carries, debtWords, money, SRC, twins, testShort } from './_modern.js';
+
+const sound = (r) => (r.fin ? null : carries({ cov: r.m_cov, nd: r.m_nd, fcf3: r.m_fcf3, known: r.m_known }));
+const share = (r) => (has(r.ltd) && !r.fin ? (r.eq > 0 ? (r.ltd / (r.ltd + r.eq)) * 100 : 100) : null); // long-term debt, % of debt and equity
 
 const PATH = '/playbooks/lynch-stock-sorter';
 const BOOK = '<a href="https://www.simonandschuster.com/books/One-Up-On-Wall-Street/Peter-Lynch/9780743200400" rel="noopener">One Up on Wall Street</a>, by Peter Lynch with John Rothchild (1989, 2000 edition)';
@@ -63,6 +67,16 @@ export async function lynchSorter(env, url) {
   fast.sort(by); solid.sort(by);
   const names = (t) => (big[t] || []).sort((a, b) => b.rev - a.rev).slice(0, 4).map((r) => `<a href="${PATH}?t=${encodeURIComponent(r.ticker)}#result">${e(companyName(r.name).replace(/,? (Inc|Corp|Co|Ltd|Company|Corporation|Incorporated)\.?$/i, ''))}</a>`).join(', ');
 
+  const own = L.rows.filter((r) => !r.fin), noInv = own.filter((r) => !has(r.inv)).length, of = (f) => `<strong>${n0(own.filter(f).length)}</strong> of ${n0(own.length)} pass`;
+  const changes = [
+    { q: 'Is the debt light?', was: 'About 25% debt and 75% equity is normal. 80% debt is weak. We call a third or less light.', wasN: of((r) => share(r) !== null && share(r) <= 33),
+      now: `Profit after tax covers interest and a third of the rent at least ${COVER} times over up to seven years, and four years of free cash flow would repay any long-term debt left after cash.`, nowN: of((r) => sound(r) === true),
+      why: `In the 1980s equity still showed roughly what owners had put in. Since then many companies have bought back so many of their own shares that little of it is left. For ${n0(own.filter((r) => r.eq <= 0).length)} of these companies it is zero or less, and some of them are very healthy. What he cared about was who survives a bad year, so we measure that directly. The ${COVER} is <a href="/playbooks/graham-stock-screen#tests">Benjamin Graham’s</a> figure, and the four years are ours. In ${SRC.proof} of US companies from 2015 on, 12% of those that passed only the new rule had a losing year within three years. For those that passed only the old one it was 46%.` },
+    { q: 'Are goods piling up?', was: 'Inventories growing faster than sales are a red flag.', now: 'The same, and we add one more: money owed by customers growing faster than sales.',
+      why: `${n0(noInv)} of these ${n0(own.length)} companies report no inventories we can compare, because they sell software, services or access. When their sales weaken, nothing piles up in a warehouse. Unpaid bills do, because the company gives easier terms to keep sales up. Our line is his: more than 10 points faster than sales is a warning. The 10 points are ours.` },
+    { q: 'Is the price below the growth rate?', keep: true, was: 'Growth plus the dividend yield, divided by the price-to-earnings ratio. Below 1 is poor, 2 or more is what he looked for.', now: 'The same. We do not add buybacks.',
+      why: 'It is tempting to add them, since companies now return more money that way than through dividends. But fewer shares already make earnings per share grow faster, so the growth rate has buybacks in it. Adding them would count the same money twice.' },
+  ];
   let result = '';
   if (raw) {
     const r = pick(L, raw);
@@ -94,12 +108,16 @@ ${solid.length ? `<h2 id="stalwarts">Stalwarts where growth plus dividend beats 
 <p>${solid.length} dependable growers with sales of at least $1 billion score 1 or better on his dividend-adjusted test. He wanted 1.5, ideally 2.</p>
 <div class="table-wrap"><table>${head}<tbody>${listed(solid.slice(0, 40))}</tbody></table></div>` : ''}
 <p class="note">Growth is the slower of the long-run rate and the past three years, counted at 25% at most, because he distrusted faster growth than that. It is the past, not a forecast. “Faster” means inventories grew over 10 points more than sales, which he treated as a red flag. We leave out companies whose latest profit is far above their recent average, because one-time gains make them look cheap. Some slip through, so open the filing before you believe a very low ratio.</p>
+<h2 id="now">His yardsticks, then and now</h2>
+<p>He wrote in 1989. The types and the questions still work. We checked the numbers behind three of them.</p>
+${twins(changes, 'Lynch, 1989')}
+<p class="note">${testShort}</p>
 <h2 id="script">Your two-minute script</h2>
 <p>Before buying, he wanted to be able to explain a stock in two minutes, simply enough for a child to follow. Write yours. It stays in this browser.</p>
 <form data-save="eg-lynch" data-title="Two-minute stock script" autocomplete="off"><div class="mq-notes"><label>Stock and type <input type="text" name="Stock and type" maxlength="60" placeholder="e.g. XYZ, fast grower"></label><label>Why I am interested <textarea name="Why I am interested" rows="3" maxlength="600"></textarea></label><label>What has to happen for it to work <textarea name="What has to happen" rows="3" maxlength="600"></textarea></label><label>What could trip it up <textarea name="What could trip it up" rows="2" maxlength="600"></textarea></label><label>What would make me sell <textarea name="What would make me sell" rows="2" maxlength="400"></textarea></label></div>${saveBar}</form>
 <h2 id="limits">Where this can go wrong</h2>
 <ul>
-<li><strong>His numbers come from the 1980s.</strong> Interest rates were higher and stocks were cheaper. Fewer companies pass today, which may tell you about prices or about his era.</li>
+<li><strong>His numbers come from the 1980s.</strong> Interest rates were higher and stocks were cheaper. Fewer companies pass today, which may tell you about prices or about his era. For debt and inventories we show <a href="#now">a version for today</a> next to his.</li>
 <li><strong>Past growth fades.</strong> Fast growers become stalwarts and stalwarts become slow growers. He rechecked the story every few months.</li>
 <li><strong>Being right six times out of ten was a good record, he said.</strong> His own fund fell between 10% and 35% eight times before the first edition of the book.</li>
 </ul>
@@ -133,8 +151,10 @@ ${r.eps > 0 && has(g) ? `<h3>Price against growth</h3>
 <h3>His other numbers</h3>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Measure</th><th>${e(r.ticker)}</th><th></th></tr></thead><tbody>
 ${row('Long-term debt', 'He called 25% debt and 75% equity normal, and 80% debt weak', has(debt) ? `${p0(debt)} debt, ${p0(100 - debt)} equity` : r.fin ? 'Not comparable' : r.eq <= 0 ? 'Equity is negative' : 'Not reported separately', has(debt) ? (debt <= 33 ? true : debt >= 60 ? false : null) : null, 'Light', 'Heavy', '')}
+${r.fin ? '' : row('Debt, today’s version', `Cover of at least ${COVER} times, and four years or less to repay. <a href="#now">Why we added this</a>`, debtWords({ cov: r.m_cov, nd: r.m_nd, fcf3: r.m_fcf3, known: r.m_known }, money), sound(r), 'Light', 'Heavy')}
 ${row('Net cash', 'Cash and securities minus long-term debt. A big pile puts a floor under the price', has(nc) ? `${usd(nc)} a share${has(r.secs) ? '' : ', not counting any securities it holds'}` : 'Not enough data', has(nc) ? (nc > 0 ? true : undefined) : undefined, 'Net cash')}
 ${row('Inventories', 'A warning when they grow faster than sales', has(invGap) ? `Inventories ${sg(r.inv)}, sales ${sg(r.rg1)}` : 'None reported', has(invGap) ? invGap <= 10 : undefined, 'In line', 'Too fast')}
+${row('Unpaid customer bills', 'Today’s addition: the same warning for companies with little or no inventory', has(r.rec) && has(r.rg1) ? `Owed by customers ${sg(r.rec)}, sales ${sg(r.rg1)}` : 'None reported', has(r.rec) && has(r.rg1) ? r.rec - r.rg1 <= 10 : undefined, 'In line', 'Too fast')}
 ${row('Free cash flow', 'Cash left after capital spending, averaged over three years', has(r.fcfs) ? `${usd(r.fcfs)} a share${r.px && r.fcfs > 0 ? `, ${p1((r.fcfs / r.px) * 100)} of the price` : ''}` : 'Not enough data', has(r.fcfs) ? r.fcfs > 0 : undefined, 'Positive', 'Negative')}
 ${row('Share count, three years', 'Buybacks were one of the best things a company could do for its owners', has(r.shc3) ? `${sg(r.shc3, 1)}` : 'Not enough data', has(r.shc3) ? (r.shc3 <= 0 ? true : r.shc3 > 6 ? false : undefined) : undefined, 'Shrinking', 'Growing')}
 ${row('Dividend', 'A record of 20 or 30 years of raises was what he liked in slow growers', r.dps && r.div_last >= r.fy ? `${usd(r.dps)} a share${r.streak > 1 ? `, raised ${r.streak} years in a row in our data` : ''}${has(r.payout) ? `; ${p0(r.payout)} of profit` : ''}` : 'None')}
