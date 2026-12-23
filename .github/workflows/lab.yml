@@ -1,0 +1,16 @@
+name: Lab
+on:
+  push:
+    branches: [lab]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install requests==2.32.3
+      - run: python scripts/lab_fetch.py
