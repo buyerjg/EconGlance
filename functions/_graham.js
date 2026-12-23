@@ -16,7 +16,7 @@ const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { mont
 // Today's version of the same seven tests, next to evaluate() below. x: its result, m: the fair multiple at today's bond yield.
 export function modernize(r, x, px, m) {
   const p = has(r.m_nd) || has(r.m_fcf3), paysBack = has(r.m_shch) && r.m_yrs >= 7 && r.m_bbn >= 0.8 * r.m_yrs && r.m_shch < 0;
-  const cash = r.m_cfoy >= 7 ? r.m_cfon === r.m_cfoy : null;
+  const cash = x.fin ? true : r.m_cfoy >= 7 ? r.m_cfon === r.m_cfoy : null; // a bank’s operating cash flow says little
   const t = {
     size: x.t.size,
     finance: x.fin || !p ? null : carries({ cov: r.m_cov, nd: r.m_nd, fcf3: r.m_fcf3, known: r.m_known }),
@@ -127,7 +127,7 @@ ${y.part ? `<p><strong>Careful:</strong> ${SHRUNK}</p>` : ''}
 <div class="table-wrap"><table class="playbook tw-check"><thead><tr><th>Test</th><th>As written</th><th>Today’s version</th></tr></thead><tbody>
 ${line('1. Large enough', `Sales ${money(r.revenue)}`, x.t.size, 'Same', y.t.size)}
 ${line('2. Debt it can carry', x.fin ? 'Does not report current assets, which is typical of banks and insurers' : `Current ratio ${x2(x.cr)}; long-term debt ${has(r.ltd) ? money(r.ltd) : 'not reported separately'}, working capital ${money(x.wc)}`, x.t.finance, x.fin ? 'Not suited to banks and insurers' : debtWords({ cov: r.m_cov, nd: r.m_nd, fcf3: r.m_fcf3, known: r.m_known }, money), y.t.finance)}
-${line('3. Steady profits', lost, x.t.stable, `${lost}; ${years}`, y.t.stable)}
+${line('3. Steady profits', lost, x.t.stable, x.fin ? `${lost}; cash flow is not used for banks and insurers` : `${lost}; ${years}`, y.t.stable)}
 ${line('4. Pays its owners', divs, x.t.dividend, buys, y.t.dividend)}
 ${line('5. Growing', `Earnings a share ${grew}`, x.t.growth, 'Same', y.t.growth)}
 ${line('6. Price and earnings', `${pe}. Limit 15`, x.odd || !has(x.pe) ? null : x.pe <= 15, x.odd || !has(x.pe) ? pe : `${x1(x.pe)} times. Limit ${mt}`, y.earn)}
