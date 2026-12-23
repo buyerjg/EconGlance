@@ -235,6 +235,13 @@
   });
 
   // ---------- Marks ----------
+  tool('panic', function (f) { // sell at the low, buy back higher
+    var out = f.nextElementSibling, v = val(f, 'v', 0), d = Math.min(99, Math.max(0, val(f, 'd', 0))) / 100, s = Math.min(100, Math.max(0, val(f, 's', 0))) / 100, u = Math.max(0, val(f, 'u', 0)) / 100;
+    var low = v * (1 - d), full = 1 / (1 - d) - 1, keep = 1 - s + s / (1 + u);
+    if (!(v > 0) || !(d > 0)) { put(out, ['Type an amount and a fall.']); return; }
+    put(out, [strong('Prices fall ' + pc(d * 100, 0) + ', then climb all the way back. If you had sat still, you would have ' + usd(v, 0) + ' again. You have ' + usd(v * keep, 0) + '.'),
+      ' At the low your stocks were worth ' + usd(low, 0) + '. The climb back is a rise of ' + pc(full * 100, 0) + (u > full ? ', and you waited until prices were above where they started.' : s > 0 && u > 0 ? ', and you missed the first ' + pc(u * 100, 0) + ' of it. That part does not come back.' : '.')]);
+  });
   tool('err', function (f) {
     var out = f.nextElementSibling, v = val(f, 'v', 0), p = val(f, 'p', 0);
     if (!(v > 0 && p > 0)) { put(out, ['Fill in both boxes.']); return; }

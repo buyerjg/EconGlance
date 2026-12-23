@@ -66,6 +66,7 @@ export async function marksTemperature(env, url) {
     ['Is a hot reading a signal to sell everything?', 'No. He stresses that overpriced is not the same as about to fall, and that being far too early looks exactly like being wrong. A hot market is a reason to own safer things, borrow less and hold some cash for later.'],
     ['Did Marks design this scoring?', 'No. His memo of March 2006 offered pairs of descriptions and asked readers to tick the one that fit. In the annotated edition the investor Christopher Davis suggested a 1-to-5 scale, and Paul Johnson suggested repeating it twice a year. We reworded and regrouped the pairs, added the scoring, and put official data next to them.'],
     ['What is second-level thinking?', 'First-level thinking says: it is a good company, so buy the stock. Second-level thinking says: it is a good company, but everyone thinks it is great, and it is not, so the price is too high. To do better than others you have to think differently from them and be right.'],
+    ['Should I wait for the bottom before I buy?', 'He thinks waiting is a mistake. A bottom can only be recognized afterward, and most of the selling happens on the way down. His rule is to buy when the price is below what the thing is worth, and to buy more if it gets cheaper still. That takes money you do not need soon and an honest estimate of value.'],
     ['How does he define risk?', 'As the chance of losing money for good, not as how much a price moves around. Risk is highest when everyone believes there is none, because that belief pushes prices up.'],
   ];
   const body = `<h1>Howard Marks’s market temperature: hot, cold or somewhere between?</h1>
@@ -90,6 +91,15 @@ ${R.length ? `<section class="panel"><h2>What the data says: ${word}</h2><p>${ho
 <tr><th scope="row">Cold</th><td>Become bolder in steps. You cannot know the bottom, so buy on the way down. By the time things feel safe again, the bargains are gone.</td></tr>
 </tbody></table></div>
 <p>Whatever the reading, arrange your life so that you never have to sell at the bottom. That means no borrowed money you could be forced to repay and no money you will need soon. He considers selling at the low the worst mistake in investing, because it turns a temporary loss into a permanent one.</p>
+<form data-tool="panic" class="controls"><label>Savings in stocks, $ <input type="number" name="v" min="0" step="1000" value="100000"></label><label>Prices fall, % <input type="number" name="d" min="1" max="95" value="37"></label><label>You sell at the low, % <input type="number" name="s" min="0" max="100" step="5" value="100"></label><label>You buy back after a rise of, % <input type="number" name="u" min="0" step="5" value="30"></label></form><p data-out aria-live="polite" class="panel"></p>
+<h2 id="dial">Two ways to be wrong</h2>
+<p>You can lose money, and you can miss a chance to make it. You cannot avoid both, so Marks asks which one deserves more worry today. When the market is hot, worry about losing. When it is cold, worry about missing out. If you cannot decide, he suggests a trip into the future: five years from now, which are you more likely to say, “I wish I had been bolder” or “I wish I had been more careful”?</p>
+<p>Three times when he thought the answer was clear:</p>
+<ul>
+<li><strong>Early 2000.</strong> The S&amp;P 500 sold for 33 times earnings, twice its usual level since the war, and shares in companies without sales rose several hundred percent on their first day. Nobody needed a forecast to see that people had stopped caring about price. The index went on to lose 49%.</li>
+<li><strong>2005 to 2007.</strong> Stocks were not expensive. The sign was in lending: loans and bonds that should never have found a buyer were selling easily, and new products promised high returns without risk. Oaktree cut its risk. In 2008 the S&amp;P 500 lost 37%.</li>
+<li><strong>Autumn 2008.</strong> After Lehman Brothers failed, every story ended in collapse and nobody argued. That was the point at which he became an optimist. Oaktree bought more than $500 million of debt a week for fifteen weeks, while prices were still falling. By the time others felt ready, in early 2009, the sellers were gone.</li>
+</ul>
 <h2 id="second">Think past the obvious about one stock</h2>
 <form data-save="eg-marks" data-title="Second-level thinking" autocomplete="off"><div class="mq-notes"><label>Stock <input type="text" name="Stock" maxlength="40" placeholder="Name or ticker"></label>${THINK.map(([n, q]) => `<label>${q} <textarea name="${n}" rows="2" maxlength="500"></textarea></label>`).join('')}</div>${saveBar}</form>
 <h2 id="error">How wrong can you afford to be?</h2>
@@ -106,7 +116,7 @@ ${R.length ? `<section class="panel"><h2>What the data says: ${word}</h2><p>${ho
 </ul>
 <p>Related: <a href="/playbooks/graham-market-check">Graham’s market check</a>, <a href="/playbooks/ackman-hedge-triggers">Ackman’s hedge triggers</a>.</p>
 ${faqHtml(faq)}
-${source(BOOK, 'He warns in the book that he offers no formula and few numbers. The scoring, the cut-offs (top and bottom fifths of history) and the choice of data are ours. Past readings use revised data. ')}`;
+${source(BOOK, 'The section on two ways to be wrong draws on his Mastering the Market Cycle (2018). He warns in the first book that he offers no formula and few numbers. The scoring, the cut-offs (top and bottom fifths of history) and the choice of data are ours. Past readings use revised data. ')}`;
   return bookPage(url, { slug: 'marks-market-temperature', who: 'Howard Marks', name: 'Marks market temperature',
     title: 'Howard Marks Market Temperature: Is the Market Hot or Cold Now?',
     description: `Take the market’s temperature the way Howard Marks suggests: ten official readings compared with their own history${R.length ? ` (${word} now)` : ''}, a 12-line scorecard to repeat twice a year, and questions for thinking past the obvious.`,
