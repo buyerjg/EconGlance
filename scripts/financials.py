@@ -634,26 +634,28 @@ def clean_prices(paid, seen):
     """Average price paid for own shares, checked against the value per share on the cover of the annual report.
 
     paid: {year: [prices worked out from different filing tags, best first]}. seen is too low by a steady factor where insiders
-    hold a lot, so each year is compared with the company's usual ratio. That is taken from the low end of the years, because the errors
-    go up: money spent often includes shares held back for staff taxes, which the share count leaves out (Microsoft). The first price within 25% is kept, otherwise the one that
-    fits best. Share counts still on the old basis after a split of 3 for 1 or more are put right, and anything else is dropped.
+    hold a lot, so each year is compared with the company's usual ratio. That is taken from the low end of the years, because
+    errors go up: money spent often includes shares held back for staff taxes, which the share count leaves out (Microsoft).
+    The first price within 20% is kept, otherwise the one that fits best. Share counts still on the old basis after a split of
+    3 for 1 or more are put right, and anything else is dropped.
     Returns (prices, factor from outsiders' value to the whole company)"""
     paid = {y: v for y, v in paid.items() if v and seen.get(y)}
     if len(paid) < 3:
         return {}, 1.0
-    mid = sorted(v[0] / seen[y] for y, v in paid.items())[(len(paid) - 1) // 4]
-    if not 0.7 <= mid <= 2.6:
+    q = sorted(v[0] / seen[y] for y, v in paid.items())
+    usual, mid = q[(len(q) - 1) // 4], q[(len(q) - 1) // 2]
+    if not 0.7 <= usual <= 2.6:
         return {}, 1.0
     out = {}
     for y, v in paid.items():
-        fair = seen[y] * mid
+        fair = seen[y] * usual
         off = lambda p: max(p / fair, fair / p)  # noqa: E731
-        best = v[0] if off(v[0]) <= 1.25 else min(v, key=off)
-        if off(best) > 1.25:
+        best = v[0] if off(v[0]) <= 1.2 else min(v, key=off)
+        if off(best) > 1.2:
             best = next((p / k for p in v for k in (3, 4, 5, 6, 8, 10, 15, 20, 30, 50) if off(p / k) <= 1.12), None)
         if best:
             out[y] = best
-    return out, mid if mid > 1.3 else 1.0
+    return out, mid if len(q) >= 5 and 1.3 < mid <= 2.6 else 1.0
 
 
 DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'ni', 'eps', 'ca', 'cl', 'liab', 'eq', 'gw', 'cash', 'secs', 'rec', 'inv', 'assets', 'ltd', 'ncav0',
