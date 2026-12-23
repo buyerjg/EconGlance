@@ -13,7 +13,7 @@ Each run:
 
 Env: SUPABASE_URL, SUPABASE_SECRET_KEY, PGURL; for R2: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET.
 """
-import argparse, csv, datetime as dt, gzip, hashlib, io, json, os, sys, time
+import argparse, csv, datetime as dt, gzip, hashlib, io, json, os, subprocess, sys, time
 import psycopg
 import requests
 
@@ -709,10 +709,10 @@ def add_modern(data, modern, cols=MODERN_COLS):
 # One row per company for the Buffett stock test, the Greenwald, Greenblatt and Schilit pages (functions/_quality.js). $ millions.
 # Lists run from the oldest to the latest fiscal year: up to ten years for flows and equity, four for the balance sheet.
 QUAL_COLS = ['t', 'cik', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'fin', 'util', 'rev', 'gp', 'sga', 'rnd', 'op', 'int', 'ni', 'da', 'cfo', 'capex', 'eq', 'taxr',
-             'rec', 'inv', 'pay', 'cogs', 'assets', 'ppe', 'gwi', 'deals', 'spec', 'ca', 'cl', 'cash', 'secs', 'std', 'ltd', 'liab', 'kept', 'made']
+             'rec', 'inv', 'pay', 'cogs', 'assets', 'ppe', 'gwi', 'dep', 'deals', 'spec', 'ca', 'cl', 'cash', 'secs', 'std', 'ltd', 'liab', 'kept', 'made', 'px']
 
 
-def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made):
+def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=None):
     """head: ticker, cik, name, fiscal year, its end, number of years. a: yearly figures by year, z: extra yearly figures, at: balance-sheet lookup."""
     m = lambda v: None if v is None else round(v / 1e6, 1) if abs(v) < 1e9 else round(v / 1e6)  # noqa: E731
     x = lambda k, y: z.get(k, {}).get(y)  # noqa: E731
@@ -752,16 +752,37 @@ def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made):
         parts = [v for v in (at(y1, 'ltd_now', 45), at(y1, 'borrowed', 45)) if v is not None]
         now = sum(parts) if parts else None
     reg, assets = at(y1, 'regulated', 100), at(y1, 'assets')
-    util = int(bool(reg and assets and reg > 0.015 * assets))
+    util = int(4900 <= sic < 4950) if sic else int(bool(reg and assets and reg > 0.015 * assets))
+    fin = fin or bool(sic and 6000 <= sic < 6800)  # banks, insurers, brokers, property companies and funds
+    dep = lambda y: abs(x('dep', y)) if x('dep', y) is not None else da(y) - abs(x('amort', y)) if da(y) is not None and x('amort', y) is not None else None  # noqa: E731
+    if px and a[y1]['net_income'] > 0 and px * sh / a[y1]['net_income'] < 2.5:  # price and share count on different bases
+        px = None
     f = lambda g: [m(g(y)) for y in ys]  # noqa: E731
     return head + [ys if y1 - ys[0] != len(ys) - 1 else None, round(sh / 1e6, 2), int(fin), util, f(lambda y: a[y]['revenue']), f(gross), f(sga), f(rnd), f(ebit), f(lambda y: neg(x('interest', y))),
                    f(lambda y: a[y]['net_income']), f(da), f(lambda y: a[y].get('op_cash_flow')), f(lambda y: neg(a[y].get('capex'))), f(lambda y: eq.get(y)),
                    None if taxr is None else round(taxr, 1), b('receivables'), b('inventory'), b('payables'), [m(cogs(y)) for y in y4], [m(at(y, 'assets')) for y in y4], b('ppe'),
-                   [m(sum(both(y))) if both(y) else None for y in y4], [m(neg(x('deals', y))) for y in y4], spec if any(spec) else None,
-                   m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(at(y1, 'cash')), m(at(y1, 'securities', 45)), m(now), m(ltd), m(at(y1, 'liabilities')), m(kept), m(made)]
+                   [m(sum(both(y))) if both(y) else None for y in y4], [m(dep(y)) for y in y4], [m(neg(x('deals', y))) for y in y4], spec if any(spec) else None,
+                   m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(at(y1, 'cash')), m(at(y1, 'securities', 45)), m(now), m(ltd), m(at(y1, 'liabilities')), m(kept), m(made), px]
 
 
-def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None):
+def industry_codes(old, ciks):
+    """{cik: SIC code}. Codes hardly change, so only companies without one are looked up, one request each."""
+    out, n = dict(old), 0
+    for cik in ciks:
+        if str(cik) in out or n >= 2500:
+            continue
+        resp = sec(f'https://data.sec.gov/submissions/CIK{cik:010d}.json')
+        n += 1
+        if resp.status_code == 200:
+            code = resp.json().get('sic')
+            out[str(cik)] = int(code) if str(code or '').isdigit() else 0
+        elif resp.status_code == 404:
+            out[str(cik)] = 0
+    log('industry codes', len(out), 'looked up', n)
+    return out
+
+
+def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None, sic=None, prices=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -1020,7 +1041,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
                     m(at(y0, 'long_term_debt') if at(y0, 'long_term_debt') is not None else at(y0, 'ltd_lease')), m(ltd), r(growth(eps.get)),
                     r(growth(lambda y: fcf[y] / sh[y] if y in fcf and y in sh else None)), m(v0), m(v1), r(vg), m(kept), m(made), int(fin)])
         if qual is not None:
-            qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made))
+            qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made, (sic or {}).get(str(cik)), (prices or {}).get(str(cik))))
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
@@ -1085,7 +1106,16 @@ def main():
     log('histories', len(hist))
     pack = lambda x: json.dumps(_clean(x), separators=(',', ':'), default=str).encode()  # noqa: E731
     dodd_list, cap_list, modern, now, qual = [], [], {}, dt.date.today(), []
-    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern, qual)
+    with conn.cursor() as cur:
+        cur.execute("select cik from company_latest where kind = 'company' and revenue is not null order by cik")
+        ciks = [c for (c,) in cur]
+    old_sic = r2_get(R, 'fin/sic.json') if R else None
+    sic = industry_codes(json.loads(old_sic) if old_sic else {}, ciks)
+    if R:  # a lookup cache, saved on dry runs too
+        r2_put(R, 'fin/sic.json', json.dumps(sic).encode(), 'application/json')
+    paid = rpc('tt_13f_prices', {}) or {}
+    prices = {k: float(v) for k, v in (paid.get('px') or {}).items() if v}
+    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern, qual, sic, prices)
     books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms', 'now', 'known']))
     log('book rows', len(book_data['rows']), len(books), 'bytes')
     ltd_of = {row[0]: row[DODD_COLS.index('ltd')] for row in dodd_list}
@@ -1105,8 +1135,18 @@ def main():
     log('dodd rows', len(dodd_list), len(dodd), 'bytes')
     cap = json.dumps(_clean({'cols': CAP_COLS, 'built': dt.date.today().isoformat(), 'rows': cap_list}), separators=(',', ':'), default=str).encode()
     log('capital rows', len(cap_list), len(cap), 'bytes')
-    quality = json.dumps(_clean({'cols': QUAL_COLS, 'built': dt.date.today().isoformat(), 'rows': qual}), separators=(',', ':'), default=str).encode()
+    q_head = {'cols': QUAL_COLS, 'built': dt.date.today().isoformat(), 'period': paid.get('period')}
+    q_pack = lambda rows: json.dumps(_clean({**q_head, 'rows': rows}), separators=(',', ':'), default=str).encode()  # noqa: E731
+    quality = q_pack(qual)
     log('quality rows', len(qual), len(quality), 'bytes')
+    open(f'{OUT}/quality.json', 'wb').write(quality)
+    # Rankings and counts are worked out by the same JavaScript that the pages use.
+    subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'quality_lists.mjs'), f'{OUT}/quality.json', f'{OUT}/qlists.json'], check=True)
+    q_lists = open(f'{OUT}/qlists.json', 'rb').read()
+    log('quality lists', len(q_lists), 'bytes')
+    q_shards = {}
+    for row in qual:
+        q_shards.setdefault(row[0][0] if 'A' <= row[0][:1] <= 'Z' else '0', []).append(row)
     raw_gz = dump_raw_csv(conn)
     report['raw_csv_gz_bytes'] = len(raw_gz)
     report['history_files'] = len(hist)
@@ -1121,7 +1161,7 @@ def main():
         open(f'{OUT}/munger.json', 'wb').write(munger)
         open(f'{OUT}/books.json', 'wb').write(books)
         import base64
-        for label, blob in (('BOOKS', books), ('DODD', dodd), ('CAP', cap), ('GRAHAM', graham), ('MUNGER', munger), ('QUAL', quality)):
+        for label, blob in (('BOOKS', books), ('DODD', dodd), ('CAP', cap), ('GRAHAM', graham), ('MUNGER', munger), ('QUAL', quality), ('QLISTS', q_lists)):
             z = base64.b64encode(gzip.compress(blob, 9)).decode()
             for i in range(0, len(z), 8000):
                 print(label, z[i:i + 8000], flush=True)
@@ -1155,6 +1195,9 @@ def main():
     r2_put(R, 'fin/books.json', books, 'application/json')
     r2_put(R, 'fin/dodd.json', dodd, 'application/json')
     r2_put(R, 'fin/capital.json', cap, 'application/json')
+    for k, rows in q_shards.items():
+        r2_put(R, f'fin/q/{k}.json', q_pack(rows), 'application/json')
+    r2_put(R, 'fin/qlists.json', q_lists, 'application/json')
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
     for k, rows in small.items():
