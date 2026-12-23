@@ -234,6 +234,37 @@ def repair(conn, tags, limit=200):
     return out
 
 
+def fix_units(conn):
+    """Net income and share counts that a filing tags in thousands or millions without saying so (FedEx: a profit of $4,433).
+
+    A figure is scaled up only when earnings per share and the company's usual share count both confirm it."""
+    with conn.cursor() as cur:
+        cur.execute("""create temp table _u on commit drop as
+            select cik, period, max(val) filter (where metric = 'net_income') ni, max(tag) filter (where metric = 'net_income') ni_tag,
+              max(val) filter (where metric = 'diluted_shares') sh, max(tag) filter (where metric = 'diluted_shares') sh_tag,
+              max(val) filter (where metric = 'eps_diluted') eps, max(val) filter (where metric = 'revenue') rev
+            from fin_metrics where metric in ('net_income', 'diluted_shares', 'eps_diluted', 'revenue') and period ~ '^CY[0-9]{4}(Q[0-9])?$' group by cik, period""")
+        cur.execute("""create temp table _fix on commit drop as
+            with ref as (select cik, percentile_cont(0.5) within group (order by sh) med from _u where sh > 0 group by cik having count(*) >= 3),
+            x as (select u.*, r.med::numeric med, k.k, ni / eps own, (rev is null or abs(ni) < 0.002 * abs(rev)) tiny
+                  from _u u join ref r using (cik) cross join (values (1000::numeric), (1000000)) k(k)
+                  where abs(eps) >= 0.05 and ni * eps > 0)
+            select cik, period, k, ni_tag, sh_tag,
+              tiny and own * k / med between 0.2 and 5 and (sh is null or own / sh < 1.6) fix_ni,
+              sh > 0 and sh * k / med between 0.2 and 5 and (own / (sh * k) between 0.6 and 1.6 or (tiny and own / sh between 0.6 and 1.6)) fix_sh
+            from x""")
+        n = []
+        for tag, flag in (('ni_tag', 'fix_ni'), ('sh_tag', 'fix_sh')):
+            cur.execute(f"""update fin_raw r set val = r.val * f.k, repaired = 'unit x' || f.k from _fix f
+                where f.{flag} and r.cik = f.cik and r.period = f.period and r.tag = f.{tag}""")
+            n.append(cur.rowcount)
+        cur.execute("""select string_agg(c.ticker || ' ' || f.period || case when fix_ni then ' ni' else '' end || case when fix_sh then ' sh' else '' end || ' x' || k, ', ' order by f.period desc, c.ticker)
+            from _fix f join companies c using (cik) where fix_ni or fix_sh""")
+        log('units fixed:', cur.fetchone()[0])
+    conn.commit()
+    return {'net_income': n[0], 'shares': n[1]}
+
+
 # ---------- load / dump ----------
 RAW_COLS = ['cik', 'tag', 'period', 'start_date', 'end_date', 'val', 'accn', 'fetched_at', 'repaired']
 
@@ -324,33 +355,16 @@ ADS = {'ATHM': 4, 'BABA': 8, 'BZ': 2, 'BZUN': 3, 'DQ': 5, 'EDU': 10, 'FINV': 5, 
        'MOMO': 2, 'NTES': 5, 'ONC': 13, 'PDD': 4, 'QFIN': 2, 'TAL': 1 / 3, 'VIPS': 0.2, 'XNET': 5, 'YI': 20, 'YMM': 20, 'YRD': 2}
 
 
-def tidy_shares(ann, newest, tickers):
-    """Share counts filed in thousands or millions by mistake, put right in place; then per-share figures of ADSs per ADS.
-
-    ann: cik -> year -> figures. newest: cik -> (date, share count implied by the latest quarter). tickers: cik -> ticker."""
-    def implied(q):
-        n0, e0 = q.get('net_income'), q.get('eps_diluted')
-        return n0 / e0 if n0 and e0 and abs(e0) >= 0.1 and n0 * e0 > 0 else None
-    fixed = 0
-    for cik, a in ann.items():
-        good = sorted(v for v in (implied(q) for q in a.values()) if v)
-        ref = newest[cik][1] if cik in newest else good[len(good) // 2] if good else None
-        for q in a.values() if ref else ():
-            s, own = q.get('diluted_shares'), implied(q)
-            if not s or s <= 0 or (own and 0.5 < own / s < 2):
-                continue
-            k = next((k for k in (1e3, 1e6) if 0.2 < s * k / ref < 5), None)
-            if k:
-                q['diluted_shares'], fixed = s * k, fixed + 1
-        k = ADS.get(tickers.get(cik))
-        if k:
-            for q in a.values():
-                for m, f in (('eps_diluted', k), ('dps', k), ('diluted_shares', 1 / k)):
-                    if m in q:
-                        q[m] *= f
-            if cik in newest:
-                newest[cik] = (newest[cik][0], newest[cik][1] / k)
-    return fixed
+def per_ads(ann, newest, base):
+    """Per-share figures of companies that trade as ADSs, per ADS, in place. newest: cik -> (date, share count)."""
+    for cik, ticker, *_ in base:
+        k = ADS.get(ticker)
+        for q in ann.get(cik, {}).values() if k else ():
+            for m, f in (('eps_diluted', k), ('dps', k), ('diluted_shares', 1 / k)):
+                if m in q:
+                    q[m] *= f
+        if k and cik in newest:
+            newest[cik] = (newest[cik][0], newest[cik][1] / k)
 
 
 def graham_rows(conn):
@@ -374,7 +388,7 @@ def graham_rows(conn):
         cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year
                        from company_latest l left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
         base = cur.fetchall()
-    tidy_shares(ann, newest, {b[0]: b[1] for b in base})
+    per_ads(ann, newest, base)
     def share_ratio(q0, q1):
         """Share count of year q1 over year q0: as reported, or implied by net income and EPS in both years
         where either report is missing (Alphabet, 2016-2021)."""
@@ -442,7 +456,7 @@ def munger_rows(conn):
             last[cik] = (d, float(ni) / float(e))
         cur.execute("select cik, ticker, name, fy_period, fy_end, revenue from company_latest where kind = 'company' and revenue is not null")
         base = cur.fetchall()
-    tidy_shares(ann, last, {b[0]: b[1] for b in base})
+    per_ads(ann, last, base)
     r1 = lambda v, n=1: None if v is None else round(v, n)  # noqa: E731
     mean = lambda xs: sum(xs) / len(xs)  # noqa: E731
     out = []
@@ -598,7 +612,7 @@ def book_rows(conn, extra, yearly=None, dodd=None):
         cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year from company_latest l
                        left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
         base = cur.fetchall()
-    log('share counts put right:', tidy_shares(ann, last, {b[0]: b[1] for b in base}))
+    per_ads(ann, last, base)
     for cik, x in extra.items():
         for m, pts in x.items():
             bal.setdefault(cik, {})[m] = pts
@@ -808,6 +822,7 @@ def main():
         log('SEC frames changed rows', report['frames_changed'])
         report['repair'] = repair(conn, tags)
         log('repair', report['repair'])
+    report['units'] = fix_units(conn)
     with conn.cursor() as cur:
         cur.execute('select flag_bad_facts(), rebuild_company_latest()')
         report['fin_bad'], report['company_latest'] = cur.fetchone()
