@@ -153,7 +153,7 @@ ${[['Do not subtract cash from the price', 26], ['Leave out profits that jumped 
 <p>They had the same list. They skipped the names that looked worst, which included some of the biggest winners, and they sold after bad stretches.</p>
 
 <h2>So does it still work?</h2>
-<p>Buying good companies at low prices beat the market in every test we found up to about 2009. In two of the three that look later, the lead disappears. Perhaps too many people now do the same thing, since cheap and profitable companies are easy to find with a computer. Perhaps it was a bad decade for cheap stocks, which has happened before. Eleven years are too few to tell.</p>
+<p>Buying good companies at low prices beat the market in every test we found up to about 2009. In two of the three that look later, the lead disappears. Perhaps too many people now do the same thing, since cheap and profitable companies are easy to find with a computer. Perhaps it was a bad decade for cheap stocks, which has happened before. Twelve years are too few to tell.</p>
 <p>If you want to try it, three things follow from all this:</p>
 <ul>
 <li><strong>Expect a point or two above the market at best,</strong> and years behind it. Greenblatt’s own test had a stretch of 34 months.</li>
