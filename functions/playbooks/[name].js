@@ -13,12 +13,16 @@ import { dorseyPage } from '../_dorsey.js';
 import { marksTemperature } from '../_marks.js';
 import { damodaranValue } from '../_damodaran.js';
 import { doddPage } from '../_dodd.js';
+import { outsidersPage } from '../_outsiders.js';
+import { ltcmTest } from '../_ltcm.js';
+import { bogleFund } from '../_bogle_fund.js';
+import { schwedCheck } from '../_schwed.js';
 
 const PAGES = {
   'graham-stock-screen': grahamScreen, 'buffett-look-through-earnings': lookThrough, 'munger-stock-screen': mungerScreen, 'munger-decision-checklist': mungerChecklist,
   'lynch-stock-sorter': lynchSorter, 'fisher-15-points': fisherPoints, 'pabrai-bet-calculator': pabraiBet, 'bogle-cost-calculator': bogleCosts,
   'dorsey-10-minute-test': dorseyPage, 'marks-market-temperature': marksTemperature, 'damodaran-value-calculator': damodaranValue,
-  'graham-dodd-stock-test': doddPage,
+  'graham-dodd-stock-test': doddPage, 'outsiders-ceo-scorecard': outsidersPage, 'ltcm-leverage-test': ltcmTest, 'bogle-fund-checkup': bogleFund, 'schwed-advice-check': schwedCheck,
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
@@ -129,7 +133,7 @@ ${more.did}
     description: `The Buffett Indicator (stock market value to GDP) is ${last[1].toFixed(0)}% as of ${quarterLabel(last[0])}, higher than ${pctile}% of quarters since 1950. Chart and history from Federal Reserve data.`,
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
-    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=3" defer></script>',
+    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=4" defer></script>',
   }), { maxAge: 3600 });
 }
 

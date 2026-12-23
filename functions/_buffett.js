@@ -235,14 +235,14 @@ ${box('Return you expect if you stay, % a year', 'a', 7, 'any')}${box('Return yo
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
 <h2>Sources and method</h2>
 <p class="note">Ideas from Warren Buffett’s letters to Berkshire Hathaway shareholders, in our own words: look-through earnings (${letter(1991)}), judging money a company keeps (${letter(1984)}) and owner earnings (${letter(1986)}). Profit is diluted earnings per share for the latest fiscal year, from SEC filings, last built ${e(L.built || '')}. “Kept” is profit minus dividends. For the first question we take the seven years between the first and last three-year averages of the past decade, so one odd year does not decide the answer. Earlier years are adjusted for splits we detect, so a few companies may be misread. Free cash is operating cash flow minus capital spending. The section on switching follows his 1960s partnership letters, as collected in ${RULES}. The selling rules draw on those letters and on his 1987 letter, reprinted in ${ESSAYS}. The growth sum follows the way ${WAY}, values Coca-Cola, and the card is described there too; the 4% is ours. ${NOT_HIM}</p>
-<p><a href="/playbooks/munger-stock-screen">The Munger stock screen</a> · <a href="/playbooks/graham-stock-screen">The Graham stock screen</a> · <a href="/playbooks/buffett-indicator">The Buffett Indicator</a></p>`;
+<p><a href="/playbooks/outsiders-ceo-scorecard">What companies did with the cash they kept</a> · <a href="/playbooks/munger-stock-screen">The Munger stock screen</a> · <a href="/playbooks/graham-stock-screen">The Graham stock screen</a> · <a href="/playbooks/buffett-indicator">The Buffett Indicator</a></p>`;
   return html(page({
     title: `Look-Through Earnings Calculator: Buffett’s Way to Read Your Portfolio | ${SITE_NAME}`,
     description: 'Enter the stocks you own and see your part of what the companies earned, what they paid you and what they kept, the way Warren Buffett looks at Berkshire’s holdings. From SEC filings.',
     canonical: `${url.origin}${PATH}`, body,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], ['Look-through earnings', PATH]],
-    scripts: '<script src="/buffett.js?v=1" defer></script><script src="/books.js?v=3" defer></script>',
+    scripts: '<script src="/buffett.js?v=1" defer></script><script src="/books.js?v=4" defer></script>',
   }), { maxAge: 3600 });
 }
 

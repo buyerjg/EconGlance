@@ -1,4 +1,4 @@
-// Shared by the playbooks built from investing books (Lynch, Fisher, Pabrai, Bogle, Dorsey, Marks, Damodaran).
+// Shared by the playbooks built from investing books (Lynch, Fisher, Pabrai, Bogle, Dorsey, Marks, Damodaran, Thorndike, Schwed, Lowenstein).
 // Company figures: fin/books.json in R2 (scripts/financials.py, book_rows). Prices: medians implied by 13F filings.
 // The calculators and saved forms on these pages run in the browser (public/books.js).
 import { rpc, escapeHtml as e } from './_lib.js';
@@ -57,9 +57,11 @@ export function bookPage(url, { slug, who, name, title, description, body, faq, 
     body: `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · ${e(who)}</p>\n${body}`,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], [name, path]],
-    scripts: js ? '<script src="/books.js?v=3" defer></script>' : '',
+    scripts: js ? '<script src="/books.js?v=4" defer></script>' : '',
   }), { maxAge: 3600 });
 }
+// A number box for a calculator form.
+export const field = (label, name, val, step = 1, extra = '') => `<label>${label} <input type="number" name="${name}" step="${step}" inputmode="decimal" value="${val}" ${extra}></label>`;
 export const faqHtml = (faq) => `<h2 id="faq">Questions</h2>\n<div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>`;
 // One yes/no question of a scorecard. The browser script reads data-q.
 export const ask = ([id, q, how], extra = '') => `<fieldset class="mq" data-q="${id}"><legend>${e(q)}</legend><p class="muted small">${how}</p>${extra}<div class="mq-a"><label><input type="radio" name="${id}" value="y"> Yes</label><label><input type="radio" name="${id}" value="n"> No</label><label><input type="radio" name="${id}" value="u"> Don’t know</label></div></fieldset>`;

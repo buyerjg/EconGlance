@@ -54,7 +54,22 @@
     for (var i = 0; i < 80; i++) { var m = (lo + hi) / 2; if (after(w * Math.pow(1 + m, n), w) < stay) lo = m; else hi = m; }
     return { tax: tax, left: w, stay: stay, move: after(w * Math.pow(1 + b, n), w), need: lo };
   }
-  if (typeof module !== 'undefined') { module.exports = { opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap }; return; }
+  // Chance of at least k right out of n when each call is right with chance p.
+  function atLeast(k, n, p) { var sum = 0, c = 1; for (var i = 0; i <= n; i++) { if (i >= k) sum += c * Math.pow(p, i) * Math.pow(1 - p, n - i); c = c * (n - i) / (i + 1); } return Math.min(1, sum); }
+  // Money added (or taken out, negative) at the start of each year, and the fund's return in that year. Returns are fractions.
+  function ownReturn(add, rets) {
+    var end = 0, idx = 1, n = add.length;
+    for (var i = 0; i < n; i++) { end = Math.max(0, end + add[i]) * (1 + rets[i]); idx *= 1 + rets[i]; }
+    var fund = Math.pow(idx, 1 / n) - 1, at = function (r) { return add.reduce(function (a, x, i) { return a + x * Math.pow(1 + r, n - i); }, 0); };
+    var lo = -0.95, hi = 3; for (var j = 0; j < 80; j++) { var m = (lo + hi) / 2; if (at(m) < end) lo = m; else hi = m; }
+    return { end: end, fund: fund, own: lo, same: at(fund) };
+  }
+  // A stock position bought partly with a loan. m: share of the value that must stay your own.
+  function borrowed(own, loan, m) {
+    var v = own + loan;
+    return { times: v / own, call: 1 - loan / (1 - m) / v, gone: own / v, after: function (d) { var left = v * (1 - d) - loan; return { value: v * (1 - d), left: left, times: left > 0 ? v * (1 - d) / left : null }; } };
+  }
+  if (typeof module !== 'undefined') { module.exports = { opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap, atLeast: atLeast, ownReturn: ownReturn, borrowed: borrowed }; return; }
 
   // ---------- helpers ----------
   var usd = function (v, d) { return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); };
@@ -288,6 +303,133 @@
     show();
   });
 
+  // ---------- Lowenstein: Long-Term Capital Management ----------
+  tool('lev', function (f, out) {
+    var own = val(f, 'own', 0), loan = Math.max(0, val(f, 'loan', 0)), m = Math.min(90, Math.max(0, val(f, 'm', 25))) / 100;
+    if (!(own > 0)) { put(out, [para('Type how much of your own money is in.')]); return; }
+    if (!loan) { put(out, [para(strong('You owe nothing, so nobody can make you sell.'), ' A 50% fall leaves you with half. It hurts, but you can wait.')]); return; }
+    var b = borrowed(own, loan, m), v = own + loan;
+    if (b.call <= 0) { put(out, [para(strong('This loan is already too big.'), ' With a ' + pc(m * 100, 0) + ' requirement the lender would ask for money today.')]); return; }
+    var rows = [['A dip', 0.1], ['2022', 0.254], ['2020', 0.339], ['2000–02', 0.491], ['2007–09', 0.568]].map(function (x) {
+      var a = b.after(x[1]);
+      return [x[0] + ', down ' + pc(x[1] * 100, 0), a.left > 0 ? usd(a.left, 0) : 'None, owing ' + usd(-a.left, 0), pc(Math.min(1, (own - a.left) / own) * 100, 0), x[1] >= b.call ? 'Yes' : 'No'];
+    }), d = 0.1, sell = b.after(d).left > 0 ? b.after(d).value - b.times * b.after(d).left : null;
+    put(out, [para(strong('A ' + pc(b.call * 100, 0) + ' fall brings a margin call, and a ' + pc(b.gone * 100, 0) + ' fall wipes you out.'), ' You own ' + usd(v, 0) + ' with ' + usd(own, 0) + ' of your own, or ' + b.times.toFixed(1) + ' times your money.'),
+      table(['If stocks fall as in', 'You have left', 'You lose', 'Margin call?'], rows),
+      sell ? para('Leverage grows by itself when prices fall. After a 10% dip you would have to sell ' + usd(sell, 0) + ' of stock, at the lower price, just to get back to ' + b.times.toFixed(1) + ' times.') : '']);
+  });
+  tool('alike', function (f, out) {
+    var n = Math.min(500, Math.max(1, Math.round(val(f, 'n', 10)))), s = val(f, 's', 20), a = Math.min(1, Math.max(0, val(f, 'a', 0.1))), b = Math.min(1, Math.max(0, val(f, 'b', 0.8)));
+    var sd = function (r) { return s * Math.sqrt(r + (1 - r) / n); }, eff = function (r) { return n / (1 + (n - 1) * r); }, w = function (x) { return x < 9.95 ? x.toFixed(1) : x.toFixed(0); };
+    put(out, [para(strong('In a crisis your ' + n + (n === 1 ? ' bet behaves like ' : ' bets behave like ') + w(eff(b)) + '.'), ' In normal times they behave like ' + w(eff(a)) + '.'),
+      table(['', 'Normal times', 'Crisis'], [['Typical yearly swing of the whole', pc(sd(a)), pc(sd(b))], ['A bad year (one in twenty)', '−' + pc(sd(a) * 1.645, 0), '−' + pc(sd(b) * 1.645, 0)], ['Separate bets you really have', w(eff(a)), w(eff(b))]])]);
+  });
+  tool('exit', function (f, out) {
+    var p = val(f, 'pos', 0), d = val(f, 'vol', 0), k = Math.min(100, val(f, 'k', 10)) / 100;
+    if (!(p > 0 && d > 0 && k > 0)) { put(out, [para('Fill in all three boxes.')]); return; }
+    var days = p / (d * k);
+    put(out, [para(strong(days <= 1 ? 'You could be out within a day.' : 'It would take about ' + Math.ceil(days) + ' trading days to sell.'), days <= 1 ? ' Size is not your problem.' : days <= 5 ? ' That is fine if you own it outright. With borrowed money it is a risk, because a lender can want the cash tomorrow.' : ' Never hold a position like this with borrowed money. And expect the usual volume to shrink on the day everybody wants to sell.')]);
+  });
+
+  // ---------- Schwed ----------
+  tool('luck', function (f, out) {
+    var n = Math.min(200, Math.max(1, Math.round(val(f, 'n', 10)))), k = Math.min(n, Math.max(0, Math.round(val(f, 'k', 0)))), p = Math.min(99, Math.max(1, val(f, 'p', 50))) / 100, crowd = Math.max(1, Math.round(val(f, 'crowd', 1)));
+    var one = atLeast(k, n, p), many = one * crowd, any = 1 - Math.pow(1 - one, crowd), odds = one >= 0.095 ? pc(one * 100, 0) : one >= 0.001 ? pc(one * 100) : '1 in ' + Math.round(1 / one).toLocaleString('en-US');
+    var how = many >= 1.5 ? 'Luck alone would give about ' + Math.round(many).toLocaleString('en-US') + ' people a record this good.' : many >= 0.3 ? 'You would expect about one lucky person with a record this good.' : 'Luck alone would rarely produce this.';
+    put(out, [para(strong(how), ' ' + (many >= 0.3 ? 'So the record tells you nothing yet.' + (crowd > many + 1.5 ? ' The other ' + (crowd - Math.max(1, Math.round(many))).toLocaleString('en-US') + ' are not on television.' : '') : 'Now ask whether you have seen every call, including the ones that went wrong.')),
+      table(['If everybody is guessing', 'Chance'], [['One person gets ' + k + ' or more of ' + n, odds], ['Somebody in the crowd of ' + crowd.toLocaleString('en-US') + ' does', any > 0.999 ? 'Almost certain' : any < 0.0005 ? 'Close to zero' : pc(any * 100, any < 0.095 ? 1 : 0)]])]);
+  });
+  tool('need', function (f, out) {
+    var s = val(f, 'sav', 0), n = val(f, 'need', 0), D = JSON.parse(f.dataset.rates);
+    if (!(s > 0 && n > 0)) { put(out, [para('Fill in both boxes.')]); return; }
+    var y = n / s * 100, top = D[D.length - 1][1], ten = D.filter(function (x) { return x[2]; })[0] || D[0];
+    var lasts = function (r) { r /= 100; if (n <= s * r + 1e-9) return 'For good'; return Math.floor(r > 0 ? -Math.log(1 - s * r / n) / Math.log(1 + r) : s / n) + ' years'; };
+    put(out, [para(strong('You need ' + pc(y) + ' a year.'), y <= ten[1] ? ' A 10-year Treasury pays that today, so there is no reason to reach for more risk. Remember that prices rise, so the same income buys less each year.' : y <= top ? ' That is more than a Treasury pays. Good corporate bonds pay it today, in exchange for some risk of loss.' : ' No high-quality bond pays that. An investment that promises it is taking risks with your savings, whatever it is called.'),
+      table(['What pays today', 'Yield', 'Income on ' + usd(s, 0), 'Your savings last'], D.map(function (x) { return [x[0], pc(x[1]), usd(s * x[1] / 100, 0), lasts(x[1])]; })),
+      y > ten[1] ? para('To live on the 10-year Treasury alone you would need ' + usd(n / ten[1] * 100, 0) + ', or spending of ' + usd(s * ten[1] / 100, 0) + ' a year.') : '']);
+  });
+  document.querySelectorAll('[data-tool="quiz"]').forEach(function (f) {
+    var out = f.querySelector('[data-out]'), qs = [].slice.call(f.querySelectorAll('fieldset'));
+    f.addEventListener('change', function () {
+      var done = 0, ok = 0;
+      qs.forEach(function (q) {
+        var c = q.querySelector('input:checked'), w = q.querySelector('[data-why]'); if (!c) return;
+        var right = c.value === '1'; done++; if (right) ok++;
+        if (!w.dataset.t) w.dataset.t = w.textContent;
+        w.hidden = false; put(w, [strong(right ? 'Right. ' : 'No. '), w.dataset.t]);
+      });
+      if (done === qs.length) put(out, [strong(ok + ' of ' + done + '. '), ok === done ? 'You know how the odds work. That does not mean you will act on it when a stock is running.' : 'Anyone who trades with you hopes you will keep making these mistakes.']);
+    });
+  });
+  document.querySelectorAll('[data-tool="calls"]').forEach(function (f) {
+    var KEY = 'eg-calls', out = f.querySelector('[data-out]'), status = f.querySelector('[data-status]'), list = [];
+    try { list = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { list = []; }
+    function store() { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+    function btn(t, go) { var b = el('button', t, 'link-btn'); b.type = 'button'; b.addEventListener('click', go); return b; }
+    function show() {
+      var by = {}, parts = [];
+      list.forEach(function (x) { if (x.r == null) return; var k = x.who.toLowerCase(); by[k] = by[k] || { who: x.who, n: 0, ok: 0 }; by[k].n++; by[k].ok += x.r; });
+      var names = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; });
+      if (names.length) parts.push(table(['Who', 'Right', 'A coin would do as well'], names.map(function (k) { var b = by[k]; return [b.who, b.ok + ' of ' + b.n, pc(atLeast(b.ok, b.n, 0.5) * 100, 0) + ' of the time']; })));
+      list.forEach(function (x, i) {
+        var d = el('div', null, 'slot'), set = function (r) { return function () { x.r = r; store(); show(); }; };
+        d.append(para(strong(x.who), ' said on ' + x.d + ': ' + x.what), para(x.r == null ? 'Check ' + (x.by ? 'on ' + x.by : 'later') + '. ' : x.r ? 'Right. ' : 'Wrong. ', x.r == null ? btn('It was right', set(1)) : btn('Undo', set(null)), ' ', x.r == null ? btn('It was wrong', set(0)) : '', ' ', btn('Remove', function () { list.splice(i, 1); store(); show(); })));
+        parts.push(d);
+      });
+      put(out, parts.length ? parts : [para('No forecasts yet. Add the next one you hear, including your own.')]);
+    }
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var g = function (k) { return f.elements[k].value.trim(); };
+      if (!g('who') || !g('what')) { status.textContent = 'Write who said it and what they said.'; return; }
+      list.unshift({ who: g('who'), what: g('what'), by: g('by') ? new Date(g('by') + 'T12:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '', d: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), r: null });
+      list = list.slice(0, 200); status.textContent = store() ? 'Saved in this browser.' : 'This browser does not allow saving.'; f.elements.what.value = ''; f.elements.by.value = ''; show();
+    });
+    show();
+  });
+
+  // ---------- Bogle: The Clash of the Cultures ----------
+  tool('stew', function (f, out) {
+    var n = 0, sum = 0, all = f.querySelectorAll('select'), zero = [];
+    all.forEach(function (s) { if (s.value === '') return; n++; sum += +s.value; if (s.value === '0') zero.push(s.dataset.k); });
+    if (n < 6) { put(out, [para('Answer at least six lines and the score appears here.' + (n ? ' (' + n + ' so far.)' : ''))]); return; }
+    var q = Math.round(sum / n * 100), word = q >= 225 ? 'Run for its owners.' : q >= 150 ? 'Mixed. Look at the low scores.' : 'Run for the company that sells it. You can probably do better.';
+    put(out, [para(strong(q + ' out of 300. ' + word), n < all.length ? ' Based on ' + n + ' of ' + all.length + ' lines.' : ''), zero.length ? para('No points for: ' + zero.join(', ') + '.') : '']);
+  });
+  tool('own', function (f, out) {
+    var add = [], rets = [], inn = 0;
+    f.querySelectorAll('tr[data-y]').forEach(function (r) { var x = r.querySelectorAll('input'), a = x[0].value === '' ? 0 : +x[0].value, b = x[1].value === '' ? 0 : +x[1].value; add.push(isFinite(a) ? a : 0); rets.push(isFinite(b) ? Math.max(-99, b) / 100 : 0); });
+    while (add.length && !add[0]) { add.shift(); rets.shift(); }
+    if (!add.length || add[0] < 0) { put(out, [para('Type what you put in, starting with your first year.')]); return; }
+    add.forEach(function (a) { inn += a; });
+    var r = ownReturn(add, rets), gap = (r.fund - r.own) * 100, cost = r.same - r.end, yrs = add.length + (add.length === 1 ? ' year' : ' years');
+    if (!(r.end > 0)) { put(out, [para('You took out more than there was. Check the amounts.')]); return; }
+    put(out, [para(strong(Math.abs(gap) < 0.1 ? 'Your money kept up with the fund.' : gap > 0 ? 'Your money earned ' + gap.toFixed(1) + ' points a year less than the fund.' : 'Your money earned ' + (-gap).toFixed(1) + ' points a year more than the fund.')),
+      table(['Over ' + yrs, 'A year', 'You end with'], [['At the fund’s return', pc(r.fund * 100), usd(r.same, 0)], ['What you got', pc(r.own * 100), usd(r.end, 0)]]),
+      para(Math.abs(gap) < 0.1 ? 'You put in ' + usd(inn, 0) + ' in all, net of withdrawals.' : gap > 0 ? 'The difference of ' + usd(cost, 0) + ' came from when you bought and sold, not from the fund.' : 'You had more money in before the good years than before the bad ones. That can be steady saving that happened to work out, or luck. It is hard to repeat on purpose.')]);
+  });
+  document.querySelectorAll('[data-own]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = document.querySelector('[data-tool="own"]'), a = b.dataset.own.split('|');
+      f.querySelectorAll('tr[data-y]').forEach(function (r, i) { r.querySelector('input').value = a[i]; }); f.dispatchEvent(new Event('input'));
+    });
+  });
+
+  // ---------- Thorndike ----------
+  tool('uses', function (f, out) {
+    var tax = Math.min(60, Math.max(0, val(f, 'tax', 21))) / 100, h = val(f, 'hurdle', 10), rows = [], y = function (cash, cost, g) { return cost > 0 ? cash / cost * 100 + g : null; };
+    var add = function (name, r, how) { if (r !== null && isFinite(r)) rows.push([name, r, how]); };
+    add('Grow the business you have', y(val(f, 'c1', 0), val(f, 'p1', 0), val(f, 'g1', 0)), 'cash plus growth');
+    add('Buy another business', y(val(f, 'c2', 0), val(f, 'p2', 0), val(f, 'g2', 0)), 'cash plus growth');
+    add('Buy back your own shares', y(val(f, 'c3', 0), val(f, 'p3', 0), val(f, 'g3', 0)), 'free cash flow yield plus growth');
+    if (val(f, 'debt', 0) > 0) add('Pay off debt', val(f, 'debt', 0) * (1 - tax), 'interest saved, after tax');
+    if (!rows.length) { put(out, [para('Fill in at least one choice.')]); return; }
+    rows.sort(function (a, b) { return b[1] - a[1]; });
+    var best = rows[0], ok = best[1] >= h;
+    put(out, [para(strong(ok ? best[0] + ' comes first, at ' + pc(best[1]) + ' a year.' : 'Nothing clears your ' + pc(h, 0) + ' hurdle.'), ok ? ' Now ask how sure you are of each number. A certain ' + pc(Math.max(1, best[1] - 3), 0) + ' beats a hopeful ' + pc(best[1], 0) + '.' : ' Then pay the money out to the owners, or wait in cash until something does.'),
+      table(['Choice', 'Return a year', 'Clears the hurdle?'], rows.map(function (r) { return [r[0], pc(r[1]), r[1] >= h ? 'Yes' : 'No']; }))]);
+  });
+
   // ---------- Damodaran ----------
   document.querySelectorAll('select[name=risk]').forEach(function (s) { s.addEventListener('input', function () { s.form.elements.r0.value = s.value; }); });
   function verdict(v, price) {
@@ -340,6 +482,24 @@
       if (q.open) return ['So far, so good', q.open + ' to go.'];
       if (q.unsure) return ['Not yet', 'Turn every “don’t know” into a yes, or move on.'];
       return ['A bet worth making', 'Seven yes answers are rare. Size it with the calculator above and write down why.'];
+    },
+    ltcm: function (a, q) {
+      if (q.no) return ['Do not borrow for this', 'Each no is a way to be right in the end and still lose everything first.'];
+      if (q.open) return ['So far, so good', q.open + ' to go.'];
+      if (q.unsure) return ['Not yet', 'Find out first. The lender will not wait while you do.'];
+      return ['You could survive being wrong', 'That is the first requirement. It does not make this a good investment.'];
+    },
+    bogle: function (a, q) {
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no. ' + q.open + ' to go.'];
+      if (!q.no && !q.unsure) return ['Stay the course', 'Nothing to fix. Come back in a year.'];
+      return [(q.no + q.unsure) + ((q.no + q.unsure) === 1 ? ' thing to fix' : ' things to fix'), 'Start with costs, then with anything that is more than a tenth of your money.'];
+    },
+    outsiders: function (a, q) {
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
+      if (q.unsure > 3) return ['Read more first', q.unsure + ' answers are unknown. The last five letters to shareholders and the proxy statement hold most of them.'];
+      if (q.yes >= 8) return ['Thinks like an owner', q.yes + ' of 10. That is rare. The price you pay still matters.'];
+      if (q.yes >= 5) return ['Mixed', q.yes + ' of 10. See which answers are no, and whether they are getting better.'];
+      return ['An ordinary boss', q.yes + ' of 10. The cash the business makes may not reach you.'];
     }
   };
   document.querySelectorAll('form[data-save]').forEach(function (f) {

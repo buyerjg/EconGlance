@@ -76,6 +76,7 @@ ${QS.map((q) => ask([q[0], q[1], e(q[2])])).join('')}
 <li><strong>It can also fall a long way.</strong> At his 2009 meeting an investor put the drop from peak to trough at about 70% (<a href="https://www.gurufocus.com/news/118560" rel="noopener">meeting notes</a>).</li>
 <li><strong>The formula is only as good as your odds.</strong> Pabrai says so himself. That is why the calculator also shows what happens if you were 20 points too hopeful.</li>
 </ul>
+<p>Next: <a href="/playbooks/ltcm-leverage-test">what borrowed money does to a good bet</a>.</p>
 ${faqHtml(faq)}
 ${source(BOOK, `The questions, limits and selling rules are his, reworded. The 20-point test, the layout and the default numbers are ours. ${raw ? secNote(L) : ''}`)}`;
   return bookPage(url, { slug: 'pabrai-bet-calculator', who: 'Mohnish Pabrai', name: 'Pabrai bet calculator',

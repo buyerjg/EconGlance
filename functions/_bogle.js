@@ -68,7 +68,7 @@ ${f('Dividend yield now, %', 'dy', dy.toFixed(1), 0.1)}${f('Earnings growth, % a
 <li><strong>An index fund falls as much as the market.</strong> Low cost does not mean low risk. Stocks have lost half their value more than once.</li>
 <li><strong>Not every index fund is cheap.</strong> Some charge ten times as much as others for the same holdings. Narrow funds that follow one industry are bets, not the market.</li>
 </ul>
-<p>Next: <a href="/etfs">compare ETF costs</a> or <a href="/retirement-calculator">see how long your savings would last</a>.</p>
+<p>Next: <a href="/playbooks/bogle-fund-checkup">score your fund and see what your own dollars earned</a>, <a href="/etfs">compare ETF costs</a> or <a href="/retirement-calculator">see how long your savings would last</a>.</p>
 ${faqHtml(faq)}
 ${source(BOOK, 'The arithmetic, the forecast method and the serious-money idea are his. The defaults and the comparison with recent data are ours. ')}`;
   return bookPage(url, { slug: 'bogle-cost-calculator', who: 'John Bogle', name: 'Bogle cost calculator',
