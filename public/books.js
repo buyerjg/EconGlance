@@ -69,7 +69,13 @@
     var v = own + loan;
     return { times: v / own, call: 1 - loan / (1 - m) / v, gone: own / v, after: function (d) { var left = v * (1 - d) - loan; return { value: v * (1 - d), left: left, times: left > 0 ? v * (1 - d) / left : null }; } };
   }
-  if (typeof module !== 'undefined') { module.exports = { opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap, atLeast: atLeast, ownReturn: ownReturn, borrowed: borrowed }; return; }
+  // Government debt as % of a year's revenue, year by year (same arithmetic as debtPath in functions/_dalio.js). All inputs in %.
+  function debtPath(o) {
+    var T = 1 + o.t / 100, q = ((100 + o.p) * (1 + o.s / 100) - 100 * T) / T, out = [o.d / T];
+    for (var k = 0; k < o.n; k++) out.push((out[k] * (1 + o.i / 100) + q) / (1 + o.g / 100));
+    return out;
+  }
+  if (typeof module !== 'undefined') { module.exports = { debtPath: debtPath,  opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap, atLeast: atLeast, ownReturn: ownReturn, borrowed: borrowed }; return; }
 
   // ---------- helpers ----------
   var usd = function (v, d) { return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); };
@@ -430,6 +436,28 @@
       table(['Choice', 'Return a year', 'Clears the hurdle?'], rows.map(function (r) { return [r[0], pc(r[1]), r[1] >= h ? 'Yes' : 'No']; }))]);
   });
 
+  // ---------- Dalio ----------
+  tool('debt', function (f, out) {
+    var o = { d: +f.dataset.d, p: +f.dataset.p, s: Math.max(-60, val(f, 's', 0)), t: Math.max(-60, val(f, 't', 0)), i: val(f, 'i', 0), g: val(f, 'infl', 0) + val(f, 'real', 0), n: 20 };
+    var x = debtPath(o), T = 1 + o.t / 100, gd = +f.dataset.share * T, up = x[10] / x[0] - 1, first = x[10] - o.d;
+    var head = x[10] <= 0 ? 'The debt would be paid off.' : first <= -0.03 * o.d ? 'That works. In ten years the debt is ' + pc(x[10], 0) + ' of revenue, down from ' + pc(o.d, 0) + '.' : first <= 0.03 * o.d ? 'That holds it. In ten years the debt is ' + pc(x[10], 0) + ' of revenue, about what it is now.' : 'Not enough. In ten years the debt is ' + pc(x[10], 0) + ' of revenue, up from ' + pc(o.d, 0) + '.';
+    var rows = [0, 5, 10, 20].map(function (k) { var v = Math.max(0, x[k]); return [k ? 'In ' + k + ' years' : 'At the start', pc(v, 0), pc(v * gd, 0), pc(v * o.i / 100)]; });
+    put(out, [para(strong(head), up > 0.03 && first <= 0.03 * o.d ? ' It is still growing from year to year, though.' : ''), table(['', 'Debt, % of revenue', 'Debt, % of GDP', 'Interest, % of revenue'], rows)]);
+  });
+  document.querySelectorAll('[data-debt]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.form, a = b.dataset.debt.split('|'); f.elements.s.value = a[0]; f.elements.t.value = a[1]; f.elements.i.value = a[2]; f.dispatchEvent(new Event('input'));
+    });
+  });
+  tool('mydebt', function (f, out) {
+    var pay = val(f, 'pay', 0), spend = val(f, 'spend', 0), debt = val(f, 'debt', 0), owe = val(f, 'owe', 0), cash = val(f, 'cash', 0), inv = val(f, 'inv', 0), need = spend + debt, left = pay - need;
+    if (!(pay > 0) || !(need > 0)) { put(out, [para('Type your pay and what you spend.')]); return; }
+    var m = function (x) { return x >= 120 ? 'Over 10 years' : x >= 24 ? (x / 12).toFixed(1) + ' years' : x.toFixed(1) + ' months'; }, a = cash / need, b = (cash + inv / 2) / need;
+    put(out, [para(strong(left < 0 ? 'You spend ' + usd(-left, 0) + ' a month more than you bring in.' : 'You keep ' + usd(left, 0) + ' a month.'), left < 0 ? ' That is a deficit, and it has to come from savings or new debt.' : left < 0.05 * pay ? ' That is thin. One surprise turns it into borrowing.' : ''),
+      table(['', 'You'], [['Debt payments, % of pay', pc(debt / pay * 100, 0)], ['Debts, % of a year’s pay', pc(owe / pay / 12 * 100, 0)], ['Without pay, your cash lasts', m(a)], ['Selling investments after they have halved', m(b)]]),
+      para(b < 6 ? 'Under six months is thin. Build cash first. It is the one thing that keeps you from selling at the bottom.' : 'Crises often cost people their job and half the value of their stocks at the same time, so the last line is the one to watch.', owe > 0 ? ' For comparison, the US government owes ' + f.dataset.us + '% of its yearly revenue.' : '')]);
+  });
+
   // ---------- Damodaran ----------
   document.querySelectorAll('select[name=risk]').forEach(function (s) { s.addEventListener('input', function () { s.form.elements.r0.value = s.value; }); });
   function verdict(v, price) {
@@ -488,6 +516,12 @@
       if (q.open) return ['So far, so good', q.open + ' to go.'];
       if (q.unsure) return ['Not yet', 'Find out first. The lender will not wait while you do.'];
       return ['You could survive being wrong', 'That is the first requirement. It does not make this a good investment.'];
+    },
+    bubble: function (a, q) {
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no. ' + q.open + ' to go.'];
+      if (q.yes >= 6) return ['It looks like a bubble', q.yes + ' of 7. The US in 2000 and 2007 and Japan in 1989 had all seven. A bubble can still grow for years before it bursts.'];
+      if (q.yes >= 4) return ['Partly a bubble', q.yes + ' of 7. Past cases such as Spain in 2007 had only four. Do not own it with borrowed money.'];
+      return ['Not a bubble by his test', q.yes + ' of 7. It can still fall. Prices do that without a bubble too.'];
     },
     bogle: function (a, q) {
       if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no. ' + q.open + ' to go.'];

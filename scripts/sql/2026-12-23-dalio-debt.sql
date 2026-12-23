@@ -1,0 +1,4 @@
+-- Applied in Supabase on 2026-12-23 for /playbooks/dalio-debt-cycle.
+-- briefing.fetch_debt_profile(p_month): marketable debt due within 12 months (TSY_DUE12), marketable debt (TSY_MARKETABLE), both $bn,
+-- and the average rate on all Treasury debt (TSY_AVG_RATE), from the Fiscal Data API. Cron job 'debt-profile': 22:25 UTC on days 5-12.
+-- FRED series added to briefing.series: FYGFDPUN, FDHBFRBN, FDHBFIN, CRDQUSAPABIS, MTSR133FMS, MTSO133FMS, TREAST, RESPPLLOPNWW, BAA10YM, FYFR, FYGFDPUB, FYOINT.

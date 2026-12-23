@@ -40,7 +40,13 @@ export function makeData(obs) {
     return Math.max(...S[id].filter(([t]) => t >= from && t <= p.t).map(([, v]) => v));
   };
   const latest = (id) => { const pts = S[id]; return pts && pts.length ? pts[pts.length - 1][2] : null; };
-  return { S, at, yoy, chg, pctChg, high, latest };
+  // Total of the last twelve monthly values known at a date.
+  const sum12 = (id, date) => {
+    const pts = S[id], p = at(id, date); if (!p) return null;
+    const i = pts.findIndex(([t]) => t === p.t);
+    return i < 11 ? null : { t: p.t, d: p.d, v: pts.slice(i - 11, i + 1).reduce((a, x) => a + x[1], 0) };
+  };
+  return { S, at, yoy, chg, pctChg, high, latest, sum12 };
 }
 
 const f2 = (v) => (v == null ? '—' : (+v).toFixed(2));
@@ -236,55 +242,62 @@ export const PLAYBOOKS = {
           return { value: f2(p.v), text: p.v < 0 ? 'Below-average stress' : 'Above-average stress', label: p.v < -0.5 ? 'Calm' : p.v > 0.5 ? 'Elevated' : 'Normal', tone: p.v > 0.5 ? 'off' : 'on', d: p.d }; } },
     ],
   },
-  'dalio-debt-cycle': {
+  'dalio-debt-cycle': { // shown by functions/_dalio.js; group: 'long' = how exposed the government is, 'now' = whether trouble has started
     investor: 'Ray Dalio',
     portfolio: 'bridgewater-associates',
     title: 'The Dalio debt-cycle dashboard',
-    seoTitle: 'Ray Dalio debt cycle indicators: where the US stands today',
-    blurb: 'Ray Dalio’s big-debt-cycle framework in numbers: government debt and deficits, the cost of servicing that debt, interest rates against growth, and household debt burdens.',
-    defaultVs: null,
-    series: ['GFDEGDQ188S', 'A091RC1Q027SBEA', 'FGRECPT', 'GDP', 'FYFSGDA188S', 'DGS10', 'DGS2', 'DFII10', 'THREEFYTP10', 'DTWEXBGS', 'TDSP', 'WALCL', 'PCEPILFE'],
-    intro: [
-      'In his books on debt crises — including Principles for Navigating Big Debt Crises (2018) and How Countries Go Broke (2025) — Dalio argues that long-term debt cycles end badly when debt and its interest cost grow faster than the income needed to pay them, forcing a choice between painful cuts, higher taxes, default or printing money.',
-      'The measures below follow the warning signs he has described: how big the debt is relative to the economy, how much of the economy goes to interest, whether borrowing keeps rising, and whether interest rates are above or below the economy’s growth rate.',
-    ],
-    notTracked: ['Foreign demand for US Treasuries', 'Debt maturing in the next few years'],
+    seoTitle: 'Ray Dalio’s debt cycle: where the US stands today',
+    blurb: 'How exposed is the US government to a debt crisis, and has one started? Ray Dalio’s own measures with live official data, a calculator for what would steady the debt, and what 48 past crises did to savers.',
+    defaultVs: '2025-03-31', // the month his book’s US figures were written
+    lookback: 26,
+    series: ['TSY_DEBT_PUBLIC', 'MTSR133FMS', 'MTSO133FMS', 'TSY_CUSTOMS_REFUND', 'TSY_DUE12', 'TSY_MARKETABLE', 'TSY_AVG_RATE', 'A091RC1Q027SBEA', 'FGRECPT', 'GDP', 'FYGFDPUN', 'FDHBFIN', 'TREAST', 'RESPPLLOPNWW', 'CRDQUSAPABIS', 'TDSP',
+      'DGS10', 'DGS2', 'DGS3MO', 'DFII10', 'T10YIE', 'THREEFYTP10', 'DTWEXBGS', 'BAA10YM', 'PCEPILFE'],
     items: [
-      { key: 'debt', label: 'Federal debt as % of GDP', series: ['GFDEGDQ188S'], why: 'The size of the debt relative to the economy that has to carry it.',
-        calc: (D, date) => { const p = D.at('GFDEGDQ188S', date), c = D.chg('GFDEGDQ188S', date, 12); if (!p) return null;
-          return { value: `${f1(p.v)}%`, text: c ? `${sg(c.v, 1)} pts in a year · ${quarterLabel(p.d)}` : quarterLabel(p.d), label: p.v >= 100 ? 'Very high' : p.v >= 60 ? 'High' : 'Moderate', tone: p.v >= 100 ? 'off' : 'neutral', d: p.d }; } },
-      { key: 'interest', label: 'Federal interest payments as % of GDP', series: ['A091RC1Q027SBEA', 'GDP'], why: 'The cost of carrying the debt, which crowds out other spending as it rises.',
-        calc: (D, date) => { const i = D.at('A091RC1Q027SBEA', date), g = D.at('GDP', date); if (!i || !g) return null; const v = (i.v / g.v) * 100;
-          const i0 = D.at('A091RC1Q027SBEA', addMonths(isoDate(i.t), -12)), g0 = D.at('GDP', addMonths(isoDate(i.t), -12)); const v0 = i0 && g0 ? (i0.v / g0.v) * 100 : null;
-          return { value: `${f2(v)}%`, text: v0 != null ? `${sg(v - v0)} pts in a year · ${quarterLabel(i.d)}` : quarterLabel(i.d), label: v >= 3 ? 'Heavy' : v >= 2 ? 'Rising burden' : 'Manageable', tone: v >= 3 ? 'off' : 'neutral', d: i.d }; } },
-      { key: 'revenue', label: 'Federal interest payments as % of federal revenue', series: ['A091RC1Q027SBEA', 'FGRECPT'], why: 'Dalio’s key squeeze: how much of what the government takes in goes straight to interest before anything else gets paid for.',
+      { key: 'debt', group: 'long', label: 'Federal debt, as % of a year’s revenue', series: ['TSY_DEBT_PUBLIC', 'MTSR133FMS'], why: 'He compares debt with what the government collects, not with GDP. In the crises he studied the peak was usually about 600%.',
+        calc: (D, date) => { const x = D.at('TSY_DEBT_PUBLIC', date), r = D.sum12('MTSR133FMS', date); if (!x || !r) return null; const v = x.v / 1e6 / r.v * 100, g = D.at('GDP', date);
+          return { v, value: `${v.toFixed(0)}%`, text: g ? `${(x.v / 1e9 / g.v * 100).toFixed(0)}% of GDP` : '', label: v >= 400 ? 'Very high' : v >= 250 ? 'High' : 'Moderate', tone: v >= 400 ? 'off' : 'neutral', d: x.d }; } },
+      { key: 'revenue', group: 'long', label: 'Interest, as % of revenue', series: ['A091RC1Q027SBEA', 'FGRECPT'], why: 'What goes to interest cannot be spent on anything else. His book said 22%.',
         calc: (D, date) => { const i = D.at('A091RC1Q027SBEA', date), r = D.at('FGRECPT', date); if (!i || !r) return null; const v = (i.v / r.v) * 100;
-          const i0 = D.at('A091RC1Q027SBEA', addMonths(isoDate(i.t), -12)), r0 = D.at('FGRECPT', addMonths(isoDate(i.t), -12)); const v0 = i0 && r0 ? (i0.v / r0.v) * 100 : null;
-          return { value: `${f1(v)}%`, text: v0 != null ? `${sg(v - v0, 1)} pts in a year · ${quarterLabel(i.d)}` : quarterLabel(i.d), label: v >= 20 ? 'Squeezing' : v >= 12 ? 'Elevated' : 'Manageable', tone: v >= 20 ? 'off' : 'neutral', d: i.d }; } },
-      { key: 'deficit', label: 'Federal budget balance as % of GDP (fiscal year)', series: ['FYFSGDA188S'], why: 'Persistent large deficits mean the debt keeps growing faster than the economy.',
-        calc: (D, date) => { const p = D.at('FYFSGDA188S', date); if (!p) return null;
-          return { value: `${f1(p.v)}%`, text: `Fiscal ${p.d.slice(0, 4)}`, label: p.v <= -5 ? 'Large deficit' : p.v < -3 ? 'Deficit' : p.v < 0 ? 'Small deficit' : 'Surplus', tone: p.v <= -5 ? 'off' : 'neutral', d: p.d }; } },
-      { key: 'rg', label: 'Interest rate vs. growth (10-year yield minus nominal GDP growth)', series: ['DGS10', 'GDP'], why: 'When rates exceed growth, the debt burden rises on its own, even with balanced budgets.',
-        calc: (D, date) => { const r = D.at('DGS10', date), g = D.yoy('GDP', date); if (!r || !g) return null; const x = r.v - g.v;
-          return { value: `${sg(x)} pts`, text: `10-year ${f2(r.v)}% vs. nominal growth ${f1(g.v)}%`, label: x > 0 ? 'Rates above growth' : 'Growth above rates', tone: x > 0 ? 'off' : 'on', d: r.d }; } },
-      { key: 'tp', label: '10-year term premium (Kim-Wright, Federal Reserve Board)', series: ['THREEFYTP10'], why: 'The extra yield bond buyers demand to hold long-term Treasuries. A rising premium is the “bad supply/demand picture for the bonds” Dalio warns about.',
+          return { v, value: `${f1(v)}%`, text: quarterLabel(i.d), label: v >= 20 ? 'Squeezing' : v >= 12 ? 'Elevated' : 'Manageable', tone: v >= 20 ? 'off' : 'neutral', d: i.d }; } },
+      { key: 'need', group: 'long', label: 'Money it must raise in a year, as % of revenue', series: ['MTSR133FMS', 'MTSO133FMS', 'TSY_DUE12'], why: 'The deficit plus all the debt that falls due. This is the amount at risk if lenders hesitate. His book said 239%.',
+        calc: (D, date) => { const r = D.sum12('MTSR133FMS', date), o = D.sum12('MTSO133FMS', date), m = D.at('TSY_DUE12', date); if (!r || !o || !m || m.t < toT(date) - 400 * DAY) return null; const v = (o.v - r.v + m.v * 1e3) / r.v * 100;
+          return { v, value: `${v.toFixed(0)}%`, text: `$${(m.v / 1e3).toFixed(1)} trillion falls due within 12 months`, label: v >= 200 ? 'Very high' : v >= 120 ? 'High' : 'Moderate', tone: v >= 200 ? 'off' : 'neutral', d: m.d }; } },
+      { key: 'deficit', group: 'long', label: 'Deficit over 12 months, as % of GDP', series: ['MTSR133FMS', 'MTSO133FMS', 'GDP'], why: 'He wants it at 3% or less.',
+        calc: (D, date) => { const r = D.sum12('MTSR133FMS', date), o = D.sum12('MTSO133FMS', date), g = D.at('GDP', date); if (!r || !o || !g) return null; const v = (o.v - r.v) / 1e3 / g.v * 100;
+          return { v, value: `${f1(v)}%`, text: `${((o.v - r.v) / r.v * 100).toFixed(0)}% of revenue`, label: v > 5 ? 'Large' : v > 3 ? 'Above 3%' : 'Within 3%', tone: v > 5 ? 'off' : v > 3 ? 'neutral' : 'on', d: r.d }; } },
+      { key: 'rg', group: 'long', label: 'Average interest rate on the debt, against growth', series: ['TSY_AVG_RATE', 'GDP', 'DGS10'], why: 'While the economy grows faster than the interest rate, old debt shrinks in proportion. When rates are above growth it feeds on itself.',
+        calc: (D, date) => { const r = D.at('TSY_AVG_RATE', date), g = D.yoy('GDP', date), t = D.at('DGS10', date); if (!r || !g || !t) return null; const x = r.v - g.v;
+          return { v: x, value: `${f1(r.v)}% vs. ${f1(g.v)}%`, text: `New 10-year debt costs ${f1(t.v)}%`, label: x > 0 ? 'Rate above growth' : t.v > g.v ? 'Closing' : 'Growth ahead', tone: x > 0 ? 'off' : t.v > g.v ? 'neutral' : 'on', d: r.d }; } },
+      { key: 'short', group: 'long', label: 'Share of the debt due within a year', series: ['TSY_DUE12', 'TSY_MARKETABLE'], why: 'Governments in trouble borrow for shorter and shorter periods, starting about ten years before the crisis.',
+        calc: (D, date) => { const m = D.at('TSY_DUE12', date), t = D.at('TSY_MARKETABLE', date), m0 = D.at('TSY_DUE12', addMonths(date, -12)), t0 = D.at('TSY_MARKETABLE', addMonths(date, -12)); if (!m || !t || m.t < toT(date) - 400 * DAY) return null; const v = m.v / t.v * 100, c = m0 && t0 && m0.t !== m.t ? v - m0.v / t0.v * 100 : null;
+          return { v, value: `${f1(v)}%`, text: c == null ? '' : `${sg(c, 1)} points in a year`, label: c != null && c >= 2 ? 'Getting shorter' : c != null && c <= -2 ? 'Getting longer' : 'Steady', tone: c != null && c >= 2 ? 'off' : 'neutral', d: m.d }; } },
+      { key: 'fedloss', group: 'long', label: 'Losses the Fed still has to earn back', series: ['RESPPLLOPNWW', 'GDP'], why: 'A small loss is worth noting. A central bank that must print a lot to cover its losses is one of his big red flags.',
+        calc: (D, date) => { const p = D.at('RESPPLLOPNWW', date), g = D.at('GDP', date), q = D.at('RESPPLLOPNWW', addMonths(date, -12)); if (!p || !g) return null; const v = Math.max(0, -p.v / 1e3), y = v / g.v * 100, up = q ? v - Math.max(0, -q.v / 1e3) : 0;
+          return { v: y, value: v < 1 ? 'None' : `$${v.toFixed(0)} billion`, text: v < 1 ? '' : `${f1(y)}% of GDP, ${up > 5 ? 'growing' : up < -5 ? 'shrinking' : 'steady'}`, label: y >= 2.5 ? 'Large' : v < 1 ? 'None' : 'Small', tone: y >= 2.5 ? 'off' : v < 1 ? 'on' : 'neutral', d: p.d }; } },
+      { key: 'hh', group: 'long', label: 'Household debt payments, as % of income', series: ['TDSP', 'CRDQUSAPABIS', 'GDP'], why: 'Healthy households and companies can be taxed to help a weak government. He called them fairly healthy in 2025.',
+        calc: (D, date) => { const p = D.at('TDSP', date), c = D.at('CRDQUSAPABIS', date), g = c && D.at('GDP', isoDate(c.t)); if (!p) return null;
+          return { v: p.v, value: `${f1(p.v)}%`, text: g ? `Household and company debt ${(c.v / g.v * 100).toFixed(0)}% of GDP` : quarterLabel(p.d), label: p.v >= 13 ? 'Stretched' : p.v >= 12 ? 'Moderate' : 'Healthy', tone: p.v >= 13 ? 'off' : p.v >= 12 ? 'neutral' : 'on', d: p.d }; } },
+      { key: 'foreign', group: 'now', label: 'Foreign holdings of Treasuries, 12-month change', series: ['FDHBFIN', 'FYGFDPUN'], why: 'His big red flag is owners selling the debt they already have. Foreign investors usually go first.',
+        calc: (D, date) => { const c = D.pctChg('FDHBFIN', date, 12), f = D.at('FDHBFIN', date), q = f && D.at('FYGFDPUN', isoDate(f.t)), t = f && D.pctChg('FYGFDPUN', isoDate(f.t), 12); if (!c || !q || !t) return null;
+          return { v: c.v, value: `${sg(c.v, 1)}%`, text: `They hold ${(f.v * 1e3 / q.v * 100).toFixed(0)}% of the debt; the debt grew ${f1(t.v)}%`, label: c.v < 0 ? 'Selling' : c.v < t.v - 1 ? 'Buying, but slowly' : 'Buying', tone: c.v < 0 ? 'off' : c.v < t.v - 1 ? 'neutral' : 'on', d: f.d }; } },
+      { key: 'stress', group: 'now', label: 'Long rates up, short rates lagging, dollar down (6 months)', series: ['DGS10', 'DGS2', 'DTWEXBGS'], why: 'All three together are what the start of a government debt crisis looks like in the markets.',
+        calc: (D, date) => { const l = D.chg('DGS10', date, 6), sh = D.chg('DGS2', date, 6), u = D.pctChg('DTWEXBGS', date, 6); if (!l || !sh || !u) return null; const n = (l.v > 0) + (l.v > sh.v) + (u.v < 0), hit = n === 3;
+          return { v: n, value: `${n} of 3`, text: `10-year ${sg(l.v)}, 2-year ${sg(sh.v)}, dollar ${sg(u.v, 1)}%`, label: hit ? 'Warning' : n === 2 ? 'Partly' : 'Not seen', tone: hit ? 'off' : 'neutral', d: l.d }; } },
+      { key: 'fedbuy', group: 'now', label: 'Treasuries held by the Fed, 12-month change', series: ['TREAST', 'GDP'], why: 'A central bank that keeps buying government debt is an early flag. Large purchases to push real rates down would be a big one.',
+        calc: (D, date) => { const c = D.chg('TREAST', date, 12), g = D.at('GDP', date), p = D.at('TREAST', date); if (!c || !g) return null; const y = c.v / 1e3 / g.v * 100;
+          return { v: y, value: `${c.v >= 0 ? '+' : '−'}$${Math.abs(c.v / 1e3).toFixed(0)} billion`, text: `${sg(y, 1)}% of GDP; it holds $${(p.v / 1e6).toFixed(1)} trillion`, label: y >= 1 ? 'Buying' : y <= -0.2 ? 'Shrinking' : 'Steady', tone: y >= 1 ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'tp', group: 'now', label: 'Extra yield for lending long (term premium)', series: ['THREEFYTP10'], why: 'It rises when there are too many bonds for the buyers.',
         calc: (D, date) => { const p = D.at('THREEFYTP10', date), c = D.chg('THREEFYTP10', date, 12); if (!p) return null;
-          return { value: `${f2(p.v)}%`, text: c ? `${sg(c.v)} pts in a year · ${monthLabel(p.d)}` : monthLabel(p.d), label: p.v >= 1 ? 'High' : p.v >= 0.3 ? 'Positive' : p.v < 0 ? 'Negative' : 'Low', tone: c && c.v > 0.3 ? 'off' : 'neutral', d: p.d }; } },
-      { key: 'stress', label: 'Late-cycle bond pattern: long rates up, dollar down (6 months)', series: ['DGS10', 'DGS2', 'DTWEXBGS'], why: 'Dalio says the final stage shows up as long-term rates rising faster than short rates while the currency weakens at the same time.',
-        calc: (D, date) => { const l = D.chg('DGS10', date, 6), sh = D.chg('DGS2', date, 6), u = D.pctChg('DTWEXBGS', date, 6); if (!l || !sh || !u) return null; const steep = l.v - sh.v, hit = l.v > 0 && steep > 0 && u.v < 0;
-          return { value: hit ? 'Present' : 'Absent', text: `10-yr ${sg(l.v)} pts vs. 2-yr ${sg(sh.v)} pts; dollar ${sg(u.v, 1)}%`, label: hit ? 'Warning' : l.v > 0 && steep > 0 ? 'Partly' : 'Not seen', tone: hit ? 'off' : 'neutral', d: l.d }; } },
-      { key: 'real', label: 'Real 10-year interest rate (TIPS)', series: ['DFII10'], why: 'High real rates make debt expensive; deeply negative real rates are a sign of money printing.',
-        calc: (D, date) => { const p = D.at('DFII10', date); if (!p) return null;
-          return { value: `${f2(p.v)}%`, text: monthLabel(p.d), label: p.v >= 2 ? 'Restrictive' : p.v < 0 ? 'Negative' : 'Moderate', tone: 'neutral', d: p.d }; } },
-      { key: 'hh', label: 'Household debt payments as % of income', series: ['TDSP'], why: 'Private-sector debt strain; it was very high before 2008.',
-        calc: (D, date) => { const p = D.at('TDSP', date); if (!p) return null;
-          return { value: `${f2(p.v)}%`, text: quarterLabel(p.d), label: p.v >= 12 ? 'Stretched' : p.v >= 10 ? 'Moderate' : 'Low', tone: p.v >= 12 ? 'off' : 'on', d: p.d }; } },
-      { key: 'fedbs', label: 'Fed balance sheet (1-year change)', series: ['WALCL'], why: 'Big balance-sheet growth is how central banks print money late in a debt cycle.',
-        calc: (D, date) => { const p = D.at('WALCL', date), c = D.pctChg('WALCL', date, 12); if (!p || !c) return null;
-          return { value: `$${f2(p.v)}T`, text: `${sg(c.v, 1)}% in a year`, label: c.v > 5 ? 'Expanding' : c.v < -5 ? 'Shrinking' : 'Steady', tone: 'neutral', d: p.d }; } },
-      { key: 'infl', label: 'Core inflation (core PCE, y/y)', series: ['PCEPILFE'], why: 'Inflation is how heavy debts are often eroded.',
-        calc: (D, date) => { const p = D.yoy('PCEPILFE', date); if (!p) return null;
-          return { value: `${f2(p.v)}%`, text: monthLabel(p.d), label: p.v > 2.5 ? 'Above target' : 'Near target', tone: p.v > 2.5 ? 'off' : 'neutral', d: p.d }; } },
+          return { v: p.v, value: `${f2(p.v)}%`, text: c ? `${sg(c.v)} points in a year` : monthLabel(p.d), label: p.v >= 1.5 ? 'High' : c && c.v > 0.3 ? 'Rising' : p.v < 0 ? 'Negative' : 'Normal', tone: p.v >= 1.5 || (c && c.v > 0.3) ? 'off' : 'neutral', d: p.d }; } },
+      { key: 'real', group: 'now', label: 'Real 10-year interest rate', series: ['DFII10'], why: 'He calls it the most important number in finance. About 2% has been fair to both sides over the past century.',
+        calc: (D, date) => { const p = D.at('DFII10', date), c = D.chg('DFII10', date, 12); if (!p) return null;
+          return { v: p.v, value: `${f2(p.v)}%`, text: c ? `${sg(c.v)} points in a year` : monthLabel(p.d), label: p.v > 3 ? 'Hard on borrowers' : p.v < 1 ? 'Hard on lenders' : 'Normal range', tone: p.v > 3 || p.v < 1 ? 'off' : 'on', d: p.d }; } },
+      { key: 'infl', group: 'now', label: 'Inflation: core PCE, and what bond buyers expect', series: ['PCEPILFE', 'T10YIE'], why: 'High inflation makes it hard for the central bank to help.',
+        calc: (D, date) => { const p = D.yoy('PCEPILFE', date), x = D.at('T10YIE', date); if (!p) return null;
+          return { v: p.v, value: `${f1(p.v)}%`, text: x ? `Next ten years: ${f1(x.v)}% a year` : monthLabel(p.d), label: p.v > 3 || (x && x.v > 3) ? 'High' : p.v > 2.5 ? 'Above target' : 'Near target', tone: p.v > 3 || (x && x.v > 3) ? 'off' : p.v > 2.5 ? 'neutral' : 'on', d: p.d }; } },
+      { key: 'baa', group: 'now', label: 'Extra yield on medium-grade company bonds', series: ['BAA10YM'], why: 'It widens when lenders get nervous.',
+        calc: (D, date) => { const p = D.at('BAA10YM', date); if (!p) return null;
+          return { v: p.v, value: `${f2(p.v)}%`, text: monthLabel(p.d), label: p.v >= 3 ? 'Stressed' : p.v >= 2.2 ? 'Uneasy' : 'Calm', tone: p.v >= 3 ? 'off' : p.v >= 2.2 ? 'neutral' : 'on', d: p.d }; } },
     ],
   },
 };
@@ -317,7 +330,7 @@ export async function playbookSnapshot(env) {
   const dr = PLAYBOOKS['druckenmiller-checklist'], da = PLAYBOOKS['dalio-debt-cycle'], ac = PLAYBOOKS['ackman-hedge-triggers'], di = PLAYBOOKS['dimon-stress-test'], gr = PLAYBOOKS['graham-market-check'];
   const ids = [...new Set([...dr.series, ...da.series, ...ac.series, ...di.series])];
   const [m, q, lq, gm] = await Promise.all([
-    rpc(env, 'tt_obs', { p_ids: ids, p_start: addMonths(today, -16), p_monthly: true }).catch(() => ({})),
+    rpc(env, 'tt_obs', { p_ids: ids, p_start: addMonths(today, -30), p_monthly: true }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: addMonths(today, -36), p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD'], p_start: addMonths(today, -14), p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: gr.series, p_start: addMonths(today, -gr.lookback - 3), p_monthly: true }).catch(() => ({})),

@@ -58,7 +58,7 @@ ${brk ? berkshireStudy(d) : ''}
     title: brk ? `Berkshire Hathaway Portfolio (${q}): Warren Buffett’s Company, 13F Holdings | ${SITE_NAME}` : `${who}${d.name} Portfolio (${q}): Latest 13F Holdings | ${SITE_NAME}`,
     description: `${d.name}${brk ? ', the company Warren Buffett built,' : d.person ? ` (${d.person})` : ''} held ${moneyWords(d.total_value)} in ${d.n_positions} US stocks at the end of ${q}${top ? `, led by ${top}` : ''}. New buys, sales and full holdings from SEC filings.`,
     canonical: `${origin}${investorLink(slug)}`, body,
-    scripts: `<script src="/investor.js" defer></script>${brk ? '<script src="/books.js?v=5" defer></script>' : ''}`,
+    scripts: `<script src="/investor.js" defer></script>${brk ? '<script src="/books.js?v=6" defer></script>' : ''}`,
   }), { maxAge: 3600 });
 }
 function notFound() {

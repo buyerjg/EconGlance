@@ -235,7 +235,7 @@ table.narrow-table { max-width: 360px; }
 .num-big { font-family: var(--serif); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 4px; }
 table.playbook th[scope=row] { width: 42%; white-space: normal; font-weight: 600; color: var(--fg); font-size: 15px; }
 table.playbook tr.changed { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.quick-links a { margin-right: 12px; font-size: 14px; } .quick-links a.active { font-weight: 700; text-decoration: underline; }
+.quick-links a { margin-right: 12px; font-size: 14px; display: inline-block; } .quick-links a.active { font-weight: 700; text-decoration: underline; }
 
 /* 404 */
 .notfound { padding: 30px 0; }
