@@ -498,12 +498,13 @@ EXTRA_YEARS = {'interest': ['InterestExpense', 'InterestExpenseNonoperating', 'I
 def extra_balances(today):
     """{cik: {metric: [(date, value), ...]}} for the last nine quarter-ends. The first tag of each list wins."""
     q0 = 4 * today.year + (today.month - 1) // 3
-    qs = [f'CY{q // 4}Q{q % 4 + 1}I' for q in range(q0 - 9, q0)]
+    qs = lambda lo, hi: [f'CY{q // 4}Q{q % 4 + 1}I' for q in range(q0 - lo, q0 - hi)]  # noqa: E731
     out = {}
-    for metric, names in EXTRA_TAGS.items():
+    # current assets three years before the latest annual report, which fin_raw does not keep
+    for metric, names in {**EXTRA_TAGS, 'ca_old': ['AssetsCurrent']}.items():
         got = {}
         for name in names:
-            for p in qs:
+            for p in (qs(19, 11) if metric == 'ca_old' else qs(9, 0)):
                 resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/USD/{p}.json')
                 if resp.status_code != 200:
                     if resp.status_code != 404:
@@ -720,8 +721,8 @@ def book_rows(conn, extra, yearly=None, dodd=None):
         ly = [y for y in ys7 if l_.get(y)]
         owed = lambda y: at(y, 'liabilities') if at(y, 'liabilities') is not None else (asst[y] - eq[y] if asst.get(y) is not None and eq.get(y) is not None else None)  # noqa: E731
         then = None
-        if n >= 4 and at(y3, 'current_assets', 45) is not None and owed(y3) is not None and sh.get(y3):
-            then = (at(y3, 'current_assets', 45) - owed(y3)) / sh[y3]
+        if n >= 4 and at(y3, 'ca_old', 45) is not None and owed(y3) is not None and sh.get(y3):
+            then = (at(y3, 'ca_old', 45) - owed(y3)) / sh[y3]
         gw = [at(y1, k, 45) for k in ('goodwill', 'intangibles')]
         dodd.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, ys[0], r(now / 1e6, 2), m(rev(y1)), m(ni(y1)),
                      [r(eps.get(y), 3) for y in ys], m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(owed(y1)), m(eq[y1]),
