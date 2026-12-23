@@ -94,7 +94,7 @@ const chips = (name, label, items) => `<fieldset class="ec-f"><legend>${label}</
 export async function onRequestGet({ env, request }) {
   const url = new URL(request.url), now = Date.now(), today = nyDay(now);
   let evs = [], live = true;
-  try { evs = shape(await rpc(env, 'tt_calendar', { p_back: 28 }, { fresh: 60 }), now); } catch (err) { /* dates below still work */ }
+  try { evs = shape(await rpc(env, 'tt_calendar', { p_back: 28 }, { fresh: 60, swr: 240 }), now); } catch (err) { /* dates below still work */ }
   // The database is unreachable: show the dates we keep in the code, without results.
   if (!evs.length) { live = false; evs = events().map((x) => { const ms = eastern(x.d, x.tm); return { id: `${x.d}|${x.name}`, k: '', ms, day: x.d, time: nyTime(ms), c: x.kind, imp: 3, link: x.link, name: x.name, note: '', rows: [], past: ms <= now, done: true }; }); }
 

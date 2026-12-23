@@ -18,7 +18,8 @@ async function cacheKey(fn, body) {
 }
 
 // fresh: seconds a cached copy counts as current (default 5 minutes).
-export async function rpc(env, fn, args = {}, { fresh = FRESH_S } = {}) {
+// swr: how old a copy may be and still be shown while a new one loads (shorter where minutes matter).
+export async function rpc(env, fn, args = {}, { fresh = FRESH_S, swr = SWR_MAX_S } = {}) {
   if (!env.SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY is not set');
   const body = JSON.stringify(args);
   const cache = !WRITES.test(fn) && typeof caches !== 'undefined' ? caches.default : null;
@@ -53,8 +54,8 @@ export async function rpc(env, fn, args = {}, { fresh = FRESH_S } = {}) {
   if (stale) {
     const age = Date.now() - Number(stale.headers.get('x-fetched') || 0);
     if (age < fresh * 1000) return stale.json();
-    // Copy under an hour old: answer with it now and refresh it in the background (stale-while-revalidate).
-    if (age < SWR_MAX_S * 1000 && typeof env.__waitUntil === 'function') {
+    // Copy under an hour old (or swr): answer with it now and refresh it in the background (stale-while-revalidate).
+    if (age < swr * 1000 && typeof env.__waitUntil === 'function') {
       env.__waitUntil(load().catch(() => {}));
       return stale.json();
     }
