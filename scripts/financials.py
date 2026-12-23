@@ -670,8 +670,9 @@ DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'n
 #   bbn, yrs     years with share buybacks, and years on file;  shch  change in the share count over the record, %
 #   rnda  research spending of the past five years not yet written off, straight line, $
 #   fms   free cash flow after stock pay, % of sales in a typical year
+#   now   sales of the newest quarter times four, % of the last fiscal year: far below 100 after a spinoff or a sale
 #   roca  return on capital in a typical year with research treated as an investment, %
-MODERN_COLS = ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'fms', 'roca']
+MODERN_COLS = ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'fms', 'roca', 'now']
 
 
 def add_modern(data, modern, cols=MODERN_COLS):
@@ -707,6 +708,9 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
                        and abs(q.val) >= 0.1 and n.val * q.val > 0 order by n.cik, n.end_date desc""")
         for cik, d, ni, e in cur:
             last[cik] = (d, float(ni) / float(e))
+        cur.execute("""select distinct on (cik) cik, end_date, val from fv where metric = 'revenue' and period ~ '^CY[0-9]{4}Q[0-9]$'
+                       and end_date is not null order by cik, end_date desc""")
+        lastq = {cik: (d, float(v)) for cik, d, v in cur}
         cur.execute("""select l.cik, l.ticker, l.name, l.fy_period, l.fy_end, l.revenue, s.streak, s.last_year from company_latest l
                        left join dividend_stats s using (cik) where l.kind = 'company' and l.revenue is not null""")
         base = cur.fetchall()
@@ -894,7 +898,8 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
                            n0(owe - (cash or 0) - (sec_ or 0)) if owe is not None and not fin else None,
                            n0(mean([fcf[y] for y in k3])) if n >= 3 and all(y in fcf for y in k3) else None, n0(mean([sbc_.get(y, 0.0) for y in k3])),
                            sum(1 for v in cfo.values() if v > 0), len(cfo), len(bb_), n, r(chg), n0(stock(y1)) or None,
-                           r(mid([100 * (fcf[y] - sbc_.get(y, 0.0)) / rev(y) for y in ys if y in fcf and rev(y) > 0])), r(mid(roca)) if len(roca) >= 5 else None]
+                           r(mid([100 * (fcf[y] - sbc_.get(y, 0.0)) / rev(y) for y in ys if y in fcf and rev(y) > 0])), r(mid(roca)) if len(roca) >= 5 else None,
+                           r(400 * lastq[cik][1] / rev(y1), 0) if cik in lastq and fy_end and lastq[cik][0] > fy_end and rev(y1) > 0 else None]
         if cap is None:
             continue
         # Outsiders page (functions/_outsiders.js): ten years of cash, where it went, and what was paid for the company's own shares.
@@ -997,13 +1002,13 @@ def main():
     pack = lambda x: json.dumps(_clean(x), separators=(',', ':'), default=str).encode()  # noqa: E731
     dodd_list, cap_list, modern, now = [], [], {}, dt.date.today()
     book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern)
-    books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms']))
+    books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms', 'now']))
     log('book rows', len(book_data['rows']), len(books), 'bytes')
-    graham = pack(add_modern(graham_rows(conn), modern, ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda']))
+    graham = pack(add_modern(graham_rows(conn), modern, ['cov', 'nd', 'fcf3', 'sbc3', 'cfon', 'cfoy', 'bbn', 'yrs', 'shch', 'rnda', 'now']))
     log('graham rows', len(json.loads(graham)['rows']), len(graham), 'bytes')
-    munger = pack(add_modern(munger_rows(conn), modern, ['nd', 'sbc3', 'rnda', 'roca']))
+    munger = pack(add_modern(munger_rows(conn), modern, ['nd', 'sbc3', 'rnda', 'roca', 'now']))
     log('munger rows', len(json.loads(munger)['rows']), len(munger), 'bytes')
-    dodd = pack(add_modern({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}, modern, ['nd', 'fcf3']))
+    dodd = pack(add_modern({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}, modern, ['nd', 'fcf3', 'now']))
     log('dodd rows', len(dodd_list), len(dodd), 'bytes')
     cap = json.dumps(_clean({'cols': CAP_COLS, 'built': dt.date.today().isoformat(), 'rows': cap_list}), separators=(',', ':'), default=str).encode()
     log('capital rows', len(cap_list), len(cap), 'bytes')
