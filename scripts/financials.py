@@ -718,11 +718,13 @@ def add_modern(data, modern, cols=MODERN_COLS):
 # One row per company for the Buffett stock test, the Greenwald, Greenblatt and Schilit pages (functions/_quality.js). $ millions.
 # Lists run from the oldest to the latest fiscal year: up to ten years for flows and equity, four for the balance sheet.
 QUAL_COLS = ['t', 'cik', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'fin', 'util', 'rev', 'gp', 'sga', 'rnd', 'op', 'int', 'ni', 'da', 'cfo', 'capex', 'eq', 'taxr',
-             'rec', 'inv', 'pay', 'cogs', 'assets', 'ppe', 'gwi', 'dep', 'deals', 'spec', 'ca', 'cl', 'cash', 'secs', 'std', 'ltd', 'liab', 'kept', 'made', 'px']
+             'rec', 'inv', 'pay', 'cogs', 'assets', 'ppe', 'gwi', 'dep', 'deals', 'spec', 'ca', 'cl', 'cash', 'secs', 'std', 'ltd', 'liab', 'kept', 'made', 'px',
+             'dps', 'div', 'bb', 'iss', 'ltd0', 'streak', 'dl']
 
 
-def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=None):
-    """head: ticker, cik, name, fiscal year, its end, number of years. a: yearly figures by year, z: extra yearly figures, at: balance-sheet lookup."""
+def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=None, pays=None):
+    """head: ticker, cik, name, fiscal year, its end, number of years. a: yearly figures by year, z: extra yearly figures, at: balance-sheet lookup.
+    pays: dividends a share (today's shares), dividends, buybacks and shares sold by year, last year's debt, years of raises, last year with a dividend."""
     m = lambda v: None if v is None else round(v / 1e6, 1) if abs(v) < 1e9 else round(v / 1e6)  # noqa: E731
     x = lambda k, y: z.get(k, {}).get(y)  # noqa: E731
 
@@ -771,7 +773,8 @@ def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=N
                    f(lambda y: a[y]['net_income']), f(da), f(lambda y: a[y].get('op_cash_flow')), f(lambda y: neg(a[y].get('capex'))), f(lambda y: eq.get(y)),
                    None if taxr is None else round(taxr, 1), b('receivables'), b('inventory'), b('payables'), [m(cogs(y)) for y in y4], [m(at(y, 'assets')) for y in y4], b('ppe'),
                    [m(sum(both(y))) if both(y) else None for y in y4], [m(dep(y)) for y in y4], [m(neg(x('deals', y))) for y in y4], spec if any(spec) else None,
-                   m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(at(y1, 'cash')), m(at(y1, 'securities', 45)), m(now), m(ltd), m(at(y1, 'liabilities')), m(kept), m(made), px]
+                   m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(at(y1, 'cash')), m(at(y1, 'securities', 45)), m(now), m(ltd), m(at(y1, 'liabilities')), m(kept), m(made), px,
+                   pays[0] if any(pays[0]) else None, *[[m(v) for v in q] if any(q) else None for q in pays[1:4]], m(pays[4]), pays[5], pays[6]]
 
 
 def industry_codes(old, ciks):
@@ -1050,7 +1053,9 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
                     m(at(y0, 'long_term_debt') if at(y0, 'long_term_debt') is not None else at(y0, 'ltd_lease')), m(ltd), r(growth(eps.get)),
                     r(growth(lambda y: fcf[y] / sh[y] if y in fcf and y in sh else None)), m(v0), m(v1), r(vg), m(kept), m(made), int(fin)])
         if qual is not None:
-            qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made, (sic or {}).get(str(cik)), (tape or {}).get(str(cik))))
+            qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made, (sic or {}).get(str(cik)), (tape or {}).get(str(cik)),
+                                    ([r(a[y]['dps'] / f[y], 3) if (a[y].get('dps') or 0) > 0 and y in f else None for y in ys], [divs.get(y) for y in ys], [bb[y] for y in ys], [iss.get(y) for y in ys],
+                                     at(yp, 'long_term_debt') if at(yp, 'long_term_debt') is not None else at(yp, 'ltd_lease'), streak, div_last)))
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
