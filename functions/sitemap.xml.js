@@ -47,12 +47,13 @@ const SECTIONS = {
 // pages without one get no lastmod. Articles use their own date. The index carries the newest date of each section,
 // which tells Google to read that section again (it had left "pages" unread for 12 days in December 2026).
 const CHANGED = {
-  '/economic-calendar': '2026-12-23', '/cd-rates': '2026-12-22', '/savings-rates': '2026-12-22', '/send-money-abroad': '2026-12-22', '/net-worth-by-age': '2026-12-23',
-  '/playbooks': '2026-12-23', '/playbooks/fisher-15-points': '2026-12-22', '/playbooks/damodaran-value-calculator': '2026-12-22',
+  '/economic-calendar': '2026-12-24', '/13f': '2026-12-24', '/cd-rates': '2026-12-22', '/savings-rates': '2026-12-22', '/send-money-abroad': '2026-12-22', '/net-worth-by-age': '2026-12-23',
+  '/playbooks': '2026-12-24', '/playbooks/fisher-15-points': '2026-12-22', '/playbooks/damodaran-value-calculator': '2026-12-22',
   ...Object.fromEntries(['buffett-indicator', 'buffett-stock-test', 'buffett-look-through-earnings', 'dalio-debt-cycle', 'graham-market-check', 'graham-stock-screen', 'graham-dodd-stock-test',
     'munger-stock-screen', 'munger-decision-checklist', 'lynch-stock-sorter', 'pabrai-bet-calculator', 'bogle-cost-calculator', 'bogle-fund-checkup', 'dorsey-10-minute-test', 'marks-market-temperature',
     'outsiders-ceo-scorecard', 'ltcm-leverage-test', 'schwed-advice-check', 'bengen-4-percent-rule', 'greenwald-earnings-power-value', 'greenblatt-magic-formula', 'greenblatt-special-situations',
     'schilit-red-flags', 'klarman-margin-of-safety', 'oneil-short-selling-check', 'soros-boom-bust-test'].map((p) => [`/playbooks/${p}`, '2026-12-23'])),
+  ...Object.fromEntries(['mauboussin-expectations-calculator', 'oshaughnessy-strategy-score', 'peters-dividend-test', 'seyhun-insider-buying-test', 'ellis-spending-cycle', 'buffett-indicator', 'bengen-4-percent-rule', 'fed-liquidity'].map((p) => [`/playbooks/${p}`, '2026-12-24'])),
 };
 
 export async function onRequestGet(context) {

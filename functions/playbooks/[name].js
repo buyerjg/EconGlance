@@ -27,12 +27,18 @@ import { klarmanSafety } from '../_klarman.js';
 import { oneilShort } from '../_oneil.js';
 import { sorosBoom } from '../_soros.js';
 import { magicFormula, specialSituations } from '../_greenblatt.js';
+import { expectations } from '../_expect.js';
+import { strategyScore } from '../_score.js';
+import { dividendTest } from '../_dividend_test.js';
+import { insiderTest } from '../_seyhun.js';
+import { spendingCycle } from '../_ellis.js';
 
 const PAGES = {
   'graham-stock-screen': grahamScreen, 'buffett-look-through-earnings': lookThrough, 'munger-stock-screen': mungerScreen, 'munger-decision-checklist': mungerChecklist,
   'lynch-stock-sorter': lynchSorter, 'fisher-15-points': fisherPoints, 'pabrai-bet-calculator': pabraiBet, 'bogle-cost-calculator': bogleCosts,
   'dorsey-10-minute-test': dorseyPage, 'marks-market-temperature': marksTemperature, 'damodaran-value-calculator': damodaranValue,
   'graham-dodd-stock-test': doddPage, 'outsiders-ceo-scorecard': outsidersPage, 'ltcm-leverage-test': ltcmTest, 'bogle-fund-checkup': bogleFund, 'schwed-advice-check': schwedCheck, 'dalio-debt-cycle': dalioPage, 'bengen-4-percent-rule': bengenRule, 'buffett-stock-test': buffettTest, 'greenwald-earnings-power-value': greenwaldValue, 'schilit-red-flags': schilitFlags, 'klarman-margin-of-safety': klarmanSafety, 'oneil-short-selling-check': oneilShort, 'soros-boom-bust-test': sorosBoom, 'greenblatt-magic-formula': magicFormula, 'greenblatt-special-situations': specialSituations,
+  'mauboussin-expectations-calculator': expectations, 'oshaughnessy-strategy-score': strategyScore, 'peters-dividend-test': dividendTest, 'seyhun-insider-buying-test': insiderTest, 'ellis-spending-cycle': spendingCycle,
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
@@ -100,7 +106,7 @@ ${pb.notTracked && pb.notTracked.length ? `<h2>Not tracked here</h2><ul class="l
 async function buffett(env, url) {
   const [obs, now, pf] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: ['NCBEILQ027S', 'GDP'], p_start: '1950-01-01', p_monthly: false }).catch(() => ({})),
-    rpc(env, 'tt_obs', { p_ids: ['BOGZ1FA106121075Q', 'DGS10'], p_start: addMonths(isoDate(Date.now()), -20), p_monthly: true }).catch(() => ({})),
+    rpc(env, 'tt_obs', { p_ids: ['BOGZ1FA106121075Q', 'DGS10', 'DFII10'], p_start: addMonths(isoDate(Date.now()), -20), p_monthly: true }).catch(() => ({})),
     rpc(env, 'tt_obs', { p_ids: ['NFCPATAX', 'B933RC1Q027SBEA'], p_start: '1950-01-01', p_monthly: false }).catch(() => ({})),
   ]);
   const s = buffettSeries(obs);
@@ -134,6 +140,14 @@ ${twins([
   ], 'Buffett, 2001')}
 <div class="table-wrap"><table class="tw-sum fit"><thead><tr><th>Quarter</th><th class="num">Ratio</th><th class="num">Without profits from abroad</th><th class="num">Profits, % of GDP</th><th class="num">Price of $1 of profit</th></tr></thead><tbody>${['1968-10-01', '2000-01-01', A0.d, '2007-07-01', '2009-01-01', '2021-10-01', Z.d].map((d) => cut.find((x) => x.d === d)).filter(Boolean).map((x) => `<tr><th scope="row">${q1(x)}</th><td class="num">${pc0(x.v)}</td><td class="num">${pc0(x.home)}</td><td class="num">${x.part.toFixed(1)}%</td><td class="num">$${x.price.toFixed(0)}</td></tr>`).join('')}</tbody></table></div>
 <p class="note">Do not hold the adjusted ratio against Buffett’s marks of 70% and 200%, which belong to the original. Profits are after tax, for US nonfinancial companies, and profits from abroad are what all US companies received from the rest of the world, quarterly since 2001 (both from the Bureau of Economic Analysis). Some of the foreign profits belong to banks, so the true adjustment is a little smaller. We assume investors pay the same for a dollar earned abroad as for one earned at home.</p>` : '';
+  // The case against: how often the ratio has been above its own average up to that quarter since 1995, and what a dollar of profit pays against TIPS.
+  let run = 0; const above = s.map(([, v], i) => { run += v; return v > run / (i + 1); }), since = s.map((x, i) => [x[0], above[i]]).filter(([d]) => d >= '1995-01-01'), hot = since.filter((x) => x[1]).length;
+  const real = (now.DFII10 || []).slice(-1)[0], pays = Z && Z.price > 0 ? 100 / Z.price : null;
+  const against = `<h2 id="against">The case against this indicator</h2>
+<p>Jeremy Siegel, who wrote Stocks for the Long Run, says plainly that this ratio is not a good one. He has two reasons. Many partnerships, above all in finance, have turned into listed companies, which adds market value without adding anything to the economy. And American companies now earn almost half of their profits abroad. ${two ? 'We <a href="#now">tested the second one</a>: it explains part of the high reading, not all of it.' : ''}</p>
+<p>The record is on his side too. ${hot === since.length ? `Since 1995 the ratio has been above its own average up to that point in <strong>every one of the ${since.length} quarters</strong>, even at the bottom of the financial crisis.` : `Since 1995 the ratio has been above its own average up to that point in <strong>${hot} of ${since.length} quarters</strong>.`} Anyone who had waited for it to look cheap would have missed most of the rise. A cousin of this ratio, the price divided by ten years of earnings (CAPE), did no better: Siegel finds that stocks beat its ten-year forecast in all but four months between 1981 and 2021, and that it called the market overvalued again in May 2009, two months after the low.</p>
+${pays && real ? `<p>He prefers to compare what stocks earn with what a bond pays after inflation. At the top in 2000, stocks earned just over 3% and inflation-protected Treasuries paid over 4%, which was a clear warning. By our measure companies now earn about <strong>${pays.toFixed(1)}%</strong> of their market value, and 10-year TIPS pay <strong>${(+real[1]).toFixed(1)}%</strong>. ${pays - real[1] < 0 ? 'That is the same warning as in 2000.' : pays - real[1] < 2 ? 'Stocks still earn more, but the gap is thin.' : 'Stocks still earn clearly more.'}</p>` : ''}
+<p>So use the ratio for what it is: a sign that the next ten years will probably pay less than the last ten. It does not tell you when.</p>`;
   const chart = s.filter(([d]) => d >= '1970-01-01').map(([d, v]) => [d.slice(0, 7), +v.toFixed(1)]);
 
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Warren Buffett</p>
@@ -148,6 +162,7 @@ ${twins([
 <section class="chart-box pb-chart" data-points='${e(JSON.stringify(chart))}' data-unit="%" aria-label="Buffett Indicator since 1970"><div class="legend"><span><i style="background:var(--accent)"></i>Stock market value as % of GDP</span><span><i style="background:var(--muted)"></i>Long-run average</span></div><div class="chart" data-avg="${avg.toFixed(1)}"></div></section>
 ${marks.length ? `<h2>Past turning points</h2><ul class="mini">${marks.map(([l, v]) => `<li><span>${e(l)}</span><span>${v.toFixed(0)}%</span></li>`).join('')}</ul>` : ''}
 ${two}
+${against}
 <h2>What it measures</h2>
 <p>In a <a href="https://fortune.com/2001/12/10/warren-buffett-stock-market/" rel="noopener" target="_blank">2001 essay in Fortune</a>, Warren Buffett (1930–2026) said the ratio of the stock market’s total value to the size of the economy was probably the best single measure of where valuations stand. The idea is simple: over long periods, company values cannot grow much faster than the economy that produces their profits. A high reading means investors are paying a lot for each dollar of economic output.</p>
 <p>He gave two marks. Buying at 70% to 80% was likely to work out well. Buying near 200%, he warned, was “playing with fire.” His own chart counted every listed US company and showed 133% when he wrote${more.was ? `; ours was ${more.was.toFixed(0)}% that quarter` : ''}, so read his marks as rough guides here.</p>
@@ -157,14 +172,14 @@ ${more.sum10}
 ${more.fore}
 ${more.did}
 <h2>How we calculate it</h2>
-<p class="note">Market value of US nonfinancial corporate equities (Federal Reserve Financial Accounts, Z.1, series NCBEILQ027S) divided by nominal GDP (BEA), both quarterly. Other sites use a total stock market index instead, which gives somewhat different levels; the trend is similar. Updated when the Fed publishes new quarterly data, about 10 weeks after each quarter. ${INDICATOR_SOURCES}</p>
+<p class="note">Market value of US nonfinancial corporate equities (Federal Reserve Financial Accounts, Z.1, series NCBEILQ027S) divided by nominal GDP (BEA), both quarterly. Other sites use a total stock market index instead, which gives somewhat different levels; the trend is similar. Updated when the Fed publishes new quarterly data, about 10 weeks after each quarter. The case against it is based on Stocks for the Long Run, sixth edition, by Jeremy Siegel (McGraw-Hill, 2023), pages 143 to 149. ${INDICATOR_SOURCES}</p>
 <p><a href="/playbooks/buffett-look-through-earnings">What your own stocks earned for you</a> · <a href="/investor/berkshire-hathaway">Berkshire Hathaway’s portfolio</a> · <a href="/playbooks/marks-market-temperature">The market temperature</a></p>`;
   return html(page({
     title: `Buffett Indicator today: ${last[1].toFixed(0)}% (${quarterLabel(last[0])}) | ${SITE_NAME}`,
     description: `The Buffett Indicator (stock market value to GDP) is ${last[1].toFixed(0)}% as of ${quarterLabel(last[0])}, higher than ${pctile}% of quarters since 1950. Chart and history from Federal Reserve data.`,
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
-    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=10" defer></script>',
+    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=11" defer></script>',
   }), { maxAge: 3600 });
 }
 
@@ -185,6 +200,18 @@ async function liquidity(env, url) {
   const lede = `Net liquidity — the Federal Reserve’s balance sheet minus the cash the Treasury keeps at the Fed and money parked in the Fed’s overnight reverse-repo facility — was ${T(last.net)} in the week of ${day(last.d)}. It has been ${dir} over the past three months (${B(ch(13))}) and is ${B(ch(52))} from a year earlier. The peak was ${T(peak.net)} in ${monthLabel(peak.d)}.`;
   const rows = [['Fed balance sheet (total assets)', 'bs'], ['minus Treasury General Account', 'tga'], ['minus overnight reverse repos', 'rrp'], ['= Net liquidity', 'net']]
     .map(([n, k]) => `<tr${k === 'net' ? ' class="changed"' : ''}><td>${e(n)}</td><td class="num"><strong>${T(last[k])}</strong></td><td class="num">${B(last[k] - back(4)[k])}</td><td class="num">${B(last[k] - back(13)[k])}</td><td class="num">${B(last[k] - back(52)[k])}</td></tr>`).join('');
+  // Which part did it: each one's push on net liquidity over 13 weeks (Treasury cash and reverse repos work the other way round).
+  const was = back(13), push = [['bs', last.bs - was.bs, 'the Fed’s own balance sheet', last.bs > was.bs ? 'The Fed bought more than it let run off, which adds bank reserves.' : 'The Fed let bonds run off, which takes bank reserves away.'], ['tga', was.tga - last.tga, 'the Treasury’s account', last.tga > was.tga ? 'The Treasury collected more than it spent. Taxes and bond sales move money from banks into its account at the Fed.' : 'The Treasury spent its cash down, which moves money back into banks.'], ['rrp', was.rrp - last.rrp, 'reverse repos', last.rrp > was.rrp ? 'Money market funds parked more at the Fed, usually because they found nothing better to buy.' : 'Money market funds took cash back out to buy Treasury bills and lend.']].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const main = `<p><strong>Over the past three months ${push[0][2]} did most of the work (${B(push[0][1])}).</strong> ${push[0][3]}</p>`;
+  const WATCH = [
+    ['The statement, on decision day at 2:00 pm ET', 'Put it next to the last one. Every word is weighed, so a word that has gone is the news.'],
+    ['The press conference, 2:30 pm', 'The least edited thing the Fed does. Watch what the chair will not rule out.'],
+    ['The dot plot: March, June, September, December', 'Where each official sees rates at year-end. It is a mood, not a promise: in December 2021 the middle dot for the end of 2022 was below 1%. Rates ended that year above 4%.'],
+    ['The minutes, three weeks later', 'Look for the counting words: a couple, several, most, a majority. Small technical changes often show up here first.'],
+    ['The balance sheet, Thursdays at 4:30 pm', 'What this page is built on.'],
+    ['Speeches', 'The chair, the vice chair and the president of the New York Fed count most. When someone known for wanting low rates turns against them, or the other way round, pay attention.'],
+    ['An interview nobody had planned', 'Usually a correction: the Fed thinks markets have misunderstood it.'],
+  ];
   const chart = lineChart([{ name: 'Net liquidity', points: S.map((x) => [x.d, +x.net.toFixed(3)]) }, { name: 'Fed balance sheet', points: S.map((x) => [x.d, +x.bs.toFixed(3)]) }], { unit: '', decimals: 1, label: 'Fed net liquidity and total assets, trillions of dollars, weekly since 2015' });
   const faq = [['What is net liquidity?', 'A rough gauge of how much central-bank money is circulating in financial markets. The Fed’s balance sheet adds money when it buys bonds; money the Treasury holds in its account at the Fed, and money funds park in the Fed’s reverse-repo facility, is taken out of circulation. Many macro investors subtract those two from the balance sheet.'],
     ['Why do investors watch it?', 'Stanley Druckenmiller has said that earnings don’t move the overall market; the Federal Reserve does, and that it is liquidity that moves markets. Changes in net liquidity have at times lined up with swings in stock prices, though the relationship is loose and not a timing tool.'],
@@ -201,12 +228,24 @@ async function liquidity(env, url) {
 </div>
 <h2 id="components">How it adds up</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th></th><th class="num">Latest</th><th class="num">4 weeks</th><th class="num">3 months</th><th class="num">1 year</th></tr></thead><tbody>${rows}</tbody></table></div>
+${main}
 <h2 id="trend">Net liquidity since 2015 ($ trillions)</h2>
 ${chart}
+<h2 id="read">How to read it</h2>
+<ul>
+<li><strong>Buying bonds is not always stimulus.</strong> In December 2025 the Fed started to buy short Treasury bills, at first $40 billion a month, to keep enough reserves in the banking system. That lifts its balance sheet, but it is not meant to push long-term rates down the way the purchases of 2020 were. Look at what it buys, not only at how much.</li>
+<li><strong>Tax days show up here.</strong> In the middle of April, June, September and January the Treasury’s account fills up and net liquidity drops for a while. That is the calendar, not a policy.</li>
+<li><strong>Reverse repos were a cushion.</strong> While money funds had trillions parked at the Fed, the Treasury could borrow without draining banks. ${last.rrp < 0.1 ? 'That pile is almost gone. New borrowing' : 'When that pile is gone, new borrowing'} and any run-off by the Fed come straight out of bank reserves.</li>
+<li><strong>It moves markets more than the economy.</strong> Joseph Wang, who used to trade for the New York Fed, points out that rates seem to matter less for a service economy than for stocks and bonds.</li>
+</ul>
+<h2 id="watch">How to follow the Fed</h2>
+<p>In the order in which it comes out:</p>
+<div class="table-wrap"><table class="playbook"><tbody>${WATCH.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table></div>
+<p>All dates are in the <a href="/economic-calendar">economic calendar</a> and on the <a href="/fomc">FOMC page</a>.</p>
 <p><a href="/playbooks/druckenmiller-checklist">The Druckenmiller checklist</a> · <a href="/fed-rate">Fed funds rate</a> · <a href="/fomc">FOMC meetings</a> · <a href="/treasury-yields">Treasury yields</a></p>
 <h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
-<p class="note">Sources: Board of Governors of the Federal Reserve System, H.4.1 (total assets WALCL, Treasury General Account WTREGEN, reserve balances WRESBAL); Federal Reserve Bank of New York, overnight reverse repurchase agreements (RRPONTSYD); via FRED. Net liquidity is a market convention, not an official Fed measure. Stanley Druckenmiller is not affiliated with EconGlance. Not investment advice.</p>`;
+<p class="note">Sources: Board of Governors of the Federal Reserve System, H.4.1 (total assets WALCL, Treasury General Account WTREGEN, reserve balances WRESBAL); Federal Reserve Bank of New York, overnight reverse repurchase agreements (RRPONTSYD); via FRED. Net liquidity is a market convention, not an official Fed measure. The reading guide is based on Central Banking 101, second edition, by Joseph Wang (2026), in our own words. Neither he nor Druckenmiller is affiliated with EconGlance. Not investment advice.</p>`;
   return html(page({
     title: `Fed Net Liquidity Today: ${T(last.net)} (${monthLabel(last.d)}) | ${SITE_NAME}`,
     description: `Federal Reserve net liquidity (balance sheet minus the Treasury General Account and reverse repos) is ${T(last.net)}, ${B(ch(13))} over three months. Weekly chart since 2015.`,

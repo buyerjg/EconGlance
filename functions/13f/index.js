@@ -36,6 +36,19 @@ ${top ? `<h2 id="quarter">Most bought in ${e(qn)}</h2>
 <div class="table-wrap"><table><thead><tr><th>#</th><th>Stock</th><th class="num">Investors buying</th><th>Who</th></tr></thead><tbody>${top}</tbody></table></div>` : ''}
 <h2 id="filings">Newest filings</h2>
 <div class="filings">${cards || '<p class="note">Filings are loading. Please check back shortly.</p>'}</div>
+<h2 id="copy">Can you copy them?</h2>
+<p>The fund manager Meb Faber tried it on paper. He bought the ten largest holdings of a famous investor in equal parts and updated the list every quarter, about seven weeks after the quarter had ended. Copying Berkshire Hathaway this way returned 10.5% a year from 2000 to 2014. The S&amp;P 500 returned 4.3%.</p>
+<p>That looks easy. Now look at single years:</p>
+<div class="table-wrap"><table><thead><tr><th>Berkshire copy against the S&amp;P 500</th><th class="num">Points</th></tr></thead><tbody>${[[2009, -5.5], [2010, -1.2], [2011, 9.4], [2012, -3.6], [2013, -6.6], [2014, -2.9]].map(([y, v]) => `<tr><th scope="row">${y}</th><td class="num">${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
+<p>Five of the last six years were worse than the index. Most of the lead came from 2000 to 2002 and from 2008. Few people would have kept going. If you want to try it anyway, these are the lessons from his tests:</p>
+<ul>
+<li><strong>Do not copy only the biggest holding.</strong> That did worst: 2.5% a year for Berkshire. Three to ten holdings in equal parts did best.</li>
+<li><strong>Pick investors who hold for years.</strong> A report is up to 45 days old when it comes out, and a purchase in it can be 135 days old. For a fast trader that is ancient history.</li>
+<li><strong>Remember what is missing.</strong> Short positions, bonds and foreign stocks are not in the report. You see one side of the bet.</li>
+<li><strong>Beware of hindsight.</strong> He chose twenty investors who are famous because they had done well. Nobody knows which twenty will be famous in fifteen years.</li>
+</ul>
+<p>Every <a href="/investors">investor page</a> has a calculator that splits your money over their largest holdings, so you can see what a copy would look like.</p>
+<p class="note">Based on Invest with the House by Mebane T. Faber (The Idea Farm, 2016), in our own words. His results are simulations without costs or taxes.</p>
 <p class="note">${e(FLOW_NOTE)} 13F reports show US-listed stocks, ETFs and options held at quarter-end and are filed up to 45 days later; they leave out short positions, cash, bonds and non-US holdings. The people named are not affiliated with and do not endorse EconGlance. Not investment advice.</p>`;
 
   return html(page({

@@ -44,6 +44,9 @@ export const pick = (L, raw) => (L && TICKER.test(raw) ? L.rows.find((r) => r.ti
 export const nameLink = (r) => `<a href="${companyLink(r.ticker)}">${e(companyName(r.name))} (${e(r.ticker)})</a>`;
 export const coCell = (r, path) => `<td><a href="${path}?t=${encodeURIComponent(r.ticker)}#result"><strong>${e(r.ticker)}</strong></a> <span class="muted">${e(companyName(r.name))}</span></td>`;
 export const tickerForm = (path, raw, label, button, ph = 'COST') => `<form class="controls" method="get" action="${path}#result"><label>${label} <input type="text" name="t" value="${e(raw)}" placeholder="Ticker, e.g. ${ph}" autocomplete="off" maxlength="12" required></label><button type="submit" class="btn">${button}</button></form>`;
+// The same form with a box for today's price. Without one the pages use the latest quarter-end price from 13F filings.
+export const typedPrice = (url) => { const v = parseFloat(url.searchParams.get('p')); return v > 0 && v < 1e6 ? v : null; };
+export const priceForm = (path, raw, px, label, button, ph = 'COST') => `<form class="controls" method="get" action="${path}#result"><label>${label} <input type="text" name="t" value="${e(raw)}" placeholder="Ticker, e.g. ${ph}" autocomplete="off" maxlength="12" required></label><label>Price today, $ <input type="number" name="p" step="0.01" min="0" inputmode="decimal" value="${px || ''}" placeholder="Optional"></label><button type="submit" class="btn">${button}</button></form>`;
 export const missing = (raw) => `<div class="panel" id="result"><p>We could not find annual figures for “${e(raw)}”. These pages cover about 1,700 US-listed companies that file 10-K reports.</p></div>`;
 export const unavailable = (title) => html(page({ title: `${title} | ${SITE_NAME}`, description: '', body: `<h1>${e(title)}</h1><p class="note">Data is temporarily unavailable.</p>` }), { status: 503, maxAge: 0 });
 
@@ -58,7 +61,7 @@ export function bookPage(url, { slug, who, name, title, description, body, faq, 
     body: `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · ${e(who)}</p>\n${body}`,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], [name, path]],
-    scripts: js ? '<script src="/books.js?v=10" defer></script>' : '',
+    scripts: js ? '<script src="/books.js?v=11" defer></script>' : '',
   }), { maxAge: 3600 });
 }
 // A number box for a calculator form.

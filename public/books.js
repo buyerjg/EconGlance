@@ -595,6 +595,53 @@
       need !== null ? para(need >= 59 ? 'No reasonable growth rate justifies the price.' : need <= -19 ? 'The price would be fair even if owner earnings shrank.' : 'The price already assumes growth of ' + pc(need) + ' a year for ten years. ' + (need > 15 ? 'Very few large companies have managed that.' : need > 8 ? 'Good companies manage that. Most do not.' : 'That is within reach for a good company.')) : null]);
   });
 
+  // ---------- Rappaport and Mauboussin: same arithmetic as worth() in functions/_quality.js ----------
+  function worthOf(p, g, m, n) {
+    var v = 0, rev = p.rev, f = 1, after = 0;
+    for (var i = 0; i < n; i++) { var next = rev * (1 + g / 100); after = next * m / 100 * (1 - p.t / 100); f *= 1 + p.k / 100; v += (after - (next - rev) * (p.fix + p.wc) / 100) / f; rev = next; }
+    return (v + after * (1 + p.inf / 100) / ((p.k - p.inf) / 100) / f + p.cash - p.debt) / p.sh;
+  }
+  tool('expect', function (f, out) {
+    var p = {}; ['rev', 't', 'fix', 'wc', 'k', 'inf', 'cash', 'debt', 'sh'].forEach(function (k) { p[k] = val(f, k, 0); });
+    var px = val(f, 'px', 0), n = Math.round(Math.min(40, Math.max(1, val(f, 'n', 10))));
+    if (!(p.rev > 0) || !(p.sh > 0) || !(px > 0)) { put(out, [para('Type the price, the sales and the number of shares.')]); return; }
+    if (p.k <= p.inf + 1) { put(out, [para('The return investors need has to be at least one point higher than growth afterwards.')]); return; }
+    var C = [['Bad', 0], ['Middle', 1], ['Good', 2]].map(function (c) { var g = Math.min(60, val(f, 'g' + c[1], 0)), m = val(f, 'm' + c[1], 0); return { name: c[0], g: g, m: m, w: Math.max(0, val(f, 'w' + c[1], 0)), v: Math.max(0, worthOf(p, g, m, n)) }; });
+    var W = C.reduce(function (a, c) { return a + c.w; }, 0), avg = W ? C.reduce(function (a, c) { return a + c.w * c.v; }, 0) / W : null, mid = C[1], need = null, yrs = null, i;
+    if (mid.m > 0 && worthOf(p, 20, mid.m, n) > worthOf(p, 0, mid.m, n) && worthOf(p, 60, mid.m, n) > px && worthOf(p, -30, mid.m, n) < px) { var lo = -30, hi = 60; for (i = 0; i < 60; i++) { var q = (lo + hi) / 2; if (worthOf(p, q, mid.m, n) < px) lo = q; else hi = q; } need = hi; }
+    for (i = 1; i <= 40; i++) if (worthOf(p, mid.g, mid.m, i) >= px) { yrs = i; break; }
+    var d = avg === null ? 0 : avg / px - 1;
+    put(out, [avg === null ? null : para(strong('Your three cases average ' + usd(avg) + ' a share. '), Math.abs(d) < 0.1 ? 'That is about the price, so there is nothing here for you.' : d > 0 ? 'That is ' + pc(d * 100, 0) + ' above the price of ' + usd(px) + '.' : 'That is ' + pc(-d * 100, 0) + ' below the price of ' + usd(px) + '.', Math.abs(W - 100) > 0.5 && W ? ' (Your chances add up to ' + pc(W, 0) + ', so we scaled them to 100%.)' : ''),
+      table(['Case', 'Growth', 'Margin', 'Chance', 'Worth'], C.map(function (c) { return [c.name, pc(c.g), pc(c.m), W ? pc(c.w / W * 100, 0) : '—', usd(c.v)]; })),
+      para(strong('What the price needs: '), need !== null ? 'growth of ' + pc(need) + ' a year for ' + n + ' year' + (n === 1 ? '' : 's') + ' at your middle margin. ' : 'no growth rate fits it at your middle margin. ', yrs ? 'At your middle growth it takes ' + yrs + ' year' + (yrs === 1 ? '' : 's') + '.' : 'At your middle growth even 40 years are not enough.')]);
+  });
+
+  // ---------- Peters ----------
+  tool('drill', function (f, out) {
+    var px = val(f, 'px', 0), d = val(f, 'd', 0), eps = val(f, 'eps', 0), g = val(f, 'g', 0), roe = val(f, 'roe', 0);
+    if (!(px > 0) || !(d > 0) || !(eps > 0) || !(roe > 0)) { put(out, [para('This needs a price, a dividend, earnings and a return on equity above zero.')]); return; }
+    var cost = g / roe * eps, gap = eps - d - cost, sh = 100 * gap / px, dg = g + sh, y = 100 * d / px, ret = y + dg, H = [12, 12, 11, 10, 9, 9, 9, 9, 10, 11, 12], a = Math.min(10, y), i = Math.min(9, Math.floor(a)), h = H[i] + (H[i + 1] - H[i]) * (a - i), fair = h > dg ? d / ((h - dg) / 100) : null;
+    put(out, [para(strong('About ' + pc(ret) + ' a year: ' + pc(y) + ' in dividends and ' + pc(dg) + ' in growth. '), 'At this yield he would ask for ' + pc(h) + '. ', ret >= h + 5 ? 'A figure this far above it usually means that the market expects profit to fall.' : ret >= h ? 'It offers that.' : 'It falls short by ' + pc(h - ret) + '.', dg < 2 ? ' The dividend would grow by less than 2% a year, slower than prices. He wants at least 2%.' : ''),
+      table(['A share', ''], [['Earnings', usd(eps)], ['Paid as dividend', usd(d)], ['Kept to pay for growth of ' + pc(g), usd(cost)], [gap >= 0 ? 'Left to buy back shares' : 'Short, so it has to sell shares', usd(gap)], ['Change from that', (sh >= 0 ? '+' : '') + pc(sh)]]),
+      fair ? para('With this growth, a price of ' + usd(fair) + ' or less would give him the ' + pc(h) + ' he asks for.') : null]);
+  });
+
+  // ---------- Faber: a copy of a famous investor's largest holdings ----------
+  tool('copyport', function (f) {
+    var R = JSON.parse(f.dataset.rows), money = Math.max(0, val(f, 'money', 0)), n = Math.round(Math.min(R.length, Math.max(1, val(f, 'n', 10)))), size = f.elements.how.value === 'size', L = R.slice(0, n), sum = L.reduce(function (a, r) { return a + r[3]; }, 0), least = 0, out = outside('copyport');
+    var rows = L.map(function (r) { var part = size && sum ? r[3] / sum : 1 / n, d = money * part; least = Math.max(least, r[2] / part); return [r[0] + ' · ' + r[1], pc(part * 100, 0), usd(d, 0), (d / r[2]).toFixed(d / r[2] < 10 ? 2 : 0)]; });
+    put(out, [table(['Holding', 'Part', 'Money', 'Shares'], rows), money > 0 ? para(money < least ? 'To buy at least one whole share of each you would need about ' + usd(least, 0) + '. Many brokers also sell parts of a share.' : 'That buys at least one whole share of each.', n < 3 ? ' With fewer than three holdings, one bad year in one company decides everything.' : '') : null]);
+  });
+
+  // ---------- Seyhun: how many trades until the average shows ----------
+  tool('copies', function (f, out) {
+    var n = Math.max(1, Math.round(val(f, 'n', 1))), edge = val(f, 'edge', 0) - Math.max(0, val(f, 'cost', 0)), sd = Math.max(1, val(f, 'sd', 40));
+    var P = function (z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), q = 0.3989423 * Math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
+    var lag = function (k) { return 100 * P(-edge * Math.sqrt(k) / sd); }, need = function (z) { return edge > 0 ? Math.ceil(Math.pow(z * sd / edge, 2)) : null; };
+    put(out, [para(strong('Chance of doing worse than the market: ' + pc(lag(n), 0) + '. '), edge <= 0 ? 'Your costs eat the whole advantage, so more trades only make it worse.' : 'To get it down to 20% you need about ' + need(0.8416).toLocaleString('en-US') + ' different companies, and to 10% about ' + need(1.2816).toLocaleString('en-US') + '.'),
+      table(['Companies you copy', 'Chance of trailing'], [1, 5, 10, 25, 50, 100].map(function (k) { return [String(k), pc(lag(k), 0)]; }))]);
+  });
+
   // ---------- Greenwald ----------
   tool('epv', function (f, out) { // same arithmetic as threeValues in functions/_quality.js; data-v is in $ millions
     var a = f.dataset.v.split('|').map(Number), m = val(f, 'm', 0), k = Math.max(1, val(f, 'k', 9)), y = Math.max(0, val(f, 'y', 1)), ebit = a[0] * m / 100, sh = a[7];

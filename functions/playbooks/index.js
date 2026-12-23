@@ -26,6 +26,8 @@ export async function onRequestGet(context) {
     ['Check a company', [
       ['buffett-stock-test', 'Warren Buffett', 'The Buffett stock test', 'Twelve questions behind his purchases, six of them answered for any US company, and a list of those that pass.'],
       ['greenblatt-magic-formula', 'Joel Greenblatt', 'The magic formula', 'US stocks ranked by how good the business is and how little it costs, with a plan for buying them.'],
+      ['oshaughnessy-strategy-score', 'James O’Shaughnessy', 'The strategy score', 'Any US stock ranked from 1 to 100 on price, on its accounting and on outside money, the three things that worked in 45 years of tests.'],
+      ['peters-dividend-test', 'Josh Peters', 'The dividend test', 'Is the dividend safe, will it grow, and what return can you expect? Three questions answered for any US company.'],
       ['munger-stock-screen', 'Charlie Munger', 'The Munger stock screen', 'Which US companies earn high returns on capital, turn profit into cash and keep their margins, from ten years of SEC filings.'],
       ['graham-dodd-stock-test', 'Graham and Dodd', 'The Graham and Dodd stock test', 'How much of a stock’s price is backed by what the company has earned, and how much is hope? Test any US stock or compare two.'],
       ['graham-stock-screen', 'Benjamin Graham', 'The Graham stock screen', 'The seven tests in The Intelligent Investor, run as he wrote them and in a version updated for today, with the reason for each change.'],
@@ -35,12 +37,14 @@ export async function onRequestGet(context) {
       ['outsiders-ceo-scorecard', 'William Thorndike', 'The Outsiders CEO scorecard', 'Where did ten years of cash go, what did the company pay for its own shares, and what did each dollar kept become?'],
     ]],
     ['Put a value on it', [
+      ['mauboussin-expectations-calculator', 'Michael Mauboussin', 'What the stock price expects', 'Work backwards from the price to the growth it needs, then see how often companies of that size have managed it.'],
       ['greenwald-earnings-power-value', 'Bruce Greenwald', 'Earnings power value', 'What would it cost to rebuild the company, what are today’s earnings worth without growth, and how much of the price is hope?'],
       ['damodaran-value-calculator', 'Aswath Damodaran', 'The Damodaran value calculator', 'Turn a story about growth and profit into a value per share, and see what today’s price assumes.'],
       ['klarman-margin-of-safety', 'Seth Klarman', 'Margin of safety', 'Put several values next to the price, find out who is selling and why, and see what one bad year costs.'],
       ['greenblatt-special-situations', 'Joel Greenblatt', 'Spin-offs and takeovers', 'Work out whether a takeover bet pays, what the rest of a company costs, and if a spin-off deserves a look.'],
     ]],
     ['Before you buy or sell', [
+      ['seyhun-insider-buying-test', 'Nejat Seyhun', 'The insider buying test', 'Which purchases by company insiders mean something? Five signs from a study of a million trades, checked for any stock.'],
       ['munger-decision-checklist', 'Charlie Munger', 'The Munger decision checklist', 'Twenty questions to answer before you buy a stock, from understanding the business to checking your own bias. Fill it in and keep the record.'],
       ['fisher-15-points', 'Philip Fisher', 'Fisher’s 15 points', 'His checklist for growth stocks as a scorecard, plus the few good reasons to sell.'],
       ['pabrai-bet-calculator', 'Mohnish Pabrai', 'The Pabrai bet calculator', 'Heads I win, tails I don’t lose much. Check the odds and the size of a bet before you make it.'],
@@ -51,6 +55,7 @@ export async function onRequestGet(context) {
     ['Read the market and the economy', [
       ['buffett-indicator', 'Warren Buffett', 'The Buffett Indicator', 'Total stock market value against the size of the economy — the valuation gauge Buffett once called probably the best single measure.'],
       ['marks-market-temperature', 'Howard Marks', 'Marks market temperature', 'Is the market hot or cold? Ten official readings against their own history, and a scorecard to repeat twice a year.'],
+      ['ellis-spending-cycle', 'Joseph Ellis', 'The spending cycle', 'Households spend first, then factories, investment and jobs follow. See where each of them stands and whether the order still holds.'],
       ['soros-boom-bust-test', 'George Soros', 'Boom and bust test', 'Does a rising share price improve the company itself? See how that machine works, and how far a boom has gone.'],
       ['fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', 'The Fed’s balance sheet minus Treasury cash and reverse repos, weekly — the liquidity Druckenmiller says moves markets.'],
       ...Object.entries(PLAYBOOKS).map(([k, p]) => [k, p.investor, p.title, p.blurb]),
