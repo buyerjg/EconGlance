@@ -1,4 +1,6 @@
 -- Copies of three functions changed on December 23, 2026 (sources: calendar.sql, 2026-12-23-site-watch.sql), to run on their own.
+-- Same day, by hand: the claims result for the week ending December 19 came from the Labor Department's own release
+-- (oui.doleta.gov/press/2026/122326.pdf: 181,000 new, 1,652,000 continuing, prior week 1,671,000), because FRED listed it for December 24.
 create or replace function briefing.cal_put(p_src text, p_rows jsonb, p_force boolean default false) returns int language plpgsql set search_path to 'briefing','public' as $$
 declare n int; had int; kept int; moved int;
 begin
