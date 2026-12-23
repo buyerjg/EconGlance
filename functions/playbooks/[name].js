@@ -20,12 +20,19 @@ import { bogleFund } from '../_bogle_fund.js';
 import { schwedCheck } from '../_schwed.js';
 import { dalioPage } from '../_dalio.js';
 import { bengenRule } from '../_bengen.js';
+import { buffettTest } from '../_buffett_test.js';
+import { greenwaldValue } from '../_greenwald.js';
+import { schilitFlags } from '../_schilit.js';
+import { klarmanSafety } from '../_klarman.js';
+import { oneilShort } from '../_oneil.js';
+import { sorosBoom } from '../_soros.js';
+import { magicFormula, specialSituations } from '../_greenblatt.js';
 
 const PAGES = {
   'graham-stock-screen': grahamScreen, 'buffett-look-through-earnings': lookThrough, 'munger-stock-screen': mungerScreen, 'munger-decision-checklist': mungerChecklist,
   'lynch-stock-sorter': lynchSorter, 'fisher-15-points': fisherPoints, 'pabrai-bet-calculator': pabraiBet, 'bogle-cost-calculator': bogleCosts,
   'dorsey-10-minute-test': dorseyPage, 'marks-market-temperature': marksTemperature, 'damodaran-value-calculator': damodaranValue,
-  'graham-dodd-stock-test': doddPage, 'outsiders-ceo-scorecard': outsidersPage, 'ltcm-leverage-test': ltcmTest, 'bogle-fund-checkup': bogleFund, 'schwed-advice-check': schwedCheck, 'dalio-debt-cycle': dalioPage, 'bengen-4-percent-rule': bengenRule,
+  'graham-dodd-stock-test': doddPage, 'outsiders-ceo-scorecard': outsidersPage, 'ltcm-leverage-test': ltcmTest, 'bogle-fund-checkup': bogleFund, 'schwed-advice-check': schwedCheck, 'dalio-debt-cycle': dalioPage, 'bengen-4-percent-rule': bengenRule, 'buffett-stock-test': buffettTest, 'greenwald-earnings-power-value': greenwaldValue, 'schilit-red-flags': schilitFlags, 'klarman-margin-of-safety': klarmanSafety, 'oneil-short-selling-check': oneilShort, 'soros-boom-bust-test': sorosBoom, 'greenblatt-magic-formula': magicFormula, 'greenblatt-special-situations': specialSituations,
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
@@ -147,6 +154,7 @@ ${two}
 <p>It has limits. US companies earn much of their profit abroad and profits take a bigger share of the economy than they used to (<a href="#now">we tested both</a>), interest rates change what investors will pay, and the ratio can stay high for years. It works better as a gauge of long-term expected returns than as a timing signal.</p>
 ${more.hist}
 ${more.sum10}
+${more.fore}
 ${more.did}
 <h2>How we calculate it</h2>
 <p class="note">Market value of US nonfinancial corporate equities (Federal Reserve Financial Accounts, Z.1, series NCBEILQ027S) divided by nominal GDP (BEA), both quarterly. Other sites use a total stock market index instead, which gives somewhat different levels; the trend is similar. Updated when the Fed publishes new quarterly data, about 10 weeks after each quarter. ${INDICATOR_SOURCES}</p>
@@ -156,7 +164,7 @@ ${more.did}
     description: `The Buffett Indicator (stock market value to GDP) is ${last[1].toFixed(0)}% as of ${quarterLabel(last[0])}, higher than ${pctile}% of quarters since 1950. Chart and history from Federal Reserve data.`,
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
-    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=8" defer></script>',
+    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=9" defer></script>',
   }), { maxAge: 3600 });
 }
 

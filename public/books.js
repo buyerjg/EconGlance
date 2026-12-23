@@ -527,6 +527,135 @@
       el('p', 'There are ' + (n - k) + ' years left to pay for. The plan assumes the same return after inflation every year, just enough to spend the last dollar in the last year. The cut-offs for the wording, 20% below and 10% and 40% above, are ours.', 'small muted')]);
   });
 
+  // ---------- Greenblatt ----------
+  tool('mfplan', function (f) {
+    var out = outside('mfplan'), v = val(f, 'v', 0), n = Math.round(Math.min(40, Math.max(4, val(f, 'n', 24)))), step = Math.min(6, Math.max(1, Math.round(val(f, 'm', 3)))), d0 = new Date(f.elements.d.value + 'T12:00:00');
+    if (!(v > 0) || isNaN(d0)) { put(out, [para('Type an amount and a first date.')]); return; }
+    var times = Math.max(1, Math.round(12 / step)), left = n, rows = [], show = function (d) { return d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' }); };
+    for (var i = 0; i < times && left > 0; i++) {
+      var k = Math.ceil(left / (times - i)), b = new Date(d0), a = new Date(d0), z;
+      b.setMonth(b.getMonth() + i * step); a = new Date(b); a.setFullYear(a.getFullYear() + 1); z = new Date(a); a.setDate(a.getDate() - 5); z.setDate(z.getDate() + 3);
+      rows.push([show(b), String(k), show(a), show(z)]); left -= k;
+    }
+    put(out, [para(strong('Put about ' + usd(v / n, 0) + ' in each stock.')), table(['Buy on', 'Stocks', 'Losers by', 'Winners from'], rows), para('The last two columns are when to sell. Then use the money from each batch to buy new names from the list.' + (v / n < 200 ? ' With this little in each stock you need a broker that sells parts of shares.' : ''), ' In an IRA or 401(k) the dates do not matter for tax. Sell the whole batch after a year.')]);
+  });
+  tool('merger', function (f, out) {
+    var px = val(f, 'px', 0), offer = val(f, 'cash', 0) + val(f, 'ratio', 0) * val(f, 'acq', 0), before = val(f, 'before', 0), m = Math.max(0.5, val(f, 'm', 6)), p = Math.min(100, Math.max(0, val(f, 'p', 0))) / 100;
+    if (!(px > 0) || !(offer > 0)) { put(out, [para('Type the price and the offer.')]); return; }
+    var up = offer - px, down = px - before, yr = Math.pow(1 + up / px, 12 / m) - 1, need = up > 0 && down > 0 ? down / (up + down) : null, mean = p * up - (1 - p) * down;
+    if (up <= 0) { put(out, [para(strong('The stock costs more than the offer of ' + usd(offer) + '.'), ' Buyers are betting on a higher bid. If none comes, you lose ' + usd(-up) + ' a share when the deal closes.')]); return; }
+    put(out, [para(strong(need === null ? 'The stock is no higher than before the news, so you risk little. Ask why nobody else has noticed.' : mean > 0 ? 'At your odds the bet pays, by ' + usd(mean) + ' a share on average.' : 'At your odds the bet loses money.'), need === null ? '' : ' You have to be more than ' + pc(need * 100, 0) + ' sure that the deal closes. One failure costs as much as ' + (down / up).toFixed(1) + ' successes earn.'),
+      table(['', 'Per share', 'Return'], [['If it closes', '+' + usd(up), pc(up / px * 100)], ['Per year', '', pc(yr * 100, 0)], ['If it breaks', usd(-down), pc(-down / px * 100, 0)], ['On average', (mean > 0 ? '+' : '') + usd(mean), pc(mean / px * 100)]]),
+      val(f, 'ratio', 0) > 0 ? para('Part of the payment is stock of the buyer, so the ' + usd(offer) + ' moves with its price until the day of the closing.') : null]);
+  });
+  tool('parts', function (f, out) {
+    var px = val(f, 'px', 0), a = val(f, 'r1', 0) * val(f, 'p1', 0), b = val(f, 'r2', 0) * val(f, 'p2', 0), x = val(f, 'x', 0), rest = px - a - b - x, eps = val(f, 'eps', 0), sales = val(f, 'sales', 0), pe = val(f, 'pe', 0), ps = val(f, 'ps', 0), rows = [];
+    if (!(px > 0)) { put(out, [para('Type the price of the parent.')]); return; }
+    rows.push(['Price of the parent', usd(px)]); if (a) rows.push(['First piece', '−' + usd(a)]); if (b) rows.push(['Second piece', '−' + usd(b)]); if (x) rows.push(['Other pieces', '−' + usd(x)]); rows.push(['You pay for the rest', usd(rest)]);
+    var say = [];
+    if (rest > 0 && eps > 0) say.push('That is ' + (rest / eps).toFixed(1) + ' times its profit' + (pe > 0 ? ', against ' + pe + ' for its rivals. At their price it would be worth ' + usd(eps * pe) + '.' : '.'));
+    if (rest > 0 && sales > 0) say.push('That is ' + pc(rest / sales * 100, 0) + ' of its sales' + (ps > 0 ? ', against ' + ps + '% for its rivals.' : '.'));
+    var gain = rest > 0 && eps > 0 && pe > 0 ? eps * pe / rest - 1 : null;
+    put(out, [para(strong(rest <= 0 ? 'The pieces are worth more than the whole. You are paid to take the rest.' : 'You are paying ' + usd(rest) + ' for the rest.'), ' ' + (rest <= 0 ? 'Check the share counts, debt and taxes first. A result this good is usually a mistake.' : say.join(' ')), gain !== null ? (gain > 0.25 ? ' That is a wide gap. Now find out why.' : gain > 0 ? ' The gap is small.' : ' No bargain there.') : ''), table(['Per share of the parent', ''], rows)]);
+  });
+  ['merger', 'parts', 'short', 'owner', 'width', 'range', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
+    document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
+        a.forEach(function (v, i) { if (els[i]) els[i].value = v; }); f.dispatchEvent(new Event('input'));
+      });
+    });
+  });
+
+  // ---------- Buffett stock test: owner earnings ----------
+  function ownerValue(oe, g1, g2, k) { // same arithmetic as ownerValue in functions/_quality.js
+    var v = 0, c = oe, f = 1;
+    for (var i = 0; i < 10; i++) { c *= 1 + g1 / 100; f *= 1 + k / 100; v += c / f; }
+    return v + c * (1 + g2 / 100) / ((k - g2) / 100) / f;
+  }
+  tool('owner', function (f, out) {
+    var oe = val(f, 'oe', 0), g1 = Math.min(40, val(f, 'g1', 0)), g2 = val(f, 'g2', 0), k = val(f, 'k', 10), sh = +f.dataset.sh || 0, mv = f.elements.px ? val(f, 'px', 0) * sh : val(f, 'mv', 0);
+    var big = function (x) { return Math.abs(x) >= 1e6 ? usd(x / 1e6, 2) + ' trillion' : Math.abs(x) >= 1e3 ? usd(x / 1e3, 1) + ' billion' : usd(x, 0) + ' million'; }, each = function (x) { return sh ? usd(x / sh) + ' a share' : big(x); };
+    if (!(oe > 0)) { put(out, [para('This needs owner earnings above zero.')]); return; }
+    if (g2 > k - 2) { put(out, [para('Growth after year ten has to be at least two points below the return you want. No company outgrows the economy forever.')]); return; }
+    var v = ownerValue(oe, g1, g2, k), flat = oe / (k / 100), need = null;
+    if (mv > 0) { var lo = -20, hi = 60; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (ownerValue(oe, m, g2, k) < mv) lo = m; else hi = m; } need = lo; }
+    var gap = mv > 0 ? 1 - mv / v : null;
+    put(out, [para(strong('Worth about ' + each(v) + '.'), gap === null ? ' Type a price to compare.' : gap >= 0.25 ? ' The price of ' + each(mv) + ' is ' + pc(gap * 100, 0) + ' below that. That is a margin of safety, if your growth numbers are right.' : gap > 0 ? ' The price of ' + each(mv) + ' is only ' + pc(gap * 100, 0) + ' below that, which leaves little room for error.' : ' The price of ' + each(mv) + ' is higher than that.'),
+      table(['', sh ? 'Per share' : 'Whole company'], [['Without any growth', sh ? usd(flat / sh) : big(flat)], ['With your growth', sh ? usd(v / sh) : big(v)]].concat(mv > 0 ? [['Price', sh ? usd(mv / sh) : big(mv)]] : [])),
+      need !== null ? para(need >= 59 ? 'No reasonable growth rate justifies the price.' : need <= -19 ? 'The price would be fair even if owner earnings shrank.' : 'The price already assumes growth of ' + pc(need) + ' a year for ten years. ' + (need > 15 ? 'Very few large companies have managed that.' : need > 8 ? 'Good companies manage that. Most do not.' : 'That is within reach for a good company.')) : null]);
+  });
+
+  // ---------- Greenwald ----------
+  tool('epv', function (f, out) { // same arithmetic as threeValues in functions/_quality.js; data-v is in $ millions
+    var a = f.dataset.v.split('|').map(Number), m = val(f, 'm', 0), k = Math.max(1, val(f, 'k', 9)), y = Math.max(0, val(f, 'y', 1)), ebit = a[0] * m / 100, sh = a[7];
+    var power = (ebit > 0 ? ebit * (1 - a[1] / 100) : ebit) + a[2], net = a[6], build = (a[3] + a[4] * y - a[5] - net) / sh, earn = (power / (k / 100) - net) / sh;
+    put(out, [table(['Per share, after debt', ''], [['Cost to rebuild', usd(build)], ['Earnings, no growth', usd(earn)]].concat(a[8] ? [['Price', usd(a[8])]] : [])),
+      a[8] && earn > 0 ? para(a[8] > 1.05 * earn ? 'The price is ' + (a[8] / earn).toFixed(1) + ' times what today’s earnings are worth. The rest has to come from growth.' : a[8] >= 0.95 * earn ? 'The price and the value of today’s earnings are the same.' : 'The price is ' + pc((1 - a[8] / earn) * 100, 0) + ' below what today’s earnings are worth.') : earn <= 0 ? para('After its debt, today’s earnings leave nothing for the shareholders.') : null]);
+  });
+  tool('fret', function (f, out) {
+    var mv = val(f, 'mv', 0), ni = val(f, 'ni', 0), pay = Math.max(0, val(f, 'pay', 0)) / 100, g = val(f, 'g', 0), v = val(f, 'f', 1), h = Math.max(1, val(f, 'h', 50));
+    if (!(mv > 0) || !(ni > 0)) { put(out, [para('This needs a price and a profit.')]); return; }
+    var y = ni / mv * 100, a = y * pay, c = y * (1 - pay) * (pay <= 1 ? v : 1), fade = 72 / h, sum = a + g + c - fade;
+    put(out, [para(strong('About ' + pc(sum) + ' a year.'), sum >= 10 ? ' That beats what he expected from the whole market, 7% to 7.5% in 2020, by a good margin.' : sum >= 7.5 ? ' That is a little better than the 7% to 7.5% he expected from the whole market in 2020.' : ' An index fund may do as well. He expected 7% to 7.5% from the whole market in 2020.'),
+      table(['Where it comes from', 'A year'], [['Paid to you', pc(a)], ['Growth by itself', pc(g)], ['Profit kept and invested', pc(c)], ['Edge wearing off', pc(-fade)]]), pay > 1 ? para('It pays out more than it earns, so the third line is the cost of borrowing the difference.') : null]);
+  });
+  tool('width', function (f, out) {
+    var a = val(f, 'need', 0), b = val(f, 'move', 0);
+    if (!(a > 0) || !(b > 0)) { put(out, [para('Type both shares.')]); return; }
+    var y = a / b;
+    put(out, [para(strong('A newcomer needs about ' + (y >= 10 ? y.toFixed(0) : y.toFixed(1)) + ' years.'), y >= 20 ? ' Few owners would lose money that long. That is a real barrier.' : y >= 7 ? ' A patient rival with deep pockets could do it.' : ' That is short. Good profits here will attract company.')]);
+  });
+
+  // ---------- Klarman ----------
+  tool('range', function (f, out) {
+    var px = val(f, 'px', 0), drop = Math.min(95, Math.max(0, val(f, 'drop', 0))) / 100, V = [['Cash flows, low', 'a'], ['Cash flows, high', 'b'], ['Closed and sold', 'c'], ['Similar companies', 'd']].map(function (x) { return [x[0], val(f, x[1], null)]; }).filter(function (x) { return x[1] !== null; });
+    if (!(px > 0) || !V.length) { put(out, [para('Type the price and at least one value.')]); return; }
+    var lo = Math.min.apply(null, V.map(function (x) { return x[1]; })), hi = Math.max.apply(null, V.map(function (x) { return x[1]; })), m = lo > 0 ? 1 - px / lo : -1, after = lo * (1 - drop);
+    var head = m >= 0.33 ? 'The price is ' + pc(m * 100, 0) + ' below your lowest value.' : m > 0 ? 'The price is only ' + pc(m * 100, 0) + ' below your lowest value.' : px < hi ? 'The price is above your lowest value.' : 'The price is above every value you typed.';
+    var tail = m >= 0.33 ? ' That is real room for error.' : m > 0 ? ' There is some room, but not much.' : px < hi ? ' You are paying for the better case. There is no margin of safety, however good the other numbers look.' : ' There is nothing to discuss.';
+    put(out, [para(strong(head), tail), table(['Your values', 'Per share', 'Price is below by'], V.map(function (x) { return [x[0], usd(x[1]), x[1] > px ? pc((1 - px / x[1]) * 100, 0) : 'No']; })),
+      drop > 0 && m > 0 ? para(after >= px ? 'If the lowest value then fell by ' + pc(drop * 100, 0) + ', it would be ' + usd(after) + ', still no less than you paid.' : 'If the lowest value then fell by ' + pc(drop * 100, 0) + ', it would be ' + usd(after) + ', less than you paid.') : null,
+      V.length > 1 && lo > 0 && hi / lo > 2 ? para('Your highest value is ' + (hi / lo).toFixed(1) + ' times the lowest. That shows how much nobody knows here, so trust the low one.') : null]);
+  });
+  tool('steady', function (f, out) {
+    var r = val(f, 'r', 0) / 100, q = val(f, 'q', 0) / 100, n = Math.round(Math.min(60, Math.max(2, val(f, 'n', 10)))), z = Math.min(100, Math.max(0, val(f, 'z', 0))) / 100;
+    var a = 1000 * Math.pow(1 + r, n), b0 = 1000 * Math.pow(1 + q, n - 1), b = b0 * (1 - z), even = 1 - a / b0;
+    put(out, [para(strong(a >= b ? 'The steady investor ends with more.' : 'The higher return still wins.'), even > 0 ? ' A loss of ' + pc(even * 100, 0) + ' in the last year is enough to make them equal.' : ' It would win even without the loss.'),
+      table(['$1,000 becomes', 'Before the last year', 'At the end'], [['Steady', usd(a / (1 + r), 0), usd(a, 0)], ['Higher, then a loss', usd(b0, 0), usd(b, 0)]])]);
+  });
+
+  // ---------- O'Neil: selling short ----------
+  tool('short', function (f, out) {
+    var px = val(f, 'px', 0), n = val(f, 'sh', 0), stop = Math.max(0, val(f, 'stop', 0)) / 100, goal = Math.min(100, Math.max(0, val(f, 'goal', 0))) / 100, days = Math.max(0, val(f, 'days', 0)), cost = px * val(f, 'fee', 0) / 100 * days / 365 + val(f, 'div', 0), si = val(f, 'si', 0), vol = val(f, 'vol', 0);
+    if (!(px > 0) || !(n > 0)) { put(out, [para('Type a price and a number of shares.')]); return; }
+    var lose = px * stop + cost, win = px * goal - cost, need = win > 0 ? lose / (lose + win) : 1, x = win / lose;
+    // Reg T: half the value of your own on the first day. FINRA 4210: then 30%, at least $5 a share (below $5: 100%, at least $2.50), and never less than $2,000.
+    var must = function (p) { return Math.max(p < 5 ? Math.max(p, 2.5) : Math.max(0.3 * p, 5), 2000 / n); }, own = Math.max(px / 2, must(px)), call = px; while (call < 9 * px && px + own - call >= must(call)) call *= 1.001;
+    var dtc = si > 0 && vol > 0 ? si / vol : null, risk = lose * n;
+    put(out, [para(strong(win <= 0 ? 'The costs eat the whole profit.' : x >= 2 ? 'You can win ' + x.toFixed(1) + ' times what you risk.' : 'You can win only ' + x.toFixed(1) + ' times what you risk.'), win <= 0 ? '' : x >= 2 ? ' That meets his rule of at least two. You break even if ' + pc(need * 100, 0) + ' of such trades work.' : ' He wants at least two. As it is, ' + pc(need * 100, 0) + ' of such trades have to work before you earn anything.'),
+      table(['After costs', 'Price', 'Result'], [['You give up', usd(px * (1 + stop)), usd(-risk, 0)], ['You take profit', usd(px * (1 - goal)), usd(win * n, 0)], ['It doubles overnight', usd(px * 2), usd(-(px + cost) * n, 0)]]),
+      para('You need ' + usd(own * n, 0) + ' of your own to start. With no more than that in the account, the broker asks for more money ' + (call / px < 1.005 ? 'as soon as the price rises. ' : 'at about ' + usd(call) + ', a rise of ' + pc((call / px - 1) * 100, 0) + '. ') + (cost > 0 ? 'Borrowing and dividends cost ' + usd(cost * n, 0) + ' in ' + days + ' days.' : '')),
+      dtc !== null ? para('It would take ' + dtc.toFixed(1) + ' days of normal trading to buy back all the shares sold short. ' + (dtc >= 5 ? 'That is crowded. Good news could start a rush to buy.' : dtc >= 3 ? 'That is a lot. Be careful before earnings.' : 'That is not crowded.')) : null]);
+  });
+
+  // ---------- Soros ----------
+  tool('premium', function (f, out) {
+    var a = val(f, 'a', 0), px = val(f, 'px', 0), s = Math.max(0, val(f, 's', 0)) / 100, r = val(f, 'r', 0) / 100, n = Math.round(Math.min(10, Math.max(1, val(f, 'n', 1)))), k = px / a, rows = [['Start', usd(a)].concat(r ? [usd(a * r)] : [])], v = a;
+    if (!(a > 0) || !(px > 0)) { put(out, [para('Type the assets and the price.')]); return; }
+    for (var i = 1; i <= n; i++) { v = (v + s * v * k) / (1 + s); rows.push(['Round ' + i, usd(v)].concat(r ? [usd(v * r)] : [])); } // each round at the same ratio of price to assets
+    var g = v / a - 1;
+    put(out, [para(strong(Math.abs(g) < 0.0005 ? 'Nothing changes for the old owners.' : g > 0 ? 'Each old share now has ' + pc(g * 100, 0) + ' more behind it.' : 'Each old share now has ' + pc(-g * 100, 0) + ' less behind it.'), g > 0.0005 ? ' The new buyers paid for that. It lasts as long as others pay ' + k.toFixed(1) + ' times what the assets are worth.' : g < -0.0005 ? ' The same machine now runs backwards. Growing makes the owners poorer, so it has to stop, and the story ends.' : ''),
+      table(['Per share', 'Assets'].concat(r ? ['Profit'] : []), rows)]);
+  });
+  tool('deal', function (f, out) {
+    var a = val(f, 'p1', 0), b = val(f, 'p2', 0), s = Math.max(0, val(f, 's', 0)) / 100;
+    if (!(a > 0) || !(b > 0)) { put(out, [para('Type both P/Es.')]); return; }
+    var g = (1 + s * a / b) / (1 + s) - 1, mix = (1 + s) / (1 / a + s / b);
+    put(out, [para(strong('Profit per share ' + (Math.abs(g) < 0.0005 ? 'does not change.' : g > 0 ? 'rises ' + pc(g * 100, 0) + '.' : 'falls ' + pc(-g * 100, 0) + '.')), g > 0.0005 ? ' Neither business has grown.' : g < -0.0005 ? ' Its shares are too cheap to pay with.' : ''),
+      para('Together the two are worth the same as before only at a P/E of ' + mix.toFixed(1) + '. If the market still pays ' + a + ' times profit, the stock rises ' + pc(g * 100, 0) + ' for no reason, and the next deal gets easier.')]);
+  });
+
   // ---------- Damodaran ----------
   document.querySelectorAll('select[name=risk]').forEach(function (s) { s.addEventListener('input', function () { s.form.elements.r0.value = s.value; }); });
   function verdict(v, price) {
@@ -585,6 +714,54 @@
       if (q.open) return ['So far, so good', q.open + ' to go.'];
       if (q.unsure) return ['Not yet', 'Find out first. The lender will not wait while you do.'];
       return ['You could survive being wrong', 'That is the first requirement. It does not make this a good investment.'];
+    },
+    boom: function (a, q) {
+      if (a.b1 === 'n') return ['Not this kind of boom', 'The price does not feed the business. It can still be too high, and the other pages help with that.'];
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no. ' + q.open + ' to go.'];
+      if (a.b1 !== 'y') return ['Answer the first question first', 'Look at the cash flow statement: how much came from selling shares and from loans in the past three years?'];
+      if (a.b8 === 'y') return ['It is running backwards', 'The low price now hurts the business. This usually goes further than seems reasonable, and then too far. Survivors can become bargains.'];
+      if (a.b7 === 'y') return ['It may be turning', 'He watched for this moment. The price no longer believes the news.'];
+      if (a.b5 === 'y' || a.b6 === 'y') return ['Late', 'It needs more money and more believers all the time. What lifted it can now drop it.'];
+      if (a.b3 === 'y' || a.b4 === 'y') return ['In full swing', 'Belief is strong and the price helps. It can run much longer than you think. Decide now what would make you leave.'];
+      return ['Early', a.b2 === 'y' ? 'A real trend, and a price that helps it along. Few people have noticed yet.' : 'The price helps, but nothing real stands behind it so far.'];
+    },
+    cheap: function (a, q) {
+      if (a.k7 === 'n') return ['Do not buy it', 'If a lower price would scare you, you do not know what it is worth.'];
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
+      if (a.k1 !== 'y') return ['Find the seller first', 'Until you know why it is cheap, assume that somebody knows more than you.'];
+      if (a.k3 === 'n') return ['The price itself is a danger', 'A company that needs money can be ruined by a low share price. He would ask for a much bigger discount or stay away.'];
+      if (q.yes >= 6) return ['Looks like a real bargain', q.yes + ' of 8. Buy a part now and keep some money for a lower price.'];
+      return ['Cheap, but not safe', q.yes + ' of 8. Wait for a lower price or for something that closes the gap.'];
+    },
+    short: function (a, q) {
+      if (a.h1 === 'n') return ['Not now', 'He does not sell short in a rising market, whatever the chart looks like.'];
+      if (q.no) return ['Leave it alone', q.no + (q.no === 1 ? ' answer is' : ' answers are') + ' no. There will be another one.'];
+      if (q.open) return ['So far, so good', q.open + ' to go.'];
+      if (q.unsure) return ['Not yet', 'Find out first. Here time costs money.'];
+      return ['It passes his rules', 'Set the give-up price with your broker at the same moment as the sale.'];
+    },
+    signs: function (a, q) {
+      if (a.s6 === 'n') return ['Start with the auditor', 'Find out exactly why it changed before you look at anything else.'];
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
+      if (q.no >= 3) return ['Too many questions', q.no + ' answers are no. You do not have to prove anything. There are thousands of other stocks.'];
+      if (q.unsure >= 3) return ['Not read closely enough yet', q.unsure + ' answers are unknown. All eight can be found in the annual report and the last few presentations.'];
+      if (q.no) return ['Look into it', 'Find the reason for each no in the notes. If the report does not explain it, ask investor relations.'];
+      return ['Nothing stands out', 'That is no guarantee, but the obvious places are clean.'];
+    },
+    buffett: function (a, q) {
+      if (a.q1 === 'n') return ['Stop here', 'It is outside your circle. He passed on most companies for this reason alone.'];
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
+      if (q.unsure > 1) return ['More homework first', q.unsure + ' answers are unknown. The annual report and the last few letters to shareholders hold most of them.'];
+      if (a.q6 === 'n') return ['Good company, wrong price', 'Put it on a list with the price you would pay, and wait. Waiting costs nothing.'];
+      if (q.yes === 6) return ['Worth owning by his questions', 'Write down why you bought and what would prove you wrong. Then try to leave it alone for years.'];
+      return ['Not yet', q.yes + ' of 6. A weak business or a boss you do not trust is hard to fix by paying less.'];
+    },
+    spin: function (a, q) {
+      if (a.p3 === 'n') return ['Be careful', 'If the people in charge own little of it, he loses interest fast.'];
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
+      if (q.unsure > 2) return ['Read the filing first', q.unsure + ' answers are unknown, and nearly all of them are in the Form 10.'];
+      if (q.yes >= 5) return ['Worth real work', q.yes + ' of 7. Now put a value on it and compare that with the price.'];
+      return ['An ordinary spin-off', q.yes + ' of 7. The average one has done fine, but nothing here says this one is special.'];
     },
     bubble: function (a, q) {
       if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no. ' + q.open + ' to go.'];

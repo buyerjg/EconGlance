@@ -15,6 +15,7 @@ export const mil = (v) => { // $ millions
   const a = Math.abs(v), s = v < 0 ? '−' : '';
   return a >= 1e6 ? `${s}$${(a / 1e6).toFixed(2)} trillion` : a >= 1e3 ? `${s}$${(a / 1e3).toFixed(1)} billion` : `${s}$${a.toFixed(0)} million`;
 };
+export const short = (v) => mil(v).replace(' trillion', 'T').replace(' billion', 'B').replace(' million', 'M');
 export const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 export const n0 = (v) => (+v).toLocaleString('en-US');
 export const pill = (v, yes = 'Pass', no = 'Fail', none = 'No data') => (v === true ? `<span class="pill up">${yes}</span>` : v === false ? `<span class="pill down">${no}</span>` : `<span class="pill flat">${none}</span>`);
@@ -57,7 +58,7 @@ export function bookPage(url, { slug, who, name, title, description, body, faq, 
     body: `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · ${e(who)}</p>\n${body}`,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], [name, path]],
-    scripts: js ? '<script src="/books.js?v=8" defer></script>' : '',
+    scripts: js ? '<script src="/books.js?v=9" defer></script>' : '',
   }), { maxAge: 3600 });
 }
 // A number box for a calculator form.

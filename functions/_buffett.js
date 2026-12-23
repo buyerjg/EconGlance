@@ -5,6 +5,7 @@ import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { TICKER, companyName, companyLink, moneyWords, money } from './_fin.js';
 import { quarterLabel } from './_playbooks.js';
+import { HIST } from './_bengen.js';
 
 const PATH = '/playbooks/buffett-look-through-earnings';
 const MAX = 12;         // companies per statement
@@ -242,7 +243,7 @@ ${box('Return you expect if you stay, % a year', 'a', 7, 'any')}${box('Return yo
     canonical: `${url.origin}${PATH}`, body,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], ['Look-through earnings', PATH]],
-    scripts: '<script src="/buffett.js?v=1" defer></script><script src="/books.js?v=8" defer></script>',
+    scripts: '<script src="/buffett.js?v=1" defer></script><script src="/books.js?v=9" defer></script>',
   }), { maxAge: 3600 });
 }
 
@@ -277,6 +278,18 @@ ${box('Dividends, % a year', 'dy', I.dy.toFixed(1), 'any', 'min="0"')}${box('Gro
 </form>
 <div data-ratio-out aria-live="polite"></div>
 <p class="note">Dividends are the last four quarters paid by US nonfinancial companies as a share of their market value; growth is the average for US GDP over the past 20 years, both before inflation. ${tb ? `The 10-year Treasury yield is from ${e(day(tb.d))}. ` : ''}The sum leaves out buybacks, which can add to the return for each share. In 1969 Buffett did this sum after tax, expected 3% from dividends and at most 6% from growth, and told his partners that tax-free bonds looked just as good. The estimate is only as good as your guess for the last box, and nobody knows that number.</p>` : '';
+  const paid = (a, b) => { const x = HIST.filter((h) => h[0] >= a && h[0] <= b); return pct((Math.pow(x.reduce((p, h) => p * (1 + h[1] / 100), 1), 1 / x.length) - 1) * 100); };
+  const fore = `<h2 id="forecasts">How his own forecasts turned out</h2>
+<p>Buffett almost never predicted the market, but he did it twice for Fortune, with the same sum as above.</p>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>What he expected</th><th class="num">He said</th><th class="num">It was</th></tr></thead><tbody>
+<tr><th scope="row">November 1999, for the next 17 years<div class="muted small">S&amp;P 500 with dividends, 2000 to 2016</div></th><td class="num">6%</td><td class="num"><strong>${paid(2000, 2016)}</strong></td></tr>
+<tr><th scope="row">December 2001, for the next 10 to 20 years<div class="muted small">2002 to 2011, then 2002 to 2021</div></th><td class="num">7%</td><td class="num"><strong>${paid(2002, 2011)}, ${paid(2002, 2021)}</strong></td></tr>
+</tbody></table></div>
+<p>His figures were a year, after about one point of costs that the results do not include. In 1999 he sounded gloomy: investors in a survey expected 13% a year, and those new to the market 23%. Even he turned out to be too hopeful for the first ten years. The sum tells you roughly what to expect over a very long time. It does not tell you when.</p>
+<h2 id="rates">Why he cared more about interest rates</h2>
+<p>He liked to compare two periods of 17 years. In the first, the economy grew almost five times as large and the Dow ended where it had started. In the second, the economy grew less than three times as large and the Dow rose tenfold.</p>
+<div class="table-wrap"><table><thead><tr><th>17 years</th><th class="num">Economy</th><th class="num">Treasury yield</th><th class="num">Dow</th></tr></thead><tbody><tr><th scope="row">1965–1981</th><td class="num">+373%</td><td class="num">4% to 14%</td><td class="num">874 to 875</td></tr><tr><th scope="row">1982–1998</th><td class="num">+177%</td><td class="num">14% to 5%</td><td class="num">875 to 9,181</td></tr></tbody></table></div>
+<p>A dollar that a company earns in ten years is worth less today when a safe bond pays 14% than when it pays 5%. ${tb ? `The 10-year Treasury pays ${tb.v.toFixed(1)}% now. ` : ''}For stocks to repeat the second period from here, rates would have to fall a long way, or profits would have to take an even bigger share of the economy. The third way he named is the one most people count on: being better than everybody else.</p>`;
   const was = I.at('2001-10-01');
   const did = `<h2 id="did">What Buffett did when stocks looked expensive</h2>
 <ul>
@@ -293,9 +306,9 @@ ${box('Dividends, % a year', 'dy', I.dy.toFixed(1), 'any', 'min="0"')}${box('Gro
 <li>Ask what a big fall would do to you. Buffett told his partners to expect a drop of 20% to 30% several times in a decade or two, and to stay out of stocks if that would hurt them badly. Money you need within a few years does not belong here at any reading.</li>
 <li>If you buy index funds every month, keep going. A lower market later would let you buy more for the same money.</li>
 </ol>`;
-  return { hist, sum10, did, was };
+  return { hist, sum10, fore, did, was };
 }
-export const INDICATOR_SOURCES = `The 1950s and 1960s examples come from his partnership letters, as collected in ${RULES}. ${NOT_HIM}`;
+export const INDICATOR_SOURCES = `His forecasts and the two periods of 17 years come from his essays in Fortune of November 22, 1999 and December 10, 2001, reprinted in Tap Dancing to Work by Carol Loomis. Yearly returns are those on our <a href="/playbooks/bengen-4-percent-rule">4% rule page</a>. The 1950s and 1960s examples come from his partnership letters, as collected in ${RULES}. ${NOT_HIM}`;
 
 // ---------- /investor/berkshire-hathaway: what the portfolio and his record can teach ----------
 // Year: Dow with dividends, partnership before Buffett's share, limited partners (Buffett Partnership letters).

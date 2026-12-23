@@ -22,31 +22,50 @@ export async function onRequestGet(context) {
   let x = {};
   try { x = await playbookSnapshot(context.env); } catch (err) { x = {}; }
   const live = Object.fromEntries(gaugeTiles(x).map((t) => [t[0], t]));
-  const cards = [
-    ['buffett-indicator', 'Warren Buffett', 'The Buffett Indicator', 'Total stock market value against the size of the economy — the valuation gauge Buffett once called probably the best single measure.'],
-    ['buffett-look-through-earnings', 'Warren Buffett', 'Look-through earnings', 'Enter the stocks you own and see your part of what the companies earned, paid out and kept, with Berkshire’s own statement as the example.'],
-    ['fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', 'The Fed’s balance sheet minus Treasury cash and reverse repos, weekly — the liquidity Druckenmiller says moves markets.'],
-    ['munger-decision-checklist', 'Charlie Munger', 'The Munger decision checklist', 'Twenty questions to answer before you buy a stock, from understanding the business to checking your own bias. Fill it in and keep the record.'],
-    ['munger-stock-screen', 'Charlie Munger', 'The Munger stock screen', 'Which US companies earn high returns on capital, turn profit into cash and keep their margins, from ten years of SEC filings.'],
-    ['lynch-stock-sorter', 'Peter Lynch', 'The Lynch stock sorter', 'Which of his six types is your stock? Sort any US company, compare its price with its growth, and see when he would sell.'],
-    ['dorsey-10-minute-test', 'Pat Dorsey', 'The Dorsey 10-minute test', 'Nine quick questions that decide whether a stock deserves your time, eight of them answered from SEC filings.'],
-    ['damodaran-value-calculator', 'Aswath Damodaran', 'The Damodaran value calculator', 'Turn a story about growth and profit into a value per share, and see what today’s price assumes.'],
-    ['marks-market-temperature', 'Howard Marks', 'Marks market temperature', 'Is the market hot or cold? Ten official readings against their own history, and a scorecard to repeat twice a year.'],
-    ['fisher-15-points', 'Philip Fisher', 'Fisher’s 15 points', 'His checklist for growth stocks as a scorecard, plus the few good reasons to sell.'],
-    ['pabrai-bet-calculator', 'Mohnish Pabrai', 'The Pabrai bet calculator', 'Heads I win, tails I don’t lose much. Check the odds and the size of a bet before you make it.'],
-    ['bengen-4-percent-rule', 'William Bengen', 'The 4% rule calculator', 'How much of your savings can you spend each year in retirement? Test your number on every retirement since 1928, then run his yearly checkup.'],
-    ['bogle-cost-calculator', 'John Bogle', 'The Bogle cost calculator', 'What fees and trading take from your savings, and what stocks might return over the next ten years.'],
-    ['bogle-fund-checkup', 'John Bogle', 'Bogle’s fund checkup', 'Is your fund run for you or for the company that sells it? Score it, see what your own dollars earned, and run a yearly checkup.'],
-    ['outsiders-ceo-scorecard', 'William Thorndike', 'The Outsiders CEO scorecard', 'Where did ten years of cash go, what did the company pay for its own shares, and what did each dollar kept become?'],
-    ['ltcm-leverage-test', 'Roger Lowenstein', 'The LTCM leverage test', 'How far can prices fall before borrowed money ruins you? Test your account with the lessons of the 1998 hedge fund collapse.'],
-    ['schwed-advice-check', 'Fred Schwed Jr.', 'Where are the customers’ yachts?', 'Luck or skill, who gets paid, and does safe money pay enough? Five checks to run on Wall Street advice.'],
-    ['graham-dodd-stock-test', 'Graham and Dodd', 'The Graham and Dodd stock test', 'How much of a stock’s price is backed by what the company has earned, and how much is hope? Test any US stock or compare two.'],
-    ['graham-stock-screen', 'Benjamin Graham', 'The Graham stock screen', 'The seven tests in The Intelligent Investor, run as he wrote them and in a version updated for today, with the reason for each change.'],
-    ...Object.entries(PLAYBOOKS).map(([k, p]) => [k, p.investor, p.title, p.blurb]),
-  ].map(([k, who, t, b]) => { const l = live[`/playbooks/${k}`]; return `<a href="/playbooks/${k}"><strong>${e(t)}</strong>${l ? `<span class="x-v">${e(l[3])}</span><span class="muted small">${e(l[4])}</span>` : ''}<span>${e(who)} · ${e(b)}</span></a>`; }).join('');
+  const groups = [
+    ['Check a company', [
+      ['buffett-stock-test', 'Warren Buffett', 'The Buffett stock test', 'Twelve questions behind his purchases, six of them answered for any US company, and a list of those that pass.'],
+      ['greenblatt-magic-formula', 'Joel Greenblatt', 'The magic formula', 'US stocks ranked by how good the business is and how little it costs, with a plan for buying them.'],
+      ['munger-stock-screen', 'Charlie Munger', 'The Munger stock screen', 'Which US companies earn high returns on capital, turn profit into cash and keep their margins, from ten years of SEC filings.'],
+      ['graham-dodd-stock-test', 'Graham and Dodd', 'The Graham and Dodd stock test', 'How much of a stock’s price is backed by what the company has earned, and how much is hope? Test any US stock or compare two.'],
+      ['graham-stock-screen', 'Benjamin Graham', 'The Graham stock screen', 'The seven tests in The Intelligent Investor, run as he wrote them and in a version updated for today, with the reason for each change.'],
+      ['lynch-stock-sorter', 'Peter Lynch', 'The Lynch stock sorter', 'Which of his six types is your stock? Sort any US company, compare its price with its growth, and see when he would sell.'],
+      ['dorsey-10-minute-test', 'Pat Dorsey', 'The Dorsey 10-minute test', 'Nine quick questions that decide whether a stock deserves your time, eight of them answered from SEC filings.'],
+      ['schilit-red-flags', 'Howard Schilit', 'Accounting signs', 'Do customers pay later, do goods pile up, does profit arrive as cash? Eight signs checked in any company’s filings.'],
+      ['outsiders-ceo-scorecard', 'William Thorndike', 'The Outsiders CEO scorecard', 'Where did ten years of cash go, what did the company pay for its own shares, and what did each dollar kept become?'],
+    ]],
+    ['Put a value on it', [
+      ['greenwald-earnings-power-value', 'Bruce Greenwald', 'Earnings power value', 'What would it cost to rebuild the company, what are today’s earnings worth without growth, and how much of the price is hope?'],
+      ['damodaran-value-calculator', 'Aswath Damodaran', 'The Damodaran value calculator', 'Turn a story about growth and profit into a value per share, and see what today’s price assumes.'],
+      ['klarman-margin-of-safety', 'Seth Klarman', 'Margin of safety', 'Put several values next to the price, find out who is selling and why, and see what one bad year costs.'],
+      ['greenblatt-special-situations', 'Joel Greenblatt', 'Spin-offs and takeovers', 'Work out whether a takeover bet pays, what the rest of a company costs, and if a spin-off deserves a look.'],
+    ]],
+    ['Before you buy or sell', [
+      ['munger-decision-checklist', 'Charlie Munger', 'The Munger decision checklist', 'Twenty questions to answer before you buy a stock, from understanding the business to checking your own bias. Fill it in and keep the record.'],
+      ['fisher-15-points', 'Philip Fisher', 'Fisher’s 15 points', 'His checklist for growth stocks as a scorecard, plus the few good reasons to sell.'],
+      ['pabrai-bet-calculator', 'Mohnish Pabrai', 'The Pabrai bet calculator', 'Heads I win, tails I don’t lose much. Check the odds and the size of a bet before you make it.'],
+      ['ltcm-leverage-test', 'Roger Lowenstein', 'The LTCM leverage test', 'How far can prices fall before borrowed money ruins you? Test your account with the lessons of the 1998 hedge fund collapse.'],
+      ['oneil-short-selling-check', 'William O’Neil', 'Short selling check', 'What a short sale can cost, when the broker calls, and ten questions to answer first.'],
+      ['schwed-advice-check', 'Fred Schwed Jr.', 'Where are the customers’ yachts?', 'Luck or skill, who gets paid, and does safe money pay enough? Five checks to run on Wall Street advice.'],
+    ]],
+    ['Read the market and the economy', [
+      ['buffett-indicator', 'Warren Buffett', 'The Buffett Indicator', 'Total stock market value against the size of the economy — the valuation gauge Buffett once called probably the best single measure.'],
+      ['marks-market-temperature', 'Howard Marks', 'Marks market temperature', 'Is the market hot or cold? Ten official readings against their own history, and a scorecard to repeat twice a year.'],
+      ['soros-boom-bust-test', 'George Soros', 'Boom and bust test', 'Does a rising share price improve the company itself? See how that machine works, and how far a boom has gone.'],
+      ['fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', 'The Fed’s balance sheet minus Treasury cash and reverse repos, weekly — the liquidity Druckenmiller says moves markets.'],
+      ...Object.entries(PLAYBOOKS).map(([k, p]) => [k, p.investor, p.title, p.blurb]),
+    ]],
+    ['Look after your own money', [
+      ['bengen-4-percent-rule', 'William Bengen', 'The 4% rule calculator', 'How much of your savings can you spend each year in retirement? Test your number on every retirement since 1928, then run his yearly checkup.'],
+      ['bogle-cost-calculator', 'John Bogle', 'The Bogle cost calculator', 'What fees and trading take from your savings, and what stocks might return over the next ten years.'],
+      ['bogle-fund-checkup', 'John Bogle', 'Bogle’s fund checkup', 'Is your fund run for you or for the company that sells it? Score it, see what your own dollars earned, and run a yearly checkup.'],
+      ['buffett-look-through-earnings', 'Warren Buffett', 'Look-through earnings', 'Enter the stocks you own and see your part of what the companies earned, paid out and kept, with Berkshire’s own statement as the example.'],
+    ]],
+  ];
+  const card = ([k, who, t, b]) => { const l = live[`/playbooks/${k}`]; return `<a href="/playbooks/${k}"><strong>${e(t)}</strong>${l ? `<span class="x-v">${e(l[3])}</span><span class="muted small">${e(l[4])}</span>` : ''}<span>${e(who)} · ${e(b)}</span></a>`; };
   const body = `<h1>Investor playbooks: tools built from what great investors do</h1>
-<p class="lede">Checklists, stock tests, calculators and market gauges based on the methods of Buffett, Munger, Graham, Lynch, Fisher, Marks, Bogle and others. They run on free official data, with today’s reading where there is one.</p>
-<div class="cards-link">${cards}</div>
+<p class="lede">Checklists, stock tests, calculators and market gauges based on the methods of Buffett, Munger, Graham, Greenblatt, Lynch, Marks, Bogle and others. They run on free official data, with today’s reading where there is one.</p>
+${groups.map(([t, list]) => `<h2>${t}</h2>\n<div class="cards-link">${list.map(card).join('')}</div>`).join('\n')}
 <p class="note">These pages describe publicly stated views and frameworks. The investors named are not affiliated with and do not endorse EconGlance. Not investment advice.</p>`;
   return html(page({
     title: `Investor Playbooks: Tools From Buffett, Munger, Lynch, Graham and More | ${SITE_NAME}`,
