@@ -488,7 +488,11 @@ def munger_rows(conn):
 # Year-end amounts that only these pages need, read straight from the SEC frames (not kept in fin_raw).
 EXTRA_TAGS = {'inventory': ['InventoryNet'], 'receivables': ['AccountsReceivableNetCurrent', 'ReceivablesNetCurrent'],
               'securities': ['MarketableSecuritiesCurrent', 'ShortTermInvestments', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent',
-                             'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent']}
+                             'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent'],
+              'goodwill': ['Goodwill'], 'intangibles': ['IntangibleAssetsNetExcludingGoodwill', 'FiniteLivedIntangibleAssetsNet']}
+# Yearly amounts for the Graham and Dodd page: what a company pays its lenders and landlords. The first tag that has a figure wins.
+EXTRA_YEARS = {'interest': ['InterestExpense', 'InterestExpenseNonoperating', 'InterestAndDebtExpense', 'InterestExpenseDebt', 'InterestPaidNet', 'InterestPaid'],
+               'rent': ['OperatingLeaseCost', 'OperatingLeaseExpense']}
 
 
 def extra_balances(today):
@@ -512,7 +516,27 @@ def extra_balances(today):
     return out
 
 
-def book_rows(conn, extra):
+def extra_years(today):
+    """{cik: {metric: {year: value}}} for the last eleven calendar-year frames."""
+    out = {}
+    for metric, names in EXTRA_YEARS.items():
+        for name in names:
+            for y in range(today.year - 11, today.year):
+                resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/USD/CY{y}.json')
+                if resp.status_code != 200:
+                    if resp.status_code != 404:
+                        log('SEC', name, y, resp.status_code)
+                    continue
+                for d in resp.json().get('data', []):
+                    out.setdefault(MOVED.get(d['cik'], d['cik']), {}).setdefault(metric, {}).setdefault(y, float(d['val']))
+    return out
+
+
+DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'y0', 'sh', 'rev', 'ni', 'eps', 'ca', 'cl', 'liab', 'eq', 'gw', 'cash', 'secs', 'rec', 'inv', 'assets', 'ltd', 'ncav0',
+             'int', 'rent', 'cov', 'covw', 'covy', 'covl', 'dps', 'streak', 'payout', 'fin']
+
+
+def book_rows(conn, extra, yearly=None, dodd=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -683,6 +707,29 @@ def book_rows(conn, extra):
                     r(mg[0]) if mg else None, r(mg[1]) if mg else None, kind, r(om.get(y1)), r(mid(list(om.values()))) if len(om) >= 3 else None, r(mean(rnd)) if len(rnd) == 3 else None,
                     r(chg), r(chg3), r(dps / f[y1], 3) if dps and dps > 0 and y1 in f else None, streak, div_last, r(100 * paid / ni(y1), 0) if paid and ni(y1) > 0 else None,
                     r(pct(cfo.get(y1), cfo.get(y3)), 0) if y3 in ys else None, r(pct(ni(y1), a.get(y3, {}).get('net_income')), 0) if y3 in ys else None, int(fin)])
+        if dodd is None:
+            continue
+        # Graham and Dodd page (functions/_dodd.js): yearly earnings, liquidation inputs and how well profit covers interest.
+        # Coverage follows the book: (profit after tax + charges) / charges, over up to seven years; covl also counts a third of rents.
+        m = lambda v: None if v is None else round(v / 1e6, 1)  # noqa: E731
+        z = (yearly or {}).get(cik, {})
+        i_, l_ = {y: abs(v) for y, v in z.get('interest', {}).items()}, z.get('rent', {})
+        ys7 = ys[-7:]
+        both = [y for y in ys7 if i_.get(y)]
+        ratio = lambda q, c: (sum(ni(y) for y in q) + c) / c if c > 0 else None  # noqa: E731
+        ly = [y for y in ys7 if l_.get(y)]
+        owed = lambda y: at(y, 'liabilities') if at(y, 'liabilities') is not None else (asst[y] - eq[y] if asst.get(y) is not None and eq.get(y) is not None else None)  # noqa: E731
+        then = None
+        if n >= 4 and at(y3, 'current_assets', 45) is not None and owed(y3) is not None and sh.get(y3):
+            then = (at(y3, 'current_assets', 45) - owed(y3)) / sh[y3]
+        gw = [at(y1, k, 45) for k in ('goodwill', 'intangibles')]
+        dodd.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, ys[0], r(now / 1e6, 2), m(rev(y1)), m(ni(y1)),
+                     [r(eps.get(y), 3) for y in ys], m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(owed(y1)), m(eq[y1]),
+                     m(sum(v for v in gw if v)) if any(v is not None for v in gw) else None, m(cash), m(sec_), m(at(y1, 'receivables', 45)), m(at(y1, 'inventory', 45)),
+                     m(asst[y1]), m(ltd), r(then, 2), m(i_.get(y1)), m(l_.get(y1)),
+                     r(ratio(both, sum(i_[y] for y in both))) if both else None, r(min(ratio([y], i_[y]) for y in both)) if both else None, len(both),
+                     r(ratio(ly, sum(i_.get(y, 0.0) + l_[y] / 3 for y in ly))) if ly else None,
+                     r(dps / f[y1], 3) if dps and dps > 0 and y1 in f else None, streak, r(100 * paid / ni(y1), 0) if paid and ni(y1) > 0 else None, int(fin)])
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
@@ -748,8 +795,11 @@ def main():
     log('graham rows', len(json.loads(graham)['rows']), len(graham), 'bytes')
     munger = json.dumps(_clean(munger_rows(conn)), separators=(',', ':'), default=str).encode()
     log('munger rows', len(json.loads(munger)['rows']), len(munger), 'bytes')
-    books = json.dumps(_clean(book_rows(conn, extra_balances(dt.date.today()))), separators=(',', ':'), default=str).encode()
+    dodd_list = []
+    books = json.dumps(_clean(book_rows(conn, extra_balances(dt.date.today()), extra_years(dt.date.today()), dodd_list)), separators=(',', ':'), default=str).encode()
     log('book rows', len(json.loads(books)['rows']), len(books), 'bytes')
+    dodd = json.dumps(_clean({'cols': DODD_COLS, 'built': dt.date.today().isoformat(), 'rows': dodd_list}), separators=(',', ':'), default=str).encode()
+    log('dodd rows', len(dodd_list), len(dodd), 'bytes')
     raw_gz = dump_raw_csv(conn)
     report['raw_csv_gz_bytes'] = len(raw_gz)
     report['history_files'] = len(hist)
@@ -764,9 +814,10 @@ def main():
         open(f'{OUT}/munger.json', 'wb').write(munger)
         open(f'{OUT}/books.json', 'wb').write(books)
         import base64
-        z = base64.b64encode(gzip.compress(books, 9)).decode()
-        for i in range(0, len(z), 8000):
-            print('BOOKS', z[i:i + 8000], flush=True)
+        for label, blob in (('BOOKS', books), ('DODD', dodd)):
+            z = base64.b64encode(gzip.compress(blob, 9)).decode()
+            for i in range(0, len(z), 8000):
+                print(label, z[i:i + 8000], flush=True)
         for cik in list(hist)[:25]:
             open(f'{OUT}/company/{cik}.json', 'wb').write(hist[cik])
         try:
@@ -795,6 +846,7 @@ def main():
     r2_put(R, 'fin/graham.json', graham, 'application/json')
     r2_put(R, 'fin/munger.json', munger, 'application/json')
     r2_put(R, 'fin/books.json', books, 'application/json')
+    r2_put(R, 'fin/dodd.json', dodd, 'application/json')
     r2_put(R, 'fin/manifest.json', json.dumps(manifest).encode(), 'application/json')
     report['r2_company_files_written'] = len(changed)
     for k, rows in small.items():
