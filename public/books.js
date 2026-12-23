@@ -75,7 +75,42 @@
     for (var k = 0; k < o.n; k++) out.push((out[k] * (1 + o.i / 100) + q) / (1 + o.g / 100));
     return out;
   }
-  if (typeof module !== 'undefined') { module.exports = { debtPath: debtPath,  opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap, atLeast: atLeast, ownReturn: ownReturn, borrowed: borrowed }; return; }
+  // Retirement withdrawals (same arithmetic as functions/_bengen.js). H rows: [year, stocks, bonds, bills, inflation], in %.
+  function retireAll(H, o) {
+    var out = [];
+    for (var i = 0; i + o.n <= H.length; i++) {
+      var a = 1, b = 0, p = 1;
+      for (var k = 0; k < o.n; k++) {
+        var h = H[i + k], r = 1 + (o.s * h[1] + (100 - o.s - o.c) * h[2] + o.c * h[3]) / 1e4 - o.fee / 100;
+        b = (b + p / 2) * r; a *= r; p *= 1 + h[4] / 100; b += p / 2;
+      }
+      out.push({ y: H[i][0], w: 100 * a / b, a: a, b: b, p: p });
+    }
+    return out;
+  }
+  function retireLasted(H, i, o, w) { // the year in which the money ran out
+    var v = 100, p = 1;
+    for (var k = 0; k < o.n; k++) {
+      var h = H[i + k], r = 1 + (o.s * h[1] + (100 - o.s - o.c) * h[2] + o.c * h[3]) / 1e4 - o.fee / 100;
+      if (v < w * p / 2) return k + 1;
+      v = (v - w * p / 2) * r; p *= 1 + h[4] / 100;
+      if (v < w * p / 2) return k + 1;
+      v -= w * p / 2;
+    }
+    return o.n;
+  }
+  function planRate(w, n, k) { // share of the balance to take after k years of a plan that starts at w% and ends at zero after n years
+    var pay = function (r, m) { return (Math.abs(r) < 1e-9 ? 1 / m : r / (1 - Math.pow(1 + r, -m))) / Math.sqrt(1 + r); }, lo = -0.2, hi = 0.5;
+    for (var j = 0; j < 60; j++) { var m = (lo + hi) / 2; if (pay(m, n) * 100 < w) lo = m; else hi = m; }
+    return 100 * pay(lo, n - k);
+  }
+  function retireChart(R, w) {
+    var top = Math.max(8, Math.min(16, Math.ceil(Math.max.apply(null, R.map(function (r) { return r.w; }))))), bw = 326 / R.length, y = function (v) { return 150 - 140 * Math.min(v, top) / top; };
+    return '<svg class="rt-bars" viewBox="0 0 360 170" role="img" aria-label="Highest first-year withdrawal rate that lasted, by year of retirement">' + [0, 4, 8, 12, 16].filter(function (v) { return v <= top; }).map(function (v) { return '<line class="ax" x1="26" x2="352" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text x="22" y="' + (y(v) + 3).toFixed(1) + '" text-anchor="end">' + v + '%</text>'; }).join('') +
+      R.map(function (r, i) { return '<rect' + (r.w < w ? ' class="neg"' : '') + ' x="' + (26 + i * bw).toFixed(2) + '" y="' + y(r.w).toFixed(2) + '" width="' + (bw * 0.78).toFixed(2) + '" height="' + (150 - y(r.w)).toFixed(2) + '"><title>' + r.y + ': ' + r.w.toFixed(1) + '%</title></rect>' + (r.y % 10 === 0 ? '<text x="' + (26 + (i + 0.4) * bw).toFixed(1) + '" y="163" text-anchor="middle">' + r.y + '</text>' : ''); }).join('') +
+      '<line class="cut" x1="26" x2="352" y1="' + y(w).toFixed(1) + '" y2="' + y(w).toFixed(1) + '"/></svg>';
+  }
+  if (typeof module !== 'undefined') { module.exports = { retireAll: retireAll, retireLasted: retireLasted, planRate: planRate, retireChart: retireChart, debtPath: debtPath, opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap, atLeast: atLeast, ownReturn: ownReturn, borrowed: borrowed }; return; }
 
   // ---------- helpers ----------
   var usd = function (v, d) { return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); };
@@ -456,6 +491,33 @@
     put(out, [para(strong(left < 0 ? 'You spend ' + usd(-left, 0) + ' a month more than you bring in.' : 'You keep ' + usd(left, 0) + ' a month.'), left < 0 ? ' That is a deficit, and it has to come from savings or new debt.' : left < 0.05 * pay ? ' That is thin. One surprise turns it into borrowing.' : ''),
       table(['', 'You'], [['Debt payments, % of pay', pc(debt / pay * 100, 0)], ['Debts, % of a year’s pay', pc(owe / pay / 12 * 100, 0)], ['Without pay, your cash lasts', m(a)], ['Selling investments after they have halved', m(b)]]),
       para(b < 6 ? 'Under six months is thin. Build cash first. It is the one thing that keeps you from selling at the bottom.' : 'Crises often cost people their job and half the value of their stocks at the same time, so the last line is the one to watch.', owe > 0 ? ' For comparison, the US government owes ' + f.dataset.us + '% of its yearly revenue.' : '')]);
+  });
+
+  // ---------- Bengen ----------
+  tool('retire', function (f) {
+    var out = outside('retire'), H = JSON.parse(document.getElementById('retire-data').textContent), save = val(f, 'save', 0), take = val(f, 'take', 0);
+    var lim = function (v, a, b) { return Math.min(b, Math.max(a, v)); }, s = lim(val(f, 's', 60), 0, 100), o = { n: Math.round(lim(val(f, 'n', 30), 10, 50)), s: s, c: lim(val(f, 'c', 0), 0, 100 - s), fee: lim(val(f, 'fee', 0), 0, 5) };
+    if (!(save > 0) || !(take > 0)) { put(out, [para('Type your savings and what you want to take out in the first year.')]); return; }
+    var w = 100 * take / save, R = retireAll(H, o), N = R.length, bad = R.filter(function (r) { return r.w < w; }), ws = R.slice().sort(function (a, b) { return a.w - b.w; }), md = (ws[(N - 1) >> 1].w + ws[N >> 1].w) / 2;
+    var ends = R.filter(function (r) { return r.w >= w; }).map(function (r) { return (r.a - w / 100 * r.b) / r.p; }).sort(function (a, b) { return a - b; }), years = bad.map(function (r) { return retireLasted(H, r.y - H[0][0], o, w); });
+    var names = bad.map(function (r) { return r.y; }), box = el('div'); box.innerHTML = retireChart(R, Math.min(w, 99));
+    put(out, [para(strong('Starting at ' + pc(w) + ', ' + usd(take / 12, 0) + ' a month, the money lasted ' + o.n + ' years in ' + (N - bad.length) + ' of ' + N + ' retirements.'), ' The worst start, ' + ws[0].y + ', could have carried ' + pc(ws[0].w) + ', or ' + usd(save * ws[0].w / 100, 0) + '. The middle one could have carried ' + pc(md) + '.'),
+      bad.length ? para((names.length > 14 ? 'It fell short from ' + names.length + ' of the starting years. The worst were ' + ws.slice(0, 5).map(function (r) { return r.y; }).sort().join(', ') : 'It fell short for people who retired in ' + names.join(', ')) + '. The money ran out ' + (Math.min.apply(null, years) === Math.max.apply(null, years) ? 'in year ' + years[0] : 'between year ' + Math.min.apply(null, years) + ' and year ' + Math.max.apply(null, years)) + '.') : null,
+      ends.length ? para('Where it lasted, the typical retiree finished with about ' + usd(Math.round(save * ends[ends.length >> 1] / 1000) * 1000, 0) + ' in first-year dollars' + (ends[ends.length >> 1] > 1 ? ', more than they started with.' : '.')) : null, box,
+      el('p', 'Each bar is a year of retirement and shows the highest first-year rate that lasted. The line is your rate. Red bars fell short.', 'small muted')]);
+  });
+  document.querySelectorAll('[data-retire]').forEach(function (b) {
+    b.addEventListener('click', function () { var f = document.querySelector('[data-tool="retire"]'); f.elements.take.value = Math.round(val(f, 'save', 1e6) * b.dataset.retire / 100); f.dispatchEvent(new Event('input')); });
+  });
+  tool('checkup', function (f) {
+    var out = outside('checkup'), w = val(f, 'w', 0), n = Math.round(val(f, 'n', 0)), k = Math.round(val(f, 'k', 0)), take = val(f, 'take', 0), left = val(f, 'left', 0);
+    if (!(w > 0) || !(take > 0) || !(left > 0)) { put(out, [para('Fill in the boxes to see where you stand.')]); return; }
+    if (!(k >= 0 && k < n)) { put(out, [para('The planned years have to be more than the years already retired.')]); return; }
+    var now = 100 * take / left, plan = planRate(w, n, k), r = now / plan;
+    var head = r <= 0.8 ? 'You are well below the line. There is room for a raise.' : r <= 1.1 ? 'You are on track.' : r <= 1.4 ? 'You are above the line. Find out why before you act.' : 'You are far above the line. This plan needs a cut.';
+    var tail = r <= 0.8 ? ' Take it in steps and look again next year.' : r <= 1.1 ? ' Raise it with inflation and look again next year.' : r <= 1.4 ? ' After a market fall, waiting a year has usually been fine. If prices have been rising fast for years, a small cut now beats a big one later.' : ' The longer it waits, the bigger it gets.';
+    put(out, [para(strong(head), tail), table(['', 'You', 'On plan'], [['Share taken', pc(now), pc(plan)], ['This year', usd(take, 0), usd(Math.round(left * plan / 1e4) * 100, 0)]]),
+      el('p', 'There are ' + (n - k) + ' years left to pay for. The plan assumes the same return after inflation every year, just enough to spend the last dollar in the last year. The cut-offs for the wording, 20% below and 10% and 40% above, are ours.', 'small muted')]);
   });
 
   // ---------- Damodaran ----------

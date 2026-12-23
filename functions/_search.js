@@ -38,6 +38,7 @@ function staticItems() {
   out.push({ u: '/playbooks/lynch-stock-sorter', t: 'The Lynch stock sorter', s: 'Peter Lynch', k: 'Playbook', w: 'lynch one up on wall street six types slow grower stalwart fast grower cyclical turnaround asset play peg ratio' });
   out.push({ u: '/playbooks/fisher-15-points', t: 'Fisher’s 15 points', s: 'Philip Fisher', k: 'Playbook', w: 'fisher common stocks uncommon profits scuttlebutt growth stocks checklist when to sell' });
   out.push({ u: '/playbooks/pabrai-bet-calculator', t: 'The Pabrai bet calculator', s: 'Mohnish Pabrai', k: 'Playbook', w: 'pabrai dhandho kelly formula position size odds heads i win' });
+  out.push({ u: '/playbooks/bengen-4-percent-rule', t: 'The 4% rule calculator', s: 'William Bengen', k: 'Playbook', w: 'bengen 4 percent rule 4.7 percent safe withdrawal rate retirement income how long will my money last savings richer retirement' });
   out.push({ u: '/playbooks/bogle-cost-calculator', t: 'The Bogle cost calculator', s: 'John Bogle', k: 'Playbook', w: 'bogle index fund fees expense ratio adviser fee vanguard common sense investing return forecast' });
   out.push({ u: '/playbooks/dorsey-10-minute-test', t: 'The Dorsey 10-minute test', s: 'Pat Dorsey', k: 'Playbook', w: 'dorsey five rules successful stock investing economic moat morningstar margin of safety' });
   out.push({ u: '/playbooks/marks-market-temperature', t: 'Marks market temperature', s: 'Howard Marks', k: 'Playbook', w: 'howard marks most important thing cycle second level thinking oaktree market hot cold sentiment' });

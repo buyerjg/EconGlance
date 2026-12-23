@@ -34,6 +34,7 @@ export async function onRequestGet(context) {
     ['marks-market-temperature', 'Howard Marks', 'Marks market temperature', 'Is the market hot or cold? Ten official readings against their own history, and a scorecard to repeat twice a year.'],
     ['fisher-15-points', 'Philip Fisher', 'Fisher’s 15 points', 'His checklist for growth stocks as a scorecard, plus the few good reasons to sell.'],
     ['pabrai-bet-calculator', 'Mohnish Pabrai', 'The Pabrai bet calculator', 'Heads I win, tails I don’t lose much. Check the odds and the size of a bet before you make it.'],
+    ['bengen-4-percent-rule', 'William Bengen', 'The 4% rule calculator', 'How much of your savings can you spend each year in retirement? Test your number on every retirement since 1928, then run his yearly checkup.'],
     ['bogle-cost-calculator', 'John Bogle', 'The Bogle cost calculator', 'What fees and trading take from your savings, and what stocks might return over the next ten years.'],
     ['bogle-fund-checkup', 'John Bogle', 'Bogle’s fund checkup', 'Is your fund run for you or for the company that sells it? Score it, see what your own dollars earned, and run a yearly checkup.'],
     ['outsiders-ceo-scorecard', 'William Thorndike', 'The Outsiders CEO scorecard', 'Where did ten years of cash go, what did the company pay for its own shares, and what did each dollar kept become?'],
