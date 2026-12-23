@@ -32,6 +32,10 @@
   // Cloudflare R2 bucket for large data (company financial history). Uncomment after creating the bucket
   // "econglance-data" in Cloudflare > R2; see README "Moving financials to R2".
   "r2_buckets": [{ "binding": "FIN", "bucket_name": "econglance-data" }],
+  // Alarm mail to the owner (functions/_ops.js). Without an address here it can reach only the verified addresses of this account.
+  "send_email": [{ "name": "OPS_MAIL" }],
+  // Runs before every deploy and stops it when a check fails: broken pages, or too many new pages at once.
+  "build": { "command": "node scripts/gate.mjs" },
   // Custom domains (the zone is on this Cloudflare account); www redirects to the apex in src/worker.js.
   "routes": [
     { "pattern": "econglance.com", "custom_domain": true },

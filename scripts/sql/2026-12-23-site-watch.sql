@@ -183,7 +183,7 @@ begin
   -- robots.txt
   select * into r from grab(s.base || '/robots.txt');
   if r.status <> 200 then perform put(s.id, 'robots', 1, 'robots.txt가 열리지 않아요 (코드 ' || r.status || ')');
-  elsif r.body ~* '(^|\n)\s*disallow:\s*/\s*(\r?\n|$)' then perform put(s.id, 'robots', 2, 'robots.txt가 사이트 전체를 막고 있어요');
+  elsif exists (select 1 from regexp_split_to_table(r.body, '(?i)user-agent:') g where g ~* '^\s*(\*|googlebot|bingbot|yeti)\s*\n' and g ~* '\n\s*disallow:\s*/\s*(\r?\n|$)') then perform put(s.id, 'robots', 2, 'robots.txt가 사이트 전체를 막고 있어요');
   elsif r.body !~* 'sitemap:' then perform put(s.id, 'robots', 1, 'robots.txt에 사이트맵 주소가 없어요');
   else perform put(s.id, 'robots', 0, 'ok'); end if;
   -- scripts and styles the home page asks for
@@ -214,6 +214,20 @@ begin
       end if;
     exception when others then null; end;
   end if;
+end $f$;
+
+-- One-time or catch-up pass over the whole sitemap, a slice at a time.
+create or replace function watch.sweep(p_site text, p_n int) returns int
+language plpgsql set search_path to 'watch' as $f$
+declare x record; p text; c int := 0; t timestamptz := clock_timestamp();
+begin
+  for x in select url from url where site = p_site and gone_at is null and (checked_at is null or checked_at < now() - interval '12 hours') order by checked_at nulls first, url limit p_n loop
+    p := page_problem(x.url);
+    update url set checked_at = clock_timestamp(), problem = p where site = p_site and url = x.url;
+    c := c + 1;
+    exit when clock_timestamp() - t > interval '50 seconds';
+  end loop;
+  return c;
 end $f$;
 
 create or replace function watch.daily_db() returns void

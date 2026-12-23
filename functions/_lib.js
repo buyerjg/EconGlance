@@ -4,7 +4,7 @@
 // Read-only calls are kept in the edge cache: a copy younger than FRESH_S is
 // used without asking Supabase (less database load and egress), and an older
 // copy is served if Supabase is slow or down, so pages keep working.
-const WRITES = /^tt_(sub|subscribe|outbox|queue|kit|event|fc_submit|fc_tick)/;
+const WRITES = /^tt_(sub|subscribe|outbox|queue|kit|event|fc_submit|fc_tick|watch)/;
 const FRESH_S = 300;
 const KEEP_S = 7 * 86400;
 // A copy older than this is not served instantly; the visitor waits for fresh data (copy only used if Supabase fails).
