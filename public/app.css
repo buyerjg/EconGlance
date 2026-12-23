@@ -543,3 +543,12 @@ table.scale th[scope=row] { white-space: normal; min-width: 130px; font-weight: 
 .cases th[scope="row"] { width: 20%; } .cases td:nth-child(2) { width: 36%; }
 [data-tool="score"] .table-wrap { max-width: 560px; } [data-tool="score"] .panel { margin-top: 16px; }
 @media (max-width: 700px) { .cases thead { display: none; } .cases tr { display: block; border-bottom: 1px solid var(--line); padding: 10px 0; } .cases th[scope="row"], .cases td, .cases td:nth-child(2) { display: block; width: auto; border: 0; padding: 2px 0; } }
+
+/* ---------- Graham and Dodd ---------- */
+.gd-hope { height: 22px; border-radius: var(--radius); overflow: hidden; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 34%, transparent) 0 3px, transparent 3px 9px); border: 1px solid var(--accent); max-width: 620px; }
+.gd-hope span { display: block; height: 100%; background: var(--accent); }
+.gd-bars { display: block; width: 100%; max-width: 540px; height: auto; } .gd-bars rect { fill: var(--accent); } .gd-bars rect.neg { fill: var(--down); }
+.gd-bars text { font-size: 11px; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; fill: var(--fg); text-anchor: middle; font-variant-numeric: tabular-nums; } .gd-bars .yr { fill: var(--muted); } .gd-bars line { stroke: var(--fg); stroke-dasharray: 4 3; }
+#result h3, #compare h3 { margin: 22px 0 8px; } [data-hope-out] { margin: 14px 0; } #compare { margin-top: 18px; }
+.gd-vs th[scope=row] { width: 50%; } @media (max-width: 600px) { .gd-list th, .gd-list td { padding-left: 5px; padding-right: 5px; font-size: 13px; } .fit td.num { white-space: normal; } } @media (max-width: 600px) { [data-tool="hope"] label:last-child { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .gd-groups thead { display: none; } .gd-groups tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; border-bottom: 1px solid var(--line); padding: 10px 0; } table.gd-groups th[scope=row], .gd-groups td { display: block; width: auto; max-width: none; border: 0; padding: 2px 0; } .gd-groups td:nth-child(n+3) { grid-column: 1 / -1; } }

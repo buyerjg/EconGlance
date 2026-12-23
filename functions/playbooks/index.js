@@ -35,6 +35,7 @@ export async function onRequestGet(context) {
     ['fisher-15-points', 'Philip Fisher', 'Fisher’s 15 points', 'His checklist for growth stocks as a scorecard, plus the few good reasons to sell.'],
     ['pabrai-bet-calculator', 'Mohnish Pabrai', 'The Pabrai bet calculator', 'Heads I win, tails I don’t lose much. Check the odds and the size of a bet before you make it.'],
     ['bogle-cost-calculator', 'John Bogle', 'The Bogle cost calculator', 'What fees and trading take from your savings, and what stocks might return over the next ten years.'],
+    ['graham-dodd-stock-test', 'Graham and Dodd', 'The Graham and Dodd stock test', 'How much of a stock’s price is backed by what the company has earned, and how much is hope? Test any US stock or compare two.'],
     ['graham-stock-screen', 'Benjamin Graham', 'The Graham stock screen', 'Which US companies pass the seven tests in The Intelligent Investor, with the highest price his rules would allow for each.'],
     ...Object.entries(PLAYBOOKS).map(([k, p]) => [k, p.investor, p.title, p.blurb]),
   ].map(([k, who, t, b]) => { const l = live[`/playbooks/${k}`]; return `<a href="/playbooks/${k}"><strong>${e(t)}</strong>${l ? `<span class="x-v">${e(l[3])}</span><span class="muted small">${e(l[4])}</span>` : ''}<span>${e(who)} · ${e(b)}</span></a>`; }).join('');

@@ -26,7 +26,7 @@ export const MENU = [
   ['Work and retirement', [['Work and income', hub('Work and income')], ['Retirement and benefits', hub('Retirement and benefits')]]],
   ['Ideas', [
     ['Read', [['/analysis', 'Economic analysis'], ['/briefs', 'Daily market brief archive']]],
-    ['Playbooks', [['/playbooks', 'All investor playbooks'], ['/playbooks/buffett-look-through-earnings', 'Buffett look-through earnings'], ['/playbooks/munger-decision-checklist', 'Munger decision checklist'], ['/playbooks/buffett-indicator', 'Buffett Indicator'], ['/playbooks/graham-market-check', 'Graham market check'], ['/playbooks/marks-market-temperature', 'Marks market temperature'], ['/playbooks/fisher-15-points', 'Fisher’s 15 points'], ['/playbooks/pabrai-bet-calculator', 'Pabrai bet calculator'], ['/playbooks/bogle-cost-calculator', 'Bogle cost calculator']]],
+    ['Playbooks', [['/playbooks', 'All investor playbooks'], ['/playbooks/buffett-look-through-earnings', 'Buffett look-through earnings'], ['/playbooks/graham-dodd-stock-test', 'Graham and Dodd stock test'], ['/playbooks/munger-decision-checklist', 'Munger decision checklist'], ['/playbooks/buffett-indicator', 'Buffett Indicator'], ['/playbooks/graham-market-check', 'Graham market check'], ['/playbooks/marks-market-temperature', 'Marks market temperature'], ['/playbooks/fisher-15-points', 'Fisher’s 15 points'], ['/playbooks/pabrai-bet-calculator', 'Pabrai bet calculator'], ['/playbooks/bogle-cost-calculator', 'Bogle cost calculator']]],
     ['Tools', [['/calculators', 'All calculators']]],
   ]],
 ];

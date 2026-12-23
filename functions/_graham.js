@@ -124,7 +124,7 @@ ${x.cap ? `<form class="controls" data-graham data-eps="${x.eps3}" data-bv="${x.
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Benjamin Graham</p>
 <h1>The Graham stock screen: ${quality.length} companies pass his quality tests, ${all7.length || 'none'} ${all7.length === 1 ? 'passes' : 'pass'} on price too</h1>
 <p class="lede">In The Intelligent Investor, Benjamin Graham gave cautious investors seven tests to run before buying a stock: five about the business and two about the price. We run them on ${n.toLocaleString('en-US')} US companies using their SEC filings.</p>
-<p class="note">The method, explained: <a href="/analysis/graham-seven-stock-tests">Graham’s seven stock tests</a>. For the market as a whole, see the <a href="/playbooks/graham-market-check">Graham market check</a>.</p>
+<p class="note">The method, explained: <a href="/analysis/graham-seven-stock-tests">Graham’s seven stock tests</a>. For the market as a whole, see the <a href="/playbooks/graham-market-check">Graham market check</a>. To see how much of a price rests on past earnings, try the <a href="/playbooks/graham-dodd-stock-test">Graham and Dodd stock test</a>.</p>
 <form class="controls" method="get" action="/playbooks/graham-stock-screen#result"><label>Check a company <input type="text" name="t" value="${e(raw)}" placeholder="Ticker, e.g. KO" autocomplete="off" maxlength="12" required></label><button type="submit" class="btn">Run the tests</button></form>
 ${check}
 <h2 id="tests">The seven tests and how many companies pass each</h2>

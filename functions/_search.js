@@ -42,6 +42,7 @@ function staticItems() {
   out.push({ u: '/playbooks/dorsey-10-minute-test', t: 'The Dorsey 10-minute test', s: 'Pat Dorsey', k: 'Playbook', w: 'dorsey five rules successful stock investing economic moat morningstar margin of safety' });
   out.push({ u: '/playbooks/marks-market-temperature', t: 'Marks market temperature', s: 'Howard Marks', k: 'Playbook', w: 'howard marks most important thing cycle second level thinking oaktree market hot cold sentiment' });
   out.push({ u: '/playbooks/damodaran-value-calculator', t: 'The Damodaran value calculator', s: 'Aswath Damodaran', k: 'Playbook', w: 'damodaran valuation dcf discounted cash flow intrinsic value fair value calculator' });
+  out.push({ u: '/playbooks/graham-dodd-stock-test', t: 'The Graham and Dodd stock test', s: 'Benjamin Graham and David Dodd', k: 'Playbook', w: 'security analysis graham dodd investment or speculation earning power average earnings margin of safety compare stocks' });
   out.push({ u: '/playbooks/graham-stock-screen', t: 'The Graham stock screen', s: 'Benjamin Graham', k: 'Playbook', w: 'graham intelligent investor value stocks defensive net current asset margin of safety' });
   for (const [slug, p] of Object.entries(PLAYBOOKS)) out.push({ u: `/playbooks/${slug}`, t: p.title, s: p.investor, k: 'Playbook', w: norm(p.investor) });
   for (const [slug, c] of Object.entries(CALCS)) out.push({ u: `/calculators/${slug}`, t: c.h1, s: 'Calculator', k: 'Calculator', w: slug.replace(/-/g, ' ') });

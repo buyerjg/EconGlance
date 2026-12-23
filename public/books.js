@@ -210,6 +210,17 @@
     run(); show();
   });
 
+  // ---------- Graham and Dodd ----------
+  tool('hope', function (f) {
+    var out = outside('hope'), p = val(f, 'price', 0), ep = val(f, 'ep', 0), m = val(f, 'm', 20);
+    if (!(p > 0) || !(ep > 0)) { put(out, [para('Type a price to split it.')]); return; }
+    var max = m * ep, hope = Math.max(0, p - max), need = p / m;
+    var bar = el('div', null, 'gd-hope'), part = el('span'); part.style.width = Math.min(100, max / p * 100) + '%'; bar.append(part); bar.setAttribute('aria-hidden', 'true');
+    put(out, [bar, hope > 0.005
+      ? para(strong(usd(max) + ' is backed by earnings and ' + usd(hope) + ' (' + pc(hope / p * 100, 0) + ') is a bet on growth.'), ' For the record to support the whole price, it would have to earn ' + usd(need) + ' a share in an ordinary year, ' + pc((need / ep - 1) * 100, 0) + ' more than now.')
+      : para(strong('Earnings it has already made cover the whole price.'), ' At ' + (p / ep).toFixed(1) + ' times earning power, you are not paying for growth. At ' + m + ' times the limit would be ' + usd(max) + '.')]);
+  });
+
   // ---------- Buffett ----------
   tool('switch', function (f, out) {
     var v = val(f, 'v', 0), c = Math.max(0, val(f, 'c', 0)), t = Math.min(60, Math.max(0, val(f, 't', 0))) / 100, n = Math.min(50, Math.max(1, val(f, 'n', 10))), a = val(f, 'a', 0), b = val(f, 'b', 0);
