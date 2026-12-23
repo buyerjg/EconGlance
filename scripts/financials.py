@@ -634,13 +634,14 @@ def clean_prices(paid, seen):
     """Average price paid for own shares, checked against the value per share on the cover of the annual report.
 
     paid: {year: [prices worked out from different filing tags, best first]}. seen is too low by a steady factor where insiders
-    hold a lot, so each year is compared with the company's usual ratio. The first price within 25% is kept, otherwise the one that
+    hold a lot, so each year is compared with the company's usual ratio. That is taken from the low end of the years, because the errors
+    go up: money spent often includes shares held back for staff taxes, which the share count leaves out (Microsoft). The first price within 25% is kept, otherwise the one that
     fits best. Share counts still on the old basis after a split of 3 for 1 or more are put right, and anything else is dropped.
     Returns (prices, factor from outsiders' value to the whole company)"""
     paid = {y: v for y, v in paid.items() if v and seen.get(y)}
     if len(paid) < 3:
         return {}, 1.0
-    mid = sorted(v[0] / seen[y] for y, v in paid.items())[(len(paid) - 1) // 2]
+    mid = sorted(v[0] / seen[y] for y, v in paid.items())[(len(paid) - 1) // 4]
     if not 0.7 <= mid <= 2.6:
         return {}, 1.0
     out = {}
