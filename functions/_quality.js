@@ -124,10 +124,20 @@ export function growthFor(p, mv, n = 10) {
   for (let i = 0; i < 60; i++) { const q = (lo + hi) / 2; if (at(q) < mv) lo = q; else hi = q; }
   return hi;
 }
+// Yearly return the price offers if sales keep growing at p.g for n years. null when the business is not worth the price at any rate above final growth.
+export function returnFor(p, mv, n = 10) {
+  const at = (k) => worth({ ...p, k }, n);
+  let lo = p.inf + 0.5, hi = 40;
+  if (!(at(lo) > mv)) return null;
+  if (at(hi) > mv) return hi;
+  for (let i = 0; i < 60; i++) { const q = (lo + hi) / 2; if (at(q) > mv) lo = q; else hi = q; }
+  return lo;
+}
 // Years of growth at p.g that the price needs: their market-implied forecast period.
 export function yearsFor(p, mv, max = 40) { for (let n = 1; n <= max; n++) if (worth(p, n) >= mv) return n; return null; }
 export const pace = (v, k) => { const a = last(v, k + 1), b = last(v); return a > 0 && b > 0 ? 100 * ((b / a) ** (1 / k) - 1) : null; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const ERP = 4.23; // what investors asked for above Treasuries at the start of 2026, by Damodaran’s estimate (same figure as the Damodaran page)
 // What the last years suggest for each driver. rf: ten-year Treasury yield on the day of the price.
 export function drivers(r, rf) {
   const mv = capOf(r), rev = last(r.rev), debt = has(r.debt1) ? r.debt1 : debtOf(r), k5 = Math.min(5, r.rev.length - 1);
@@ -136,7 +146,7 @@ export function drivers(r, rf) {
   const up = rev - r.rev[r.rev.length - 1 - k5], cx = sum(tail(r.capex, k5)), da = sum(tail(r.da, k5)), y = r.rec.length, own = (i) => (r.rec[i] || 0) + (r.inv[i] || 0) - (r.pay[i] || 0);
   const upWc = y >= 3 ? rev - r.rev[r.rev.length - y] : null, t = has(r.taxr) && r.taxr >= 10 && r.taxr <= 35 ? r.taxr : 21;
   const fix = has(cx) && has(da) && up > 0.05 * rev ? clamp((100 * (cx - da)) / up, 0, 80) : 15, wc = upWc > 0.05 * rev && has(r.rec[y - 1]) ? clamp((100 * (own(y - 1) - own(0))) / upWc, -20, 40) : 5;
-  const part = debt / (debt + mv), k = (1 - part) * (rf + 5) + part * (rf + 1.5) * (1 - t / 100);
+  const part = debt / (debt + mv), k = (1 - part) * (rf + ERP) + part * (rf + 1.5) * (1 - t / 100);
   return { rev, m: mean(om), t, fix, wc, k: Math.max(6, k), inf: 1, cash: cashOf(r), debt, mv, g5: pace(r.rev, k5), g9: r.rev.length >= 10 ? pace(r.rev, 9) : null, k5 };
 }
 
@@ -169,19 +179,19 @@ export function drill(px, dps, eps, g, roe) { // per share; g and roe in %
 export function dividend(r) {
   const n = r.rev.length, d = r.dps || [], dps = last(d), eps = has(last(r.ni)) && r.sh > 0 ? last(r.ni) / r.sh : null, i = last(r.int), op = last(r.op);
   const seen = d.map((v, k) => (k && has(v) && has(d[k - 1]) && d[k - 1] > 0 ? v / d[k - 1] - 1 : null)), known = d.filter(has).length;
-  const e = r.ni.map((v) => (has(v) ? v / r.sh : null)), low = Math.min(...e.filter(has)), roes = r.ni.map((v, k) => (has(v) && r.eq[k] > 0 ? (100 * v) / r.eq[k] : null)).slice(-5).filter(has);
+  const dv = r.div || [], short = r.ni.slice(r.ni.length - dv.length).map((v, k) => (has(v) && has(dv[k]) && dv[k] > 0 ? v < dv[k] : null)).filter(has), roes = r.ni.map((v, k) => (has(v) && r.eq[k] > 0 ? (100 * v) / r.eq[k] : null)).slice(-5).filter(has);
   const fcf = tail(r.cfo, 3).map((v, k) => (has(v) && has(tail(r.capex, 3)[k]) ? v - tail(r.capex, 3)[k] : null)), f3 = mean(fcf), d3 = r.div ? mean(tail(r.div, 3)) : null;
   const ds = d.filter(has), typical = ds.length >= 4 ? [...ds.slice(-4, -1)].sort((a, b) => a - b)[1] : null;
-  const x = { dps, eps, pay: has(dps) && eps > 0 ? (100 * dps) / eps : null, cuts: seen.filter((v) => has(v) && v < -0.02).length, ups: seen.filter((v) => has(v) && v > 0.005).length, known, low, low2: e.filter((v) => has(v) && has(dps) && v < dps).length, n,
+  const x = { dps, eps, pay: has(dps) && eps > 0 ? (100 * dps) / eps : null, cuts: seen.filter((v) => has(v) && v < -0.02).length, ups: seen.filter((v) => has(v) && v > 0.005).length, known, paidYears: short.length, uncovered: short.filter(Boolean).length, n,
     cover: !r.fin && has(op) && i > 0 ? op / i : null, cash: has(f3) && d3 > 0 && !r.fin ? f3 / d3 : null, roe: roes.length >= 3 ? mean(roes) : null, extra: has(typical) && dps > 1.6 * typical, y: has(dps) && r.px > 0 ? (100 * dps) / r.px : null };
   const g5 = pace(r.rev, Math.min(5, n - 1)), g9 = pace(r.rev, n - 1), e9 = n >= 8 && mean(tail(r.ni, 3)) > 0 && mean(r.ni.slice(0, 3)) > 0 ? 100 * ((mean(tail(r.ni, 3)) / mean(r.ni.slice(0, 3))) ** (1 / (n - 3)) - 1) : null;
   x.g = clamp(Math.min(...[g5, g9, has(e9) ? e9 : g9].filter(has)), 0, 8); x.g5 = g5; x.g9 = g9; x.e9 = e9;
-  const top = r.util ? 80 : 65;
+  const top = r.util ? 80 : 70;
   x.top = top;
   x.t = {
     pay: r.reit ? null : has(x.pay) ? x.pay <= top : eps <= 0 ? false : null,
     cash: has(x.cash) && !r.util ? x.cash >= 1.2 : null,
-    low: has(dps) && n >= 8 ? x.low2 <= 1 : null,
+    low: x.paidYears >= 6 ? x.uncovered <= 1 : null,
     cover: has(x.cover) ? x.cover >= (r.util ? 2 : 4) : null,
     cut: known >= 8 ? x.cuts === 0 : null,
     yield: has(x.y) ? x.y < 7 : null,
