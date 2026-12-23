@@ -6,6 +6,7 @@ import { TICKER } from './_fin.js';
 export const has = (v) => v !== null && v !== undefined;
 export const last = (v, k = 1) => (v && v.length >= k ? v[v.length - k] : null);
 export const mean = (xs) => (xs.length && xs.every(has) ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const median = (xs) => (xs.length && xs.every(has) ? [...xs].sort((a, b) => a - b)[xs.length >> 1] : null);
 const sum = (xs) => (xs.every(has) ? xs.reduce((a, b) => a + b, 0) : null);
 const tail = (v, k) => (v || []).slice(-k);
 const div = (a, b) => (has(a) && has(b) && b !== 0 ? a / b : null);
@@ -15,6 +16,7 @@ export const yearsOf = (r) => r.ys || Array.from({ length: r.rev.length }, (_, i
 const debtOf = (r) => { // interest-bearing debt; null when the filing hides it (interest is paid but no debt is tagged)
   if (has(r.ltd)) return r.ltd + (r.std || 0);
   const i = last(r.int);
+  if (!has(r.std) && has(r.liab) && r.liab > 0.7 * last(r.assets)) return null; // a lender's or carmaker's finance arm, tagged in its own way
   return has(i) && i > 0.02 * Math.abs(last(r.op) || last(r.ni) || 0) ? null : r.std || 0;
 };
 export const cashOf = (r) => (r.cash || 0) + (r.secs || 0);
@@ -72,7 +74,7 @@ export function threeValues(r, c = 9, yrs = 1) {
   const n = r.rev.length, rev = last(r.rev), debt = debtOf(r), om = r.op.map((v, i) => (has(v) && r.rev[i] > 0 ? v / r.rev[i] : null)).filter(has), ppe = last(r.ppe), assets = last(r.assets);
   if (r.fin || !has(debt) || om.length < 5 || !has(assets) || !has(ppe)) return null;
   const margin = mean(om), tax = has(r.taxr) && r.taxr >= 10 && r.taxr <= 35 ? r.taxr : 21, k = Math.min(5, n - 1);
-  const da = mean(tail(r.da, 5)), cx = mean(tail(r.capex, 5)), grew = Math.max(0, (rev - r.rev[n - 1 - k]) / k), keepUp = has(cx) ? Math.max(0, cx - (grew * ppe) / rev) : null;
+  const da = median(tail(r.da, 5)), cx = mean(tail(r.capex, 5)), grew = Math.max(0, (rev - r.rev[n - 1 - k]) / k), keepUp = has(cx) ? Math.max(cx / 2, cx - (grew * ppe) / rev) : null; // at least half of plant spending is upkeep
   const ebit = margin * rev, after = ebit > 0 ? ebit * (1 - tax / 100) : ebit, extra = has(da) && has(keepUp) ? Math.max(-0.5 * Math.abs(after), Math.min(0.5 * Math.abs(after), da - keepUp)) : 0;
   const power = after + extra, soft = tail(r.rnd, 5).reduce((a, v, i, q) => a + (v || 0) * (1 - (q.length - 1 - i) / 5), 0);
   const all = has(r.liab) ? r.liab : assets - last(r.eq), owed = Math.max(0, all - debt), hard = assets - cashOf(r) - (last(r.gwi) || 0), brand = (last(r.sga) || 0) * yrs;

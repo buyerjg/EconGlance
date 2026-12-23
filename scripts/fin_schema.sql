@@ -19,13 +19,17 @@ create table dividend_years (cik int, year int, dps numeric, shares numeric, adj
 create table dividend_stats (cik int primary key, last_year int, dps numeric, streak int, paid_years int, cagr5 numeric,
   payout numeric, fcf_cover numeric, total_paid numeric);
 
+-- One figure per company, measure and period: the tag with the best priority. For revenue, a tag that covers only a part of the
+-- business (General Mills: 'Revenues' is a segment, a tenth of net sales) loses against a total at least 1.67 times as large.
 create view fin_metrics as
- SELECT DISTINCT ON (r.cik, t.metric, r.period) r.cik, t.metric, r.period, r.start_date, r.end_date, r.val, r.accn, t.tag
-   FROM fin_raw r JOIN fin_tags t ON t.tag = r.tag
-  WHERE NOT (EXISTS (SELECT 1 FROM fin_bad b WHERE b.cik = r.cik AND b.tag = r.tag AND b.period = r.period))
-    AND NOT (t.uom = 'USD' AND t.kind = 'duration' AND abs(r.val) > CASE WHEN t.metric = 'revenue' THEN 1200000000000::numeric ELSE 400000000000::numeric END)
-    AND NOT (t.metric = 'eps_diluted' AND abs(r.val) > 5000::numeric)
-  ORDER BY r.cik, t.metric, r.period, t.priority;
+ SELECT DISTINCT ON (cik, metric, period) cik, metric, period, start_date, end_date, val, accn, tag
+   FROM (SELECT r.cik, t.metric, r.period, r.start_date, r.end_date, r.val, r.accn, t.tag, t.priority,
+           t.metric = 'revenue' AND r.val < 0.6 * max(r.val) FILTER (WHERE t.tag <> 'RevenueFromContractWithCustomerIncludingAssessedTax') OVER (PARTITION BY r.cik, t.metric, r.period) AS part
+         FROM fin_raw r JOIN fin_tags t ON t.tag = r.tag
+         WHERE NOT (EXISTS (SELECT 1 FROM fin_bad b WHERE b.cik = r.cik AND b.tag = r.tag AND b.period = r.period))
+           AND NOT (t.uom = 'USD' AND t.kind = 'duration' AND abs(r.val) > CASE WHEN t.metric = 'revenue' THEN 1200000000000::numeric ELSE 400000000000::numeric END)
+           AND NOT (t.metric = 'eps_diluted' AND abs(r.val) > 5000::numeric)) x
+  ORDER BY cik, metric, period, part IS TRUE, priority;
 
 create view fin_values as
  WITH base AS (SELECT cik, metric, period, start_date, end_date, val, accn, tag FROM fin_metrics),

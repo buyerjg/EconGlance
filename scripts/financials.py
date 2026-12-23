@@ -1103,6 +1103,13 @@ def main():
         cur.execute('analyze fv')
     conn.commit()
     log('rebuilt', report)
+    with conn.cursor() as cur:  # years in which a larger total replaced a partial revenue tag
+        cur.execute("""select count(*), count(distinct cik), string_agg(x, ', ') filter (where rn <= 150) from (
+            select m.cik, c.ticker || ' ' || m.period || ' ' || round(p.val / 1e6) || '>' || round(m.val / 1e6) x, row_number() over (order by m.val desc) rn
+            from fin_metrics m join companies c on c.cik = m.cik and c.in_universe
+            join lateral (select r.val from fin_raw r join fin_tags t using (tag) where r.cik = m.cik and r.period = m.period and t.metric = 'revenue' order by t.priority limit 1) p on true
+            where m.metric = 'revenue' and m.period ~ '^CY[0-9]{4}$' and m.val > p.val) q""")
+        log('partial revenue tags replaced', *cur.fetchone())
 
     small = {k: table_json(conn, k) for k in ('company_latest', 'dividend_years', 'dividend_stats', 'fin_bad')}
     hist, manifest = {}, {}
