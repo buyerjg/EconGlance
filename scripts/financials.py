@@ -575,11 +575,11 @@ def extra_balances(today):
 
 
 def extra_years(today):
-    """{cik: {metric: {year: value}}} for the last eleven calendar-year frames."""
+    """{cik: {metric: {year: value}}} for the last twelve calendar-year frames."""
     out = {}
     for metric, names in EXTRA_YEARS.items():
         for name in names:
-            for y in range(today.year - 11, today.year):
+            for y in range(today.year - 11, today.year + 1):
                 resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/{"shares" if metric in SHARE_UNITS else "USD"}/CY{y}.json')
                 if resp.status_code != 200:
                     if resp.status_code != 404:
@@ -603,7 +603,29 @@ def public_floats(today):
     return out
 
 
-CAP_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'ni', 'cfo', 'capex', 'deals', 'deal1', 'deal1y', 'div', 'bb', 'bbp', 'issued', 'sbc', 'ltd0', 'ltd1', 'cash1', 'fl0', 'fl1', 'fls', 'fin']
+CAP_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'ni', 'cfo', 'capex', 'deals', 'deal1', 'deal1y', 'dealp', 'div', 'bb', 'bbp', 'issued', 'sbc', 'ltd0', 'ltd1',
+            'eg', 'fcfg', 'mv0', 'mv1', 'vg', 'kept', 'made', 'fin']
+
+
+def clean_prices(paid, seen):
+    """Average price paid for own shares, checked against the value per share on the cover of the annual report.
+
+    seen is too low by a steady factor where insiders hold a lot, so each year is compared with the company's usual ratio.
+    Share counts still on the old basis after a split of 3 for 1 or more are put right; anything else that does not fit is dropped.
+    Returns (prices, factor from outsiders' value to the whole company)"""
+    q = {y: paid[y] / seen[y] for y in paid if seen.get(y)}
+    if len(q) < 3:
+        return {}, 1.0
+    mid = sorted(q.values())[(len(q) - 1) // 2]
+    if not 0.7 <= mid <= 2.6:
+        return {}, 1.0
+    out = {}
+    for y, x in q.items():
+        x /= mid
+        k = 1 if 0.6 <= x <= 1.7 else next((k for k in (3, 4, 5, 6, 8, 10, 15, 20, 30, 50) if abs(x / k - 1) <= 0.12), None)
+        if k:
+            out[y] = paid[y] / k
+    return out, mid if mid > 1.3 else 1.0
 DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'ni', 'eps', 'ca', 'cl', 'liab', 'eq', 'gw', 'cash', 'secs', 'rec', 'inv', 'assets', 'ltd', 'ncav0',
              'int', 'rent', 'cov', 'covw', 'covy', 'covl', 'dps', 'streak', 'payout', 'fin']
 
@@ -817,11 +839,20 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
         def fl(y):  # reported for the last day of the second fiscal quarter; some filers date it with the year-end or the cover page
             w = [(abs((d - e_[y]).days + 183), v) for d, v in (floats or {}).get(cik, []) if -260 <= (d - e_[y]).days <= 100 and v > 0]
             return min(w)[1] if w else None
+        seen = {y: fl(y) / sh[y] for y in ys if y in sh and fl(y)}
+        paid_, up = clean_prices({y: bb[y] / (nsh[y] * f[y]) for y in ys if bb[y] and nsh.get(y) and y in f}, seen)
+        value = lambda y: seen[y] * sh[y] * up if y in seen else None  # whole company, mid-year  # noqa: E731
+        y0, v0, v1 = ys[0], value(ys[0]), value(y1)
+        half = lambda q: sum(q.get(y) or 0.0 for y in ys) - ((q.get(y0) or 0.0) + (q.get(y1) or 0.0)) / 2  # from mid-year to mid-year  # noqa: E731
+        kept = made = vg = None
+        if n >= 6 and v0 and v1:
+            kept, made = half({y: ni(y) for y in ys}) - half(divs), v1 - v0 + half(bb) - half(iss)
+            vg = 100 * ((seen[y1] / seen[y0]) ** (1 / yrs(y0, y1)) - 1)
         cap.append([cik, ticker, name, y1, str(fy_end) if fy_end else None, n, ys if y1 - ys[0] != n - 1 else None, [r(sh[y] / 1e6, 2) if y in sh else None for y in ys],
-                    m(sum(ni(y) for y in ys)), tot(cfo) if len(cfo) == n else None, tot(cpx) if len(cpx) >= n - 1 else None, tot(deal), m(deal[top]) if top else None, top, tot(divs),
-                    [m(bb[y]) for y in ys], [r(bb[y] / (nsh[y] * f[y]), 2) if bb[y] and nsh.get(y) and y in f else None for y in ys], tot(iss), tot(sbc),
-                    m(at(ys[0], 'long_term_debt') if at(ys[0], 'long_term_debt') is not None else at(ys[0], 'ltd_lease')), m(ltd), m(cash), m(fl(ys[0])), m(fl(y1)),
-                    [r(fl(y) / sh[y], 2) if fl(y) and y in sh else None for y in ys], int(fin)])
+                    m(sum(ni(y) for y in ys)), tot(cfo) if len(cfo) == n else None, tot(cpx) if len(cpx) >= n - 1 else None, tot(deal), m(deal[top]) if top else None, top,
+                    r(100 * deal[top] / value(top)) if top and value(top) else None, tot(divs), [m(bb[y]) for y in ys], [r(paid_[y], 2) if y in paid_ else None for y in ys], tot(iss), tot(sbc),
+                    m(at(y0, 'long_term_debt') if at(y0, 'long_term_debt') is not None else at(y0, 'ltd_lease')), m(ltd), r(growth(eps.get)),
+                    r(growth(lambda y: fcf[y] / sh[y] if y in fcf and y in sh else None)), m(v0), m(v1), r(vg), m(kept), m(made), int(fin)])
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
