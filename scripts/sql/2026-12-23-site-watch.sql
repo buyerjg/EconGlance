@@ -252,6 +252,9 @@ begin
   perform put('econglance', 'fresh-rates', case when n > 0 then 1 else 0 end, coalesce('금리 자료가 오래됐어요: ' || bad, 'ok'));
   select current_date - max(brief_date) into n from briefing.us_daily;
   perform put('econglance', 'fresh-brief', case when n > 4 then 1 else 0 end, case when n > 4 then '아침 브리핑이 ' || n || '일째 새로 올라오지 않았어요' else 'ok' end);
+  -- the economic calendar's own check: missing or moved dates, a source that will not load, results that did not arrive
+  select string_agg(x, ' / '), count(*) into bad, n from (select jsonb_array_elements_text(public.tt_calendar_health()->'problems') x limit 4) q;
+  perform put('econglance', 'calendar', case when n > 0 then 1 else 0 end, coalesce('경제 캘린더: ' || bad, 'ok'));
   -- scheduled GitHub runs (public repository)
   select * into r from grab('https://api.github.com/repos/buyerjg/EconGlance/actions/runs?event=schedule&per_page=60');
   if r.status = 200 then

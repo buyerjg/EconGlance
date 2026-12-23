@@ -57,9 +57,13 @@ declare n int; had int; kept int; moved int;
 begin
   create temp table if not exists cal_in (id text primary key, kind text, period text, est text, ts timestamptz, title text, url text, extra jsonb) on commit drop;
   truncate cal_in;
+  -- Only the dates we use (see the insert below): older entries include annual updates that belong to no month.
+  if exists (select 1 from jsonb_to_recordset(p_rows) as x(id text, ts timestamptz) where x.id is null and x.ts >= '2026-10-01') then
+    raise exception 'a release has no readable period (%)', (select min(x.ts)::date from jsonb_to_recordset(p_rows) as x(id text, ts timestamptz) where x.id is null and x.ts >= '2026-10-01');
+  end if;
   -- One release can't have two dates: that means the page was read wrong.
-  if exists (select 1 from jsonb_to_recordset(p_rows) as x(id text, kind text, ts timestamptz) where x.kind <> 'speech' group by id having count(distinct ts) > 1) then
-    raise exception 'two dates for %', (select string_agg(id, ', ') from (select x.id from jsonb_to_recordset(p_rows) as x(id text, kind text, ts timestamptz) where x.kind <> 'speech' group by id having count(distinct ts) > 1 limit 5) q);
+  if exists (select 1 from jsonb_to_recordset(p_rows) as x(id text, kind text, ts timestamptz) where x.kind <> 'speech' and x.ts >= '2026-10-01' group by id having count(distinct ts) > 1) then
+    raise exception 'two dates for %', (select string_agg(id, ', ') from (select x.id from jsonb_to_recordset(p_rows) as x(id text, kind text, ts timestamptz) where x.kind <> 'speech' and x.ts >= '2026-10-01' group by id having count(distinct ts) > 1 limit 5) q);
   end if;
   insert into cal_in select distinct on (id) id, kind, period, est, ts, title, url, extra
     from jsonb_to_recordset(p_rows) as x(id text, kind text, period text, est text, ts timestamptz, title text, url text, extra jsonb)
