@@ -548,8 +548,11 @@ EXTRA_YEARS = {'interest': ['InterestExpense', 'InterestExpenseNonoperating', 'I
                'issued': ['ProceedsFromIssuanceOfCommonStock', 'ProceedsFromIssuanceOrSaleOfEquity'],
                'sbc': ['ShareBasedCompensation', 'AllocatedShareBasedCompensationExpense'],
                'bb': ['PaymentsForRepurchaseOfCommonStock', 'PaymentsForRepurchaseOfEquity', 'TreasuryStockValueAcquiredCostMethod', 'StockRepurchasedDuringPeriodValue'],
-               'bb_sh': ['StockRepurchasedDuringPeriodShares', 'TreasuryStockSharesAcquired', 'StockRepurchasedAndRetiredDuringPeriodShares']}
-SHARE_UNITS = {'bb_sh'}
+               'bb_avg': ['TreasuryStockAcquiredAverageCostPerShare'],
+               'bb_v1': ['StockRepurchasedDuringPeriodValue'], 'bb_n1': ['StockRepurchasedDuringPeriodShares'],
+               'bb_v2': ['TreasuryStockValueAcquiredCostMethod'], 'bb_n2': ['TreasuryStockSharesAcquired'],
+               'bb_v3': ['StockRepurchasedAndRetiredDuringPeriodValue'], 'bb_n3': ['StockRepurchasedAndRetiredDuringPeriodShares']}
+UNITS = {'bb_avg': 'USD-per-shares', 'bb_n1': 'shares', 'bb_n2': 'shares', 'bb_n3': 'shares'}
 
 
 def extra_balances(today):
@@ -580,7 +583,7 @@ def extra_years(today):
     for metric, names in EXTRA_YEARS.items():
         for name in names:
             for y in range(today.year - 11, today.year + 1):
-                resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/{"shares" if metric in SHARE_UNITS else "USD"}/CY{y}.json')
+                resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/{UNITS.get(metric, "USD")}/CY{y}.json')
                 if resp.status_code != 200:
                     if resp.status_code != 404:
                         log('SEC', name, y, resp.status_code)
@@ -610,22 +613,28 @@ CAP_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'ni', 'cfo
 def clean_prices(paid, seen):
     """Average price paid for own shares, checked against the value per share on the cover of the annual report.
 
-    seen is too low by a steady factor where insiders hold a lot, so each year is compared with the company's usual ratio.
-    Share counts still on the old basis after a split of 3 for 1 or more are put right; anything else that does not fit is dropped.
+    paid: {year: [prices worked out from different filing tags, best first]}. seen is too low by a steady factor where insiders
+    hold a lot, so each year is compared with the company's usual ratio. The first price is kept if it fits, otherwise the one that
+    fits best. Share counts still on the old basis after a split of 3 for 1 or more are put right, and anything else is dropped.
     Returns (prices, factor from outsiders' value to the whole company)"""
-    q = {y: paid[y] / seen[y] for y in paid if seen.get(y)}
-    if len(q) < 3:
+    paid = {y: v for y, v in paid.items() if v and seen.get(y)}
+    if len(paid) < 3:
         return {}, 1.0
-    mid = sorted(q.values())[(len(q) - 1) // 2]
+    mid = sorted(v[0] / seen[y] for y, v in paid.items())[(len(paid) - 1) // 2]
     if not 0.7 <= mid <= 2.6:
         return {}, 1.0
     out = {}
-    for y, x in q.items():
-        x /= mid
-        k = 1 if 0.6 <= x <= 1.7 else next((k for k in (3, 4, 5, 6, 8, 10, 15, 20, 30, 50) if abs(x / k - 1) <= 0.12), None)
-        if k:
-            out[y] = paid[y] / k
+    for y, v in paid.items():
+        fair = seen[y] * mid
+        off = lambda p: max(p / fair, fair / p)  # noqa: E731
+        best = v[0] if off(v[0]) <= 1.25 else min(v, key=off)
+        if off(best) > 1.45:
+            best = next((p / k for p in v for k in (3, 4, 5, 6, 8, 10, 15, 20, 30, 50) if off(p / k) <= 1.12), None)
+        if best:
+            out[y] = best
     return out, mid if mid > 1.3 else 1.0
+
+
 DODD_COLS = ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'rev', 'ni', 'eps', 'ca', 'cl', 'liab', 'eq', 'gw', 'cash', 'secs', 'rec', 'inv', 'assets', 'ltd', 'ncav0',
              'int', 'rent', 'cov', 'covw', 'covy', 'covl', 'dps', 'streak', 'payout', 'fin']
 
@@ -830,7 +839,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
         # Outsiders page (functions/_outsiders.js): ten years of cash, where it went, and what was paid for the company's own shares.
         z_ = lambda k: {y: abs(z[k][y]) for y in ys if y in z.get(k, {})}  # noqa: E731
         bb = {y: abs(a[y]['buybacks']) if 'buybacks' in a[y] else z_('bb').get(y) for y in ys}
-        nsh, deal, iss, sbc = z_('bb_sh'), z_('deals'), z_('issued'), z_('sbc')
+        deal, iss, sbc = z_('deals'), z_('issued'), z_('sbc')
         divs = {y: abs(a[y]['dividends']) for y in ys if 'dividends' in a[y]}
         cpx = {y: abs(a[y]['capex']) for y in ys if 'capex' in a[y]}
         tot = lambda q: m(sum(q.values())) if q else None  # noqa: E731
@@ -840,7 +849,13 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None):
             w = [(abs((d - e_[y]).days + 183), v) for d, v in (floats or {}).get(cik, []) if -260 <= (d - e_[y]).days <= 100 and v > 0]
             return min(w)[1] if w else None
         seen = {y: fl(y) / sh[y] for y in ys if y in sh and fl(y)}
-        paid_, up = clean_prices({y: bb[y] / (nsh[y] * f[y]) for y in ys if bb[y] and nsh.get(y) and y in f}, seen)
+        t = {k: z_(k) for k in ('bb_avg', 'bb_v1', 'bb_n1', 'bb_v2', 'bb_n2', 'bb_v3', 'bb_n3')}
+
+        def prices(y):
+            q = [t['bb_avg'].get(y)] + [t[v][y] / t[k][y] for v, k in (('bb_v1', 'bb_n1'), ('bb_v2', 'bb_n2'), ('bb_v3', 'bb_n3')) if t[v].get(y) and t[k].get(y)]
+            q += [bb[y] / t[k][y] for k in ('bb_n1', 'bb_n2', 'bb_n3') if t[k].get(y)]
+            return [p / f[y] for p in q if p]
+        paid_, up = clean_prices({y: prices(y) for y in ys if bb[y] and y in f}, seen)
         value = lambda y: seen[y] * sh[y] * up if y in seen else None  # whole company, mid-year  # noqa: E731
         y0, v0, v1 = ys[0], value(ys[0]), value(y1)
         half = lambda q: sum(q.get(y) or 0.0 for y in ys) - ((q.get(y0) or 0.0) + (q.get(y1) or 0.0)) / 2  # from mid-year to mid-year  # noqa: E731
