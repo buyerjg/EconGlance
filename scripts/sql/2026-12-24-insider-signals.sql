@@ -19,7 +19,7 @@ language sql stable security definer set search_path to 'briefing', 'public' as 
   select jsonb_build_object('since', (select min(filed) from insider_trades), 'n', (select count(*) from g),
     'rows', (select coalesce(jsonb_agg(r), '[]'::jsonb) from (
       select g.*, coalesce(s.n, 0) sellers, briefing.company_has_page(g.ticker) has_page from g left join s using (ticker)
-      where g.n >= 2 and g.big >= 2 and g.top and coalesce(s.n, 0) = 0 order by g.n desc, g.value desc limit p_limit) r))
+      where g.big >= 2 and 2 * g.big >= g.n and g.top and g.price >= 5 and g.value >= 250000 and coalesce(s.n, 0) = 0 order by g.value desc limit p_limit) r))
 $$;
 revoke all on function public.tt_insider_signals(integer, integer) from public, anon, authenticated;
 grant execute on function public.tt_insider_signals(integer, integer) to service_role;
