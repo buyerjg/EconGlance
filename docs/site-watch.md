@@ -1,0 +1,26 @@
+# Site watch
+
+Finds trouble before a visitor or the owner does, for every site listed in the private table `watch.site` (Supabase project
+`phurihuyuocghixzgkfe`). This file does not name the other sites on purpose: this repository is public.
+
+| Layer | What | Where |
+| --- | --- | --- |
+| Before a deploy | Tests, broken pages, more than 20 new pages for search engines at once | `scripts/gate.mjs`, `publish-allow.json` (each site has its own) |
+| Every 10 minutes | Home page, `/api/health` of each site, failed or late cron jobs | `watch.uptime()` |
+| Every day 06:35 Seoul | Key pages, robots.txt, sitemap (new and lost pages), a rotating sample, scripts, domain expiry, Google ranking updates, data freshness, GitHub runs | `watch.daily()` |
+| Every 10 minutes, small bites | Search Console: impressions, last read of each sitemap, whether pages are indexed | `functions/_gsc.js` (secret `GSC_KEY`), `watch.gsc_judge()` |
+| Mail | At once when something breaks or works again; 07:02 Seoul for warnings; Mondays always, as proof of life | `watch.alert()`, `watch.digest()`, `functions/_ops.js` |
+| Watch on the watch | The Worker mails when the checks stop; the GitHub workflow fails when checks or mail stop | `functions/_ops.js`, `.github/workflows/watchdog.yml` |
+
+## When a mail arrives
+
+1. `select * from watch.state where level > 0;` (1 = look at it, 2 = broken) and `select * from watch.log order by id desc limit 30;`
+2. Find the first cause, fix it in the site's own repository, deploy.
+3. `select watch.uptime();` or `select watch.daily_site('<id>');` The state must go back to 0, and the "works again" mail follows by itself.
+4. If the watch missed something, add a check here, not only a fix there.
+
+## Changing it
+
+- New site: one row in `watch.site` (`pages` lists `{"p": path, "has": text that must be there, "noindex": true}`).
+- New cron job: add its longest allowed gap to `watch.job`; unknown jobs get 26 hours.
+- SQL lives in `scripts/sql/2026-12-23-site-watch*.sql`. All objects are private; only `tt_watch_alive()` is public and says nothing about the sites.

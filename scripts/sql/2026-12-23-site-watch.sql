@@ -281,6 +281,9 @@ end $f$;
 create or replace function watch.name_of(p text) returns text language sql stable set search_path to 'watch' as
 $f$ select coalesce((select name from site where id = p), case p when 'db' then 'EconGlance 자료 창고' when 'google' then '구글' else p end) $f$;
 
+create or replace function watch.footer() returns text language sql immutable as
+$f$ select E'Claude에게 이 메일을 보여 주며 "확인해줘"라고 하면 원인을 찾아 고칩니다.\n(Claude용: Supabase phurihuyuocghixzgkfe의 watch.state, 설명서는 EconGlance 저장소의 docs/site-watch.md)' $f$;
+
 -- Right away: things that are broken now, and that they work again.
 create or replace function watch.alert() returns void
 language plpgsql set search_path to 'watch' as $f$
@@ -290,7 +293,7 @@ begin
     from state where level = 2 and notified < 2;
   select string_agg('■ ' || name_of(site) || ' — 다시 정상이에요 (' || case key when 'home' then '첫 화면' when 'key-pages' then '핵심 페이지' else key end || ')', E'\n' order by site, key) into good from state where level = 0 and notified = 2;
   if bad is not null then
-    insert into outbox (subject, body) values ('[사이트 경보] ' || who || ' 확인이 필요해요', bad || coalesce(E'\n\n' || good, '') || E'\n\nClaude에게 "사이트 경보 확인해줘"라고 하면 원인을 찾아 고칩니다.');
+    insert into outbox (subject, body) values ('[사이트 경보] ' || who || ' 확인이 필요해요', bad || coalesce(E'\n\n' || good, '') || E'\n\n' || footer());
   elsif good is not null then
     insert into outbox (subject, body) values ('[사이트 경보] 다시 정상이에요', good);
   end if;
@@ -316,7 +319,7 @@ begin
   if w is null and o is null and g is null and rep is null then return; end if;
   insert into outbox (subject, body) values (
     case when w is null and o is null then '[사이트 점검] ' || case when monday then '주간 보고: 이상 없음' else '구글 업데이트 소식' end else '[사이트 점검] 확인할 것이 있어요' end,
-    concat_ws(E'\n\n', o, w, E'구글 검색 업데이트\n' || g, E'이번 주 상태\n' || rep, case when w is not null or o is not null then 'Claude에게 "사이트 점검 메일 확인해줘"라고 하면 원인을 찾아 고칩니다.' end));
+    concat_ws(E'\n\n', o, w, E'구글 검색 업데이트\n' || g, E'이번 주 상태\n' || rep, case when w is not null or o is not null then footer() end));
   update state set notified = 1, notified_at = now() where level = 1 and notified < 1;
   update notice set mailed = 1 where mailed = 0;
 end $f$;
