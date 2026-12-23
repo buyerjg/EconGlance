@@ -32,7 +32,7 @@ create table if not exists watch.notice (id text primary key, title text not nul
 create table if not exists watch.outbox (id bigint generated always as identity primary key, at timestamptz not null default now(), subject text not null, body text not null, sent_at timestamptz, tries int not null default 0, err text);
 create table if not exists watch.beat (name text primary key, at timestamptz not null default now(), note text);
 
-create or replace function watch.fetch(p_url text, out status int, out body text, out ctype text, out ms int, out err text)
+create or replace function watch.grab(p_url text, out status int, out body text, out ctype text, out ms int, out err text)
 language plpgsql set search_path to 'extensions', 'public' as $f$
 declare t timestamptz := clock_timestamp(); r record;
 begin
@@ -64,7 +64,7 @@ create or replace function watch.page_problem(p_url text, p_has text default nul
 language plpgsql set search_path to 'watch' as $f$
 declare r record; canon text; t text;
 begin
-  select * into r from fetch(p_url);
+  select * into r from grab(p_url);
   if r.status <> 200 then return case when r.status = 0 then '열리지 않음 (' || coalesce(r.err, '') || ')' else '응답 코드 ' || r.status end; end if;
   if p_has is not null and position(p_has in r.body) = 0 then return '있어야 할 내용이 없음: ' || left(p_has, 40); end if;
   if r.ctype !~* 'html' then return null; end if;
@@ -88,10 +88,10 @@ language plpgsql set search_path to 'watch' as $f$
 declare s record; r record; k text; v jsonb; j jsonb; bad text; n int;
 begin
   for s in select * from site where active order by sort loop
-    select * into r from fetch(s.base || '/');
+    select * into r from grab(s.base || '/');
     if r.status <> 200 or length(r.body) < 1000 then
       perform pg_sleep(8);
-      select * into r from fetch(s.base || '/');
+      select * into r from grab(s.base || '/');
     end if;
     if r.status <> 200 or length(r.body) < 1000 then
       perform put(s.id, 'home', 2, '첫 화면이 열리지 않아요 (' || case when r.status = 0 then coalesce(r.err, '응답 없음') else '코드 ' || r.status end || ')');
@@ -99,8 +99,8 @@ begin
       perform put(s.id, 'home', case when r.ms > 8000 then 1 else 0 end, case when r.ms > 8000 then '첫 화면이 느려요 (' || round(r.ms / 1000.0, 1) || '초)' else 'ok' end);
     end if;
     if s.health is not null then
-      select * into r from fetch(s.base || s.health);
-      if r.status = 0 or r.status >= 500 then perform pg_sleep(5); select * into r from fetch(s.base || s.health); end if;
+      select * into r from grab(s.base || s.health);
+      if r.status = 0 or r.status >= 500 then perform pg_sleep(5); select * into r from grab(s.base || s.health); end if;
       begin
         j := r.body::jsonb->'checks';
         if r.status <> 200 or j is null then raise exception 'no report'; end if;
@@ -133,11 +133,11 @@ language plpgsql set search_path to 'watch' as $f$
 declare s record; r record; c record; urls text[] := '{}'; first boolean; n int; nw int; wk int; gone int; ex text;
 begin
   select * into s from site where id = p_site;
-  select * into r from fetch(s.base || '/sitemap.xml');
+  select * into r from grab(s.base || '/sitemap.xml');
   if r.status <> 200 then perform put(s.id, 'sitemap', 2, '사이트맵이 열리지 않아요 (코드 ' || r.status || ')'); return; end if;
   if r.body ~ '<sitemapindex' then
     for c in select replace(m[1], '&amp;', '&') u from regexp_matches(r.body, '<loc>\s*([^<\s]+)', 'g') m loop
-      select * into r from fetch(c.u);
+      select * into r from grab(c.u);
       if r.status <> 200 then perform put(s.id, 'sitemap', 2, '사이트맵 일부가 열리지 않아요: ' || c.u); return; end if;
       urls := urls || array(select replace(m[1], '&amp;', '&') from regexp_matches(r.body, '<loc>\s*([^<\s]+)', 'g') m);
     end loop;
@@ -181,16 +181,16 @@ begin
   end loop;
   perform put(s.id, 'key-pages', case when cardinality(bad) > 0 then 2 else 0 end, case when cardinality(bad) > 0 then '핵심 페이지 문제 ' || cardinality(bad) || '건: ' || array_to_string(bad[1:4], ' / ') else 'ok' end);
   -- robots.txt
-  select * into r from fetch(s.base || '/robots.txt');
+  select * into r from grab(s.base || '/robots.txt');
   if r.status <> 200 then perform put(s.id, 'robots', 1, 'robots.txt가 열리지 않아요 (코드 ' || r.status || ')');
   elsif r.body ~* '(^|\n)\s*disallow:\s*/\s*(\r?\n|$)' then perform put(s.id, 'robots', 2, 'robots.txt가 사이트 전체를 막고 있어요');
   elsif r.body !~* 'sitemap:' then perform put(s.id, 'robots', 1, 'robots.txt에 사이트맵 주소가 없어요');
   else perform put(s.id, 'robots', 0, 'ok'); end if;
   -- scripts and styles the home page asks for
-  select * into r from fetch(s.base || '/');
+  select * into r from grab(s.base || '/');
   bad := '{}';
   for x in select distinct m[1] f from regexp_matches(r.body, '(?:src|href)="(/[^"/][^"]*\.(?:js|css|mjs)(?:\?[^"]*)?)"', 'g') m limit 10 loop
-    select * into r from fetch(s.base || replace(x.f, '&amp;', '&'));
+    select * into r from grab(s.base || replace(x.f, '&amp;', '&'));
     if r.status <> 200 or length(r.body) = 0 or r.ctype ~* 'html' then bad := bad || (x.f || ' (코드 ' || r.status || ')'); end if;
   end loop;
   perform put(s.id, 'files', case when cardinality(bad) > 0 then 2 else 0 end, case when cardinality(bad) > 0 then '첫 화면이 쓰는 파일이 안 열려요: ' || array_to_string(bad, ', ') else 'ok' end);
@@ -205,7 +205,7 @@ begin
   perform put(s.id, 'sample', case when n > 0 then 1 else 0 end, case when n > 0 then '사이트맵에 있는데 문제가 있는 페이지 ' || n || '개: ' || p else 'ok' end);
   -- domain registration
   if s.domain is not null then
-    select * into r from fetch('https://rdap.verisign.com/com/v1/domain/' || s.domain);
+    select * into r from grab('https://rdap.verisign.com/com/v1/domain/' || s.domain);
     begin
       select (e->>'eventDate')::timestamptz into exp from jsonb_array_elements(r.body::jsonb->'events') e where e->>'eventAction' = 'expiration';
       days := extract(day from exp - now());
@@ -221,7 +221,7 @@ language plpgsql set search_path to 'watch' as $f$
 declare r record; j jsonb; bad text; n int; mb numeric;
 begin
   -- Google's own list of ranking updates
-  select * into r from fetch('https://status.search.google.com/incidents.json');
+  select * into r from grab('https://status.search.google.com/incidents.json');
   begin
     insert into notice (id, title, began, ended)
       select e->>'id', e->>'external_desc', (e->>'begin')::timestamptz, (e->>'end')::timestamptz from jsonb_array_elements(r.body::jsonb) e
@@ -239,7 +239,7 @@ begin
   select current_date - max(brief_date) into n from briefing.us_daily;
   perform put('econglance', 'fresh-brief', case when n > 4 then 1 else 0 end, case when n > 4 then '아침 브리핑이 ' || n || '일째 새로 올라오지 않았어요' else 'ok' end);
   -- scheduled GitHub runs (public repository)
-  select * into r from fetch('https://api.github.com/repos/buyerjg/EconGlance/actions/runs?event=schedule&per_page=60');
+  select * into r from grab('https://api.github.com/repos/buyerjg/EconGlance/actions/runs?event=schedule&per_page=60');
   if r.status = 200 then
     select string_agg(name || ' (' || conclusion || ')', ', '), count(*) into bad, n from (
       select distinct on (e->>'name') e->>'name' name, e->>'conclusion' conclusion from jsonb_array_elements(r.body::jsonb->'workflow_runs') e where e->>'status' = 'completed' order by e->>'name', e->>'created_at' desc) q
