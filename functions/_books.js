@@ -58,7 +58,7 @@ export function bookPage(url, { slug, who, name, title, description, body, faq, 
     body: `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · ${e(who)}</p>\n${body}`,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], [name, path]],
-    scripts: js ? '<script src="/books.js?v=9" defer></script>' : '',
+    scripts: js ? '<script src="/books.js?v=10" defer></script>' : '',
   }), { maxAge: 3600 });
 }
 // A number box for a calculator form.

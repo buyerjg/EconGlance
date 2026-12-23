@@ -558,6 +558,15 @@
     var gain = rest > 0 && eps > 0 && pe > 0 ? eps * pe / rest - 1 : null;
     put(out, [para(strong(rest <= 0 ? 'The pieces are worth more than the whole. You are paid to take the rest.' : 'You are paying ' + usd(rest) + ' for the rest.'), ' ' + (rest <= 0 ? 'Check the share counts, debt and taxes first. A result this good is usually a mistake.' : say.join(' ')), gain !== null ? (gain > 0.25 ? ' That is a wide gap. Now find out why.' : gain > 0 ? ' The gap is small.' : ' No bargain there.') : ''), table(['Per share of the parent', ''], rows)]);
   });
+  tool('rights', function (f, out) {
+    var px = val(f, 'px', 0), own = Math.max(0, val(f, 'own', 0)), r = Math.max(0, val(f, 'r', 0)), sub = val(f, 'sub', 0);
+    if (!(px > 0) || !(r > 0) || !(sub > 0)) { put(out, [para('Type the price, the number of new shares and what they cost.')]); return; }
+    var after = (px + r * sub) / (1 + r), worth = px - after, k = 1 + r;
+    if (worth <= 0) { put(out, [para(strong('The new shares cost no less than the old ones.'), ' There is nothing to gain. You can buy in the market at the same price.')]); return; }
+    put(out, [para(strong('If you do nothing, you lose about ' + usd(worth * own, 0) + ', or ' + pc(worth / px * 100, 0) + '.'), ' After the offer each share should be worth about ' + usd(after) + '.'),
+      table(['Your choice', 'You pay', 'You end up with'], [['Do nothing', usd(0, 0), usd(after * own, 0)], ['Buy your part', usd(sub * r * own, 0), usd(after * k * own, 0)], ['Sell the right', usd(0, 0), usd(after * own, 0) + ' + ' + usd(worth * own, 0)]]),
+      para('If you buy your part, you have put in ' + usd(sub * r * own, 0) + ' and lost nothing. Each extra share that others leave behind and you may buy at ' + usd(sub) + ' is worth ' + usd(after - sub) + ' more than it costs. This assumes that everybody takes part and that the new money is as well invested as the old.')]);
+  });
   ['merger', 'parts', 'short', 'owner', 'width', 'range', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
