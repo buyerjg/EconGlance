@@ -24,7 +24,9 @@ create table dividend_stats (cik int primary key, last_year int, dps numeric, st
 create view fin_metrics as
  SELECT DISTINCT ON (cik, metric, period) cik, metric, period, start_date, end_date, val, accn, tag
    FROM (SELECT r.cik, t.metric, r.period, r.start_date, r.end_date, r.val, r.accn, t.tag, t.priority,
-           t.metric = 'revenue' AND r.val < 0.6 * max(r.val) FILTER (WHERE t.tag <> 'RevenueFromContractWithCustomerIncludingAssessedTax') OVER (PARTITION BY r.cik, t.metric, r.period) AS part
+           t.metric = 'revenue' AND r.cik <> 1413329 -- Philip Morris International: the larger figure includes excise tax
+             AND (r.val < 0.6 * max(r.val) FILTER (WHERE t.tag <> 'RevenueFromContractWithCustomerIncludingAssessedTax') OVER (PARTITION BY r.cik, t.metric, r.period)
+                  OR r.val < 0.2 * max(r.val) OVER (PARTITION BY r.cik, t.metric, r.period)) AS part
          FROM fin_raw r JOIN fin_tags t ON t.tag = r.tag
          WHERE NOT (EXISTS (SELECT 1 FROM fin_bad b WHERE b.cik = r.cik AND b.tag = r.tag AND b.period = r.period))
            AND NOT (t.uom = 'USD' AND t.kind = 'duration' AND abs(r.val) > CASE WHEN t.metric = 'revenue' THEN 1200000000000::numeric ELSE 400000000000::numeric END)
