@@ -119,6 +119,7 @@ import * as inflationRate from '../functions/inflation-rate.js';
 import { processOutbox } from '../functions/_email.js';
 import { kitReady, kitSend13f, kitSendWeekly } from '../functions/_kit.js';
 import { opsTick } from '../functions/_ops.js';
+import { gscTick } from '../functions/_gsc.js';
 
 // [path pattern, module, parameter name]. ":p" matches one path segment.
 const ROUTES = [
@@ -262,6 +263,7 @@ export default {
       .catch((err) => console.error('forecast tick failed', err && err.message)));
     // Owner's alarm mail (site checks run in the database).
     if (event.cron === '*/10 * * * *') ctx.waitUntil(opsTick(env).then((r) => r && (r.sent || r.why) && console.log('ops', JSON.stringify(r))).catch((err) => console.error('ops failed', err && err.message)));
+    if (event.cron === '*/10 * * * *') ctx.waitUntil(gscTick(env).then((r) => r && console.log('gsc', JSON.stringify(r))).catch((err) => console.error('gsc failed', err && err.message)));
     const job = async () => {
       if (event.cron === '23 18 * * *') {
         const r = await rpc(env, 'tt_etf_index');
