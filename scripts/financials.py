@@ -559,7 +559,12 @@ def munger_rows(conn):
 EXTRA_TAGS = {'inventory': ['InventoryNet'], 'receivables': ['AccountsReceivableNetCurrent', 'ReceivablesNetCurrent'],
               'securities': ['MarketableSecuritiesCurrent', 'ShortTermInvestments', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent',
                              'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent'],
-              'goodwill': ['Goodwill'], 'intangibles': ['IntangibleAssetsNetExcludingGoodwill', 'FiniteLivedIntangibleAssetsNet']}
+              'goodwill': ['Goodwill'], 'intangibles': ['IntangibleAssetsNetExcludingGoodwill', 'FiniteLivedIntangibleAssetsNet'],
+              # For the pages built on business quality (quality_row): suppliers, plant, short-term borrowing and the mark of a regulated utility.
+              'payables': ['AccountsPayableCurrent', 'AccountsPayableTradeCurrent', 'AccountsPayableAndAccruedLiabilitiesCurrent'],
+              'ppe': ['PropertyPlantAndEquipmentNet', 'PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization', 'PublicUtilitiesPropertyPlantAndEquipmentNet'],
+              'debt_now': ['DebtCurrent'], 'ltd_now': ['LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent'], 'borrowed': ['ShortTermBorrowings', 'CommercialPaper'],
+              'regulated': ['RegulatoryAssetsNoncurrent', 'RegulatoryLiabilityNoncurrent', 'RegulatoryAssets', 'RegulatoryLiabilities']}
 # Yearly amounts for the Graham and Dodd page: what a company pays its lenders and landlords. The first tag that has a figure wins.
 EXTRA_YEARS = {'interest': ['InterestExpense', 'InterestExpenseNonoperating', 'InterestAndDebtExpense', 'InterestExpenseDebt', 'InterestPaidNet', 'InterestPaid'],
                'rent': ['OperatingLeaseCost', 'OperatingLeaseExpense'],
@@ -572,12 +577,25 @@ EXTRA_YEARS = {'interest': ['InterestExpense', 'InterestExpenseNonoperating', 'I
                'bb_avg': ['TreasuryStockAcquiredAverageCostPerShare'],
                'bb_v1': ['StockRepurchasedDuringPeriodValue'], 'bb_n1': ['StockRepurchasedDuringPeriodShares'],
                'bb_v2': ['TreasuryStockValueAcquiredCostMethod'], 'bb_n2': ['TreasuryStockSharesAcquired'],
-               'bb_v3': ['StockRepurchasedAndRetiredDuringPeriodValue'], 'bb_n3': ['StockRepurchasedAndRetiredDuringPeriodShares']}
+               'bb_v3': ['StockRepurchasedAndRetiredDuringPeriodValue'], 'bb_n3': ['StockRepurchasedAndRetiredDuringPeriodShares'],
+               # For quality_row: costs, depreciation, taxes and charges that companies call one-time.
+               'cogs': ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold', 'CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization'],
+               'sga': ['SellingGeneralAndAdministrativeExpense'], 'selling': ['SellingAndMarketingExpense', 'SellingExpense'], 'admin': ['GeneralAndAdministrativeExpense'],
+               'da': ['DepreciationDepletionAndAmortization', 'DepreciationAmortizationAndAccretionNet', 'DepreciationAndAmortization'],
+               'dep': ['Depreciation'], 'amort': ['AmortizationOfIntangibleAssets'],
+               'pretax': ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest',
+                          'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'],
+               'tax': ['IncomeTaxExpenseBenefit'],
+               'restr': ['RestructuringCharges', 'RestructuringSettlementAndImpairmentProvisions', 'RestructuringAndRelatedCostIncurredCost'],
+               'impair': ['GoodwillAndIntangibleAssetImpairment', 'GoodwillImpairmentLoss', 'AssetImpairmentCharges', 'ImpairmentOfLongLivedAssetsHeldForUse']}
 UNITS = {'bb_avg': 'USD-per-shares', 'bb_n1': 'shares', 'bb_n2': 'shares', 'bb_n3': 'shares'}
 
 
+LONG_TAGS = {'inventory', 'receivables', 'goodwill', 'intangibles', 'payables', 'ppe'}
+
+
 def extra_balances(today):
-    """{cik: {metric: [(date, value), ...]}} for the last nine quarter-ends. The first tag of each list wins."""
+    """{cik: {metric: [(date, value), ...]}} for the last nine quarter-ends (seventeen for LONG_TAGS). The first tag of each list wins."""
     q0 = 4 * today.year + (today.month - 1) // 3
     qs = lambda lo, hi: [f'CY{q // 4}Q{q % 4 + 1}I' for q in range(q0 - lo, q0 - hi)]  # noqa: E731
     out = {}
@@ -585,7 +603,7 @@ def extra_balances(today):
     for metric, names in {**EXTRA_TAGS, 'ca_old': ['AssetsCurrent']}.items():
         got = {}
         for name in names:
-            for p in (qs(19, 11) if metric == 'ca_old' else qs(9, 0)):
+            for p in (qs(19, 11) if metric == 'ca_old' else qs(17 if metric in LONG_TAGS else 9, 0)):
                 resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/USD/{p}.json')
                 if resp.status_code != 200:
                     if resp.status_code != 404:
@@ -688,7 +706,62 @@ def add_modern(data, modern, cols=MODERN_COLS):
     return data
 
 
-def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None):
+# One row per company for the Buffett stock test, the Greenwald, Greenblatt and Schilit pages (functions/_quality.js). $ millions.
+# Lists run from the oldest to the latest fiscal year: up to ten years for flows and equity, four for the balance sheet.
+QUAL_COLS = ['t', 'cik', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'fin', 'util', 'rev', 'gp', 'sga', 'rnd', 'op', 'int', 'ni', 'da', 'cfo', 'capex', 'eq', 'taxr',
+             'rec', 'inv', 'pay', 'cogs', 'assets', 'ppe', 'gwi', 'deals', 'spec', 'ca', 'cl', 'cash', 'secs', 'std', 'ltd', 'liab', 'kept', 'made']
+
+
+def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made):
+    """head: ticker, cik, name, fiscal year, its end, number of years. a: yearly figures by year, z: extra yearly figures, at: balance-sheet lookup."""
+    m = lambda v: None if v is None else round(v / 1e6, 1) if abs(v) < 1e9 else round(v / 1e6)  # noqa: E731
+    x = lambda k, y: z.get(k, {}).get(y)  # noqa: E731
+
+    def plus(p, q, y):  # two parts of the same cost, when the total is not reported
+        u, v = x(p, y), x(q, y)
+        return None if u is None and v is None else abs(u or 0.0) + abs(v or 0.0)
+
+    def cogs(y):
+        v = x('cogs', y)
+        if v is None and a[y].get('gross_profit') is not None:
+            v = a[y]['revenue'] - a[y]['gross_profit']
+        return v if v is not None and 0 < v else None
+
+    def gross(y):
+        v = a[y].get('gross_profit')
+        if v is None and cogs(y) is not None:
+            v = a[y]['revenue'] - cogs(y)
+        return v if v is not None and abs(v) <= abs(a[y]['revenue']) * 1.001 else None
+
+    def ebit(y):
+        if 'operating_income' in a[y]:
+            return a[y]['operating_income']
+        return x('pretax', y) + abs(x('interest', y) or 0.0) if x('pretax', y) is not None else None
+    sga = lambda y: abs(x('sga', y)) if x('sga', y) is not None else plus('selling', 'admin', y)  # noqa: E731
+    da = lambda y: abs(x('da', y)) if x('da', y) is not None else plus('dep', 'amort', y)  # noqa: E731
+    rnd = lambda y: a[y].get('rnd') if a[y].get('rnd') is not None else x('rnd', y)  # noqa: E731
+    neg = lambda v: None if v is None else abs(v)  # noqa: E731
+    y4, y1 = ys[-4:], ys[-1]
+    b = lambda k: [m(at(y, k, 45)) for y in y4]  # noqa: E731
+    both = lambda y: [v for v in (at(y, 'goodwill', 45), at(y, 'intangibles', 45)) if v is not None]  # noqa: E731
+    y3 = [y for y in ys[-3:] if x('tax', y) is not None and (x('pretax', y) or 0) > 0]
+    taxr = 100 * sum(x('tax', y) for y in y3) / sum(x('pretax', y) for y in y3) if y3 else None
+    spec = [m(plus('restr', 'impair', y)) for y in ys]
+    now = at(y1, 'debt_now', 45)
+    if now is None:
+        parts = [v for v in (at(y1, 'ltd_now', 45), at(y1, 'borrowed', 45)) if v is not None]
+        now = sum(parts) if parts else None
+    reg, assets = at(y1, 'regulated', 100), at(y1, 'assets')
+    util = int(bool(reg and assets and reg > 0.015 * assets))
+    f = lambda g: [m(g(y)) for y in ys]  # noqa: E731
+    return head + [ys if y1 - ys[0] != len(ys) - 1 else None, round(sh / 1e6, 2), int(fin), util, f(lambda y: a[y]['revenue']), f(gross), f(sga), f(rnd), f(ebit), f(lambda y: neg(x('interest', y))),
+                   f(lambda y: a[y]['net_income']), f(da), f(lambda y: a[y].get('op_cash_flow')), f(lambda y: neg(a[y].get('capex'))), f(lambda y: eq.get(y)),
+                   None if taxr is None else round(taxr, 1), b('receivables'), b('inventory'), b('payables'), [m(cogs(y)) for y in y4], [m(at(y, 'assets')) for y in y4], b('ppe'),
+                   [m(sum(both(y))) if both(y) else None for y in y4], [m(neg(x('deals', y))) for y in y4], spec if any(spec) else None,
+                   m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(at(y1, 'cash')), m(at(y1, 'securities', 45)), m(now), m(ltd), m(at(y1, 'liabilities')), m(kept), m(made)]
+
+
+def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -696,7 +769,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
     ann, ends, bal, last = {}, {}, {}, {}
     with conn.cursor() as cur:
         cur.execute("""select cik, metric, period, val, end_date from fv where period ~ '^CY[0-9]{4}$'
-                       and metric in ('net_income','revenue','operating_income','op_cash_flow','capex','diluted_shares','eps_diluted','rnd','dps','dividends','buybacks')""")
+                       and metric in ('net_income','revenue','operating_income','op_cash_flow','capex','diluted_shares','eps_diluted','rnd','dps','dividends','buybacks','gross_profit')""")
         for cik, m, p, v, d in cur:
             ann.setdefault(cik, {}).setdefault(int(p[2:]), {})[m] = float(v)
             if m in ('net_income', 'revenue') and d:
@@ -946,6 +1019,8 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
                     r(100 * deal[top] / value(top)) if top and value(top) else None, tot(divs) if divs else None if div_last else 0, [m(bb[y]) for y in ys], [r(paid_[y], 2) if y in paid_ else None for y in ys], tot(iss), tot(sbc),
                     m(at(y0, 'long_term_debt') if at(y0, 'long_term_debt') is not None else at(y0, 'ltd_lease')), m(ltd), r(growth(eps.get)),
                     r(growth(lambda y: fcf[y] / sh[y] if y in fcf and y in sh else None)), m(v0), m(v1), r(vg), m(kept), m(made), int(fin)])
+        if qual is not None:
+            qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made))
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',
@@ -1009,8 +1084,8 @@ def main():
             manifest[str(cik)] = hashlib.md5(body).hexdigest()
     log('histories', len(hist))
     pack = lambda x: json.dumps(_clean(x), separators=(',', ':'), default=str).encode()  # noqa: E731
-    dodd_list, cap_list, modern, now = [], [], {}, dt.date.today()
-    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern)
+    dodd_list, cap_list, modern, now, qual = [], [], {}, dt.date.today(), []
+    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern, qual)
     books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms', 'now', 'known']))
     log('book rows', len(book_data['rows']), len(books), 'bytes')
     ltd_of = {row[0]: row[DODD_COLS.index('ltd')] for row in dodd_list}
@@ -1030,6 +1105,8 @@ def main():
     log('dodd rows', len(dodd_list), len(dodd), 'bytes')
     cap = json.dumps(_clean({'cols': CAP_COLS, 'built': dt.date.today().isoformat(), 'rows': cap_list}), separators=(',', ':'), default=str).encode()
     log('capital rows', len(cap_list), len(cap), 'bytes')
+    quality = json.dumps(_clean({'cols': QUAL_COLS, 'built': dt.date.today().isoformat(), 'rows': qual}), separators=(',', ':'), default=str).encode()
+    log('quality rows', len(qual), len(quality), 'bytes')
     raw_gz = dump_raw_csv(conn)
     report['raw_csv_gz_bytes'] = len(raw_gz)
     report['history_files'] = len(hist)
@@ -1044,7 +1121,7 @@ def main():
         open(f'{OUT}/munger.json', 'wb').write(munger)
         open(f'{OUT}/books.json', 'wb').write(books)
         import base64
-        for label, blob in (('BOOKS', books), ('DODD', dodd), ('CAP', cap), ('GRAHAM', graham), ('MUNGER', munger)):
+        for label, blob in (('BOOKS', books), ('DODD', dodd), ('CAP', cap), ('GRAHAM', graham), ('MUNGER', munger), ('QUAL', quality)):
             z = base64.b64encode(gzip.compress(blob, 9)).decode()
             for i in range(0, len(z), 8000):
                 print(label, z[i:i + 8000], flush=True)
