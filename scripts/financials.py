@@ -556,7 +556,7 @@ def munger_rows(conn):
 
 # ---------- Lynch, Fisher, Pabrai and Dorsey playbooks ----------
 # Year-end amounts that only these pages need, read straight from the SEC frames (not kept in fin_raw).
-EXTRA_TAGS = {'inventory': ['InventoryNet'], 'receivables': ['AccountsReceivableNetCurrent', 'ReceivablesNetCurrent'],
+EXTRA_TAGS = {'inventory': ['InventoryNet', 'InventoryFinishedGoodsNetOfReserves', 'RetailRelatedInventoryMerchandise'], 'receivables': ['AccountsReceivableNetCurrent', 'ReceivablesNetCurrent'],
               'securities': ['MarketableSecuritiesCurrent', 'ShortTermInvestments', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent',
                              'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent'],
               'goodwill': ['Goodwill'], 'intangibles': ['IntangibleAssetsNetExcludingGoodwill', 'FiniteLivedIntangibleAssetsNet'],
@@ -592,6 +592,7 @@ UNITS = {'bb_avg': 'USD-per-shares', 'bb_n1': 'shares', 'bb_n2': 'shares', 'bb_n
 
 
 LONG_TAGS = {'inventory', 'receivables', 'goodwill', 'intangibles', 'payables', 'ppe'}
+ONE_TAG = {'inventory', 'receivables', 'payables', 'ppe'}  # compared from year to year, so a change of tag must not look like a change in the business
 
 
 def extra_balances(today):
@@ -601,7 +602,7 @@ def extra_balances(today):
     out = {}
     # current assets three years before the latest annual report, which fin_raw does not keep
     for metric, names in {**EXTRA_TAGS, 'ca_old': ['AssetsCurrent']}.items():
-        got = {}
+        got, tags = {}, {}
         for name in names:
             for p in (qs(19, 11) if metric == 'ca_old' else qs(17 if metric in LONG_TAGS else 9, 0)):
                 resp = sec(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{name}/USD/{p}.json')
@@ -610,7 +611,15 @@ def extra_balances(today):
                         log('SEC', name, p, resp.status_code)
                     continue
                 for d in resp.json().get('data', []):
-                    got.setdefault((MOVED.get(d['cik'], d['cik']), d['end']), float(d['val']))
+                    cik = MOVED.get(d['cik'], d['cik'])
+                    if metric in ONE_TAG:
+                        tags.setdefault(cik, {}).setdefault(name, {}).setdefault(d['end'], float(d['val']))
+                    else:
+                        got.setdefault((cik, d['end']), float(d['val']))
+        for cik, by in tags.items():  # of the tags still in use, the one with the longest record
+            new = max(max(v) for v in by.values())
+            live = [v for v in by.values() if (dt.date.fromisoformat(new) - dt.date.fromisoformat(max(v))).days <= 100]
+            got.update({(cik, end): v for end, v in max(live, key=len).items()})
         for (cik, end), v in got.items():
             out.setdefault(cik, {}).setdefault(metric, []).append((dt.date.fromisoformat(end), v))
     return out
@@ -782,7 +791,7 @@ def industry_codes(old, ciks):
     return out
 
 
-def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None, sic=None, prices=None):
+def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None, sic=None, tape=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -1041,7 +1050,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
                     m(at(y0, 'long_term_debt') if at(y0, 'long_term_debt') is not None else at(y0, 'ltd_lease')), m(ltd), r(growth(eps.get)),
                     r(growth(lambda y: fcf[y] / sh[y] if y in fcf and y in sh else None)), m(v0), m(v1), r(vg), m(kept), m(made), int(fin)])
         if qual is not None:
-            qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made, (sic or {}).get(str(cik)), (prices or {}).get(str(cik))))
+            qual.append(quality_row([ticker, cik, name, y1, str(fy_end) if fy_end else None, n], ys, a, z, at, eq, ltd, fin, now, kept, made, (sic or {}).get(str(cik)), (tape or {}).get(str(cik))))
     return {'cols': ['cik', 'ticker', 'name', 'fy', 'fy_end', 'n', 'rev', 'sh', 'rg', 'eg', 'rg1', 'eps', 'eps0', 'eps3', 'loss', 'loss_ago', 'edown', 'edrop', 'rdown', 'rfall', 'rback', 'rg3', 'eg3',
                      'op_n', 'op_y', 'cfo_n', 'cfo_y', 'fcf_n', 'fcf_y', 'fcfs', 'fcfg', 'roe', 'roe10', 'roe12', 'roe15', 'roe_y', 'roa', 'roa6', 'roa_y', 'nm', 'nm15', 'nm_y',
                      'fm', 'fm5', 'fm_y', 'lev', 'ltd', 'beyond', 'eq', 'cash', 'secs', 'inv', 'rec', 'm0', 'm1', 'mkind', 'om1', 'om', 'rnd', 'shc', 'shc3', 'dps', 'streak', 'div_last', 'payout',

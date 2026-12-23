@@ -27,7 +27,7 @@ export function magic(r) {
   // Plant that makes up little of an asset-heavy balance sheet means the filing tags wells, ships or rigs elsewhere.
   if (last(r.assets) - r.ca - ppe - (last(r.gwi) || 0) > 0.5 * last(r.assets)) return null;
   const wc = Math.max(0, r.ca - cashOf(r) - (r.cl - (r.std || 0))), cap = wc + ppe;
-  const ev = has(mc) && has(debt) ? mc + debt - cashOf(r) : null, before = mean(r.op.slice(-4, -1));
+  const ev = has(mc) && has(debt) ? mc + debt - cashOf(r) : null, before = last(r.op, 2); // a jump in one year often means a one-time gain
   return { ebit, wc, ppe, cap, debt, mc, ev, roc: cap > 0 ? (100 * ebit) / cap : null, ey: ev > 0 ? (100 * ebit) / ev : null,
     jump: has(before) && ebit > 0 && ebit > 1.5 * before, pe: has(mc) && last(r.ni) > 0 ? mc / last(r.ni) : null, tax: r.taxr };
 }
