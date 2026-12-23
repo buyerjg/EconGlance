@@ -80,8 +80,15 @@ A GitHub Actions job (`.github/workflows/congress.yml`, twice a day) reads the H
 
 - Questions come from the release calendars (`functions/_forecast.js`), so new months need no work until the 2027 dates run out.
 - `briefing.fc_calls` holds one row per browser ID and question; `briefing.fc_results` holds the last published number before the release and the first published number after it. Functions: `tt_fc_state`, `tt_fc_submit` (at most 60 new forecasts a minute), `tt_fc_tick`.
-- The Worker cron (`forecastTick`) stores results every 10 minutes after a release until the number is in. FRED is refreshed right after each release for the days listed in `briefing.release_days`.
+- The Worker cron (`forecastTick`) stores results every 10 minutes after a release until the number is in. FRED is refreshed right after each release by the calendar (below).
 - How many people used it: `select question, count(*) from briefing.fc_calls group by 1`.
+
+## Economic calendar
+- One table holds every release date: `briefing.cal_events`. Supabase fills it twice a day from the agencies' own schedules (BLS, BEA, Census, Federal Reserve, Labor Department, Treasury; `briefing.cal_sync()`), and `briefing.cal_results()` fetches each result within minutes of its release. Code: `scripts/sql/calendar.sql`.
+- Never type a date by hand. Report pages read `functions/_schedule.js`, which `.github/workflows/calendar.yml` rewrites from the table.
+- The same workflow checks the calendar every day (`briefing.cal_health()`): missing months, dates that moved or fall on a day off, results that did not arrive, dates that differ from a second source, and whether the live page shows them. It fails, and GitHub sends an email, when something is wrong.
+- A source that comes back empty or suddenly very different is not saved. If the change is real, run `select briefing.cal_sync('bls', true)`. To accept a finding, add its text to `briefing.cal_ack`.
+- To add a release: a row in `cal_kinds`, a line in the matching `cal_read_…()` function, and an entry in `functions/_cal.js`.
 
 ## Email
 

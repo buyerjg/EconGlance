@@ -1,0 +1,45 @@
+name: Economic calendar
+
+# Copies the release dates into functions/_schedule.js and checks the calendar: missing releases, moved dates, results that
+# did not arrive, dates that differ from a second source. Fails (and GitHub emails the repo owner) when something is wrong.
+on:
+  schedule:
+    - cron: '20 11 * * *'      # after the 10:40 UTC update from the agencies
+    - cron: '20 19 * * 1-5'    # after the day's 8:30 and 10 a.m. releases
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calendar
+  cancel-in-progress: false
+
+env:
+  SUPABASE_URL: https://phurihuyuocghixzgkfe.supabase.co
+  SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Write release dates
+        run: python scripts/calendar_sync.py write
+      - name: Commit changed dates
+        run: |
+          git config user.name "econglance-data"
+          git config user.email "econglance-data@users.noreply.github.com"
+          git add functions/_schedule.js
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Update release dates"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          sleep 150   # let the site deploy before the check below
+      - name: Check the calendar
+        if: always()
+        run: python scripts/calendar_sync.py check

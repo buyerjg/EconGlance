@@ -87,9 +87,9 @@ NOT_YET = re.compile(r'Release Date|What to Expect', re.I)
 
 
 def fomc_page():
-    """The meeting page of the latest Fed decision day up to today (dates kept in functions/fomc.js)."""
-    src = open(os.path.join(os.path.dirname(__file__), '..', 'functions', 'fomc.js')).read()
-    dates = re.findall(r"'(\d{4}-\d{2}-\d{2})'", src.split('export const DECISIONS', 1)[1].split('];', 1)[0])
+    """The meeting page of the latest Fed decision day up to today (dates kept in functions/_schedule.js)."""
+    src = open(os.path.join(os.path.dirname(__file__), '..', 'functions', '_schedule.js')).read()
+    dates = [r[1] for r in json.loads(re.search(r'SCHEDULE = (\{.*\});', src, re.S).group(1))['fomc']]
     today = dt.date.today().isoformat()
     past = [d for d in dates if d <= today]
     return f'/fomc/{past[-1][:7]}' if past else None

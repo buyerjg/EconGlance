@@ -17,7 +17,8 @@ async function cacheKey(fn, body) {
   return new Request(`https://rpc-cache.econglance.internal/${fn}/${hex}`);
 }
 
-export async function rpc(env, fn, args = {}) {
+// fresh: seconds a cached copy counts as current (default 5 minutes).
+export async function rpc(env, fn, args = {}, { fresh = FRESH_S } = {}) {
   if (!env.SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY is not set');
   const body = JSON.stringify(args);
   const cache = !WRITES.test(fn) && typeof caches !== 'undefined' ? caches.default : null;
@@ -51,7 +52,7 @@ export async function rpc(env, fn, args = {}) {
   };
   if (stale) {
     const age = Date.now() - Number(stale.headers.get('x-fetched') || 0);
-    if (age < FRESH_S * 1000) return stale.json();
+    if (age < fresh * 1000) return stale.json();
     // Copy under an hour old: answer with it now and refresh it in the background (stale-while-revalidate).
     if (age < SWR_MAX_S * 1000 && typeof env.__waitUntil === 'function') {
       env.__waitUntil(load().catch(() => {}));

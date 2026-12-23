@@ -1,16 +1,15 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { teaser } from './_forecast.js';
+import { SCHEDULE } from './_schedule.js';
 
-// Decision days of scheduled FOMC meetings (second day). Sources: Federal Reserve meeting calendars; 2027 as revised Nov. 12, 2026.
-// The Oct. 26-27, 2027 meeting has no policy decision and is not listed.
-export const DECISIONS = [
-  '2025-01-29', '2025-03-19', '2025-05-07', '2025-06-18', '2025-07-30', '2025-09-17', '2025-10-29', '2025-12-10',
-  '2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2026-09-16', '2026-10-28', '2026-12-09',
-  '2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17',
-];
+// Decision days of scheduled FOMC meetings (second day). Past ones are kept here; new ones come from functions/_schedule.js,
+// which leaves out the Oct. 26-27, 2027 strategy meeting because it has no policy decision.
+const EARLIER = ['2025-01-29', '2025-03-19', '2025-05-07', '2025-06-18', '2025-07-30', '2025-09-17', '2025-10-29', '2025-12-10',
+  '2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2026-09-16'];
+export const DECISIONS = [...EARLIER, ...SCHEDULE.fomc.map((x) => x[1]).filter((d) => d > EARLIER[EARLIER.length - 1])];
 // Meetings with a Summary of Economic Projections (and the "dot plot").
-const SEP = new Set(['2025-03-19', '2025-06-18', '2025-09-17', '2025-12-10', '2026-03-18', '2026-06-17', '2026-09-16', '2026-12-09', '2027-03-17', '2027-06-09', '2027-09-15']);
+const SEP = new Set(['2025-03-19', '2025-06-18', '2025-09-17', '2025-12-10', '2026-03-18', '2026-06-17', '2026-09-16', ...SCHEDULE.fomc.filter((x) => x[2] === 'SEP').map((x) => x[1])]);
 export const FOMC_SLUGS = DECISIONS.map((d) => d.slice(0, 7));
 const day = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const mon = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
