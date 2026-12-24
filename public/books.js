@@ -762,6 +762,14 @@
       table(['$ million', 'Owed', 'Paid', 'Per dollar'], [['Senior debt', n(s), n(a), part(a, s)], ['Junior debt', n(j), n(b), part(b, j)], ['Shareholders', '', n(c), '']]),
       j && p > 0 ? para('At ' + p + ' cents the junior bonds ' + (cj > p ? 'would return ' + (cj / p).toFixed(1) + ' times your money. They break even if the business is worth ' + m(s + j * p / 100) + '.' : 'cost more than they would get. The business would have to be worth ' + m(s + j * p / 100) + ' for you to break even.') + ' The process often takes two or three years, and its lawyers are paid first.') : null]);
   });
+  tool('probe', function (f, out) { // buying in two parts against all at once
+    var a = val(f, 'a', 0), h = Math.min(100, Math.max(1, val(f, 'h', 50))) / 100, d = Math.min(100, Math.max(0, val(f, 'd', 0))) / 100, u = Math.max(0, val(f, 'u', 0)) / 100, g = Math.max(0, val(f, 'g', 0)) / 100;
+    if (!(a > 0) || !(g > u)) { put(out, [para('The final rise has to be larger than the rise at which you buy the rest.')]); return; }
+    var lw = a * d, lp = lw * h, gw = a * g, gp = a * h * g + a * (1 - h) * ((1 + g) / (1 + u) - 1), save = lw - lp, cost = gw - gp, p = cost + save > 0 ? cost / (cost + save) * 100 : 0;
+    put(out, [para(strong('Two steps save ' + usd(save, 0) + ' when you are wrong and cost ' + usd(cost, 0) + ' when you are right.'), ' That pays if more than ' + pc(p, 0) + ' of your ideas fail. ' + 'Count how many of your last ten did.'),
+      table(['', 'All at once', 'In two steps'], [['Idea fails early', '−' + usd(lw, 0), '−' + usd(lp, 0)], ['Idea works', '+' + usd(gw, 0), '+' + usd(gp, 0)]]),
+      para('There is a third case. It rises, you buy the rest, and then it falls. You paid more on average, so set the new exit for the whole position at once.')]);
+  });
   tool('grow', function (f, out) { // growth without the sales that were bought
     var a = val(f, 'a', 0), b = val(f, 'b', 0), c = val(f, 'c', 0), sg = function (x) { return (x < 0 ? '−' : '') + pc(Math.abs(x)); };
     if (!(a > 0 && b > 0) || c > b) { put(out, [para('Type the sales of both years. The bought part cannot be larger than this year’s sales.')]); return; }
