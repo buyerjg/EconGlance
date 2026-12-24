@@ -3,6 +3,7 @@
 import fs from 'fs';
 import { toRow, last, has, magic, buffettTests, threeValues, flags, FLAGS, capOf, drivers, growthFor, pace, measures, strategy, place as rankOf, PRICE, BOOKS, dividend, drill, drillRoe, hurdle } from '../functions/_quality.js';
 import { turn, cheapFor } from '../functions/_turn.js';
+import { cycle, ratio } from '../functions/_cycle.js';
 import { peerGroup, peerFigures, isMoney, PLAIN, BANK } from '../functions/_peers.js';
 
 const [, , from, to] = process.argv, d = JSON.parse(fs.readFileSync(from, 'utf8'));
@@ -54,6 +55,9 @@ const dRow = (v) => [v.r.t, v.r.name, Math.round(capOf(v.r)), r1(v.z.y), r1(v.x.
 const W = R.filter((r) => !r.fin && last(r.rev) >= 100).map((r) => ({ r, x: turn(r) })), two = W.filter((w) => w.x.t.loss && w.x.t.earner), fits = W.filter((w) => w.x.fits).sort((a, b) => b.x.mc - a.x.mc);
 const C = R.map((r) => ({ r, x: cheapFor(r) })).filter((c) => c.x), cRow = (c) => [c.r.t, c.r.name, Math.round(c.x.mc), r1(c.x.pb, 2), r1(c.x.pe), r1(c.x.eqr, 0), r1(c.x.om, 0), r1(c.x.roa, 0)], bySize = (a, b) => b.x.mc - a.x.mc;
 
+// The capital cycle: large profitable companies that money is leaving, in industries that build less than usual for them.
+const Y = R.filter((r) => last(r.rev) >= 100).map((r) => ({ r, x: cycle(r) })).filter((v) => v.x.type), quiet = Y.filter(({ r, x }) => x.type === 'out' && last(r.rev) >= 1000 && last(r.ni) > 0 && x.g !== null && ratio(x.g) !== null && ratio(x.g) < 0.95).sort((a, b) => a.x.more - b.x.more);
+
 // Industries: nine cut points for each measure, in groups of eight companies or more with sales of $100 million or more.
 const peers = {}, by = {};
 R.filter((r) => last(r.rev) >= 100).forEach((r) => { const k = peerGroup(r); if (k) (by[k] ||= []).push(peerFigures(r)); });
@@ -70,6 +74,7 @@ const out = { built: d.built, period: d.period,
   buffett: { n: R.length, of: Object.fromEntries(keys.map((k) => [k, [B.filter((b) => b.x.t[k] === true).length, B.filter((b) => b.x.t[k] !== null).length]])), pass },
   green: { n: G.length, moat: G.filter((x) => x.v.ratio > 1.25).length, even: G.filter((x) => x.v.ratio >= 0.75 && x.v.ratio <= 1.25).length, less: G.filter((x) => x.v.ratio < 0.75).length, below: low.length,
     low: low.slice(0, 40).map((x) => [x.r.t, x.r.name, Math.round(x.v.mc), r1(x.v.ev / x.v.epv, 2), r1(x.v.ratio, 1), r1(x.v.margin), r1((100 * last(x.r.op)) / last(x.r.rev))]) },
+  cycle: { n: Y.length, in: Y.filter((v) => v.x.type === 'in').length, build: Y.filter((v) => v.x.type === 'build').length, out: Y.filter((v) => v.x.type === 'out').length, quiet: quiet.length, top: quiet.slice(0, 25).map(({ r, x }) => [r.t, r.name, x.g, r1(x.ag, 0), r1(x.sg, 0), r1(x.more)]) },
   turn: { n: W.length, losing: W.filter((w) => w.x.run > 0).length, two: two.length, cheap: two.filter((w) => w.x.t.price).length,
     fits: fits.slice(0, 40).map(({ r, x }) => [r.t, r.name, Math.round(x.mc), x.g, x.run, r1(x.ps, 2), r1(x.bestOp, 0), x.opY, r1(x.multiple), x.good !== null && x.good <= 0 ? 1 : 0]),
     assets: C.filter((c) => c.x.assets).sort(bySize).map(cRow), earns: C.filter((c) => c.x.earns).sort(bySize).map(cRow) },

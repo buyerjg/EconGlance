@@ -32,6 +32,7 @@ export async function onRequestGet(context) {
       ['graham-dodd-stock-test', 'Graham and Dodd', 'The Graham and Dodd stock test', 'How much of a stock’s price is backed by what the company has earned, and how much is hope? Test any US stock or compare two.'],
       ['graham-stock-screen', 'Benjamin Graham', 'The Graham stock screen', 'The seven tests in The Intelligent Investor, run as he wrote them and in a version updated for today, with the reason for each change.'],
       ['ta-chan-turnaround-test', 'Ta-chan', 'The turnaround test', 'When is a company that loses money worth buying? His questions for any US stock, tested on 3,255 companies, and the industries in trouble now.'],
+      ['capital-cycle-check', 'Marathon and Edward Chancellor', 'The capital cycle check', 'Is a company building faster than it sells, and who pays for it? For any US stock, tested on 3,253 companies, with the industries that build the most now.'],
       ['lynch-stock-sorter', 'Peter Lynch', 'The Lynch stock sorter', 'Which of his six types is your stock? Sort any US company, compare its price with its growth, and see when he would sell.'],
       ['dorsey-10-minute-test', 'Pat Dorsey', 'The Dorsey 10-minute test', 'Nine quick questions that decide whether a stock deserves your time, eight of them answered from SEC filings.'],
       ['schilit-red-flags', 'Howard Schilit', 'Accounting signs', 'Do customers pay later, do goods pile up, does profit arrive as cash? Eight signs checked in any company’s filings.'],

@@ -1032,6 +1032,14 @@
       if (!q.no && !q.unsure) return ['Stay the course', 'Nothing to fix. Come back in a year.'];
       return [(q.no + q.unsure) + ((q.no + q.unsure) === 1 ? ' thing to fix' : ' things to fix'), 'Start with costs, then with anything that is more than a tenth of your money.'];
     },
+    cycle: function (a, q) {
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
+      if (a.c5 === 'n') return ['The cycle may not turn', 'If the weak ones cannot close, the glut can last for decades.'];
+      if (q.unsure > 3) return ['Count first', q.unsure + ' answers are unknown. Without the supply side this is a bet on demand.'];
+      if (q.yes >= 7) return ['Supply is on your side', q.yes + ' of 9. Now check what the stock costs. It can still take years.'];
+      if (q.yes >= 4) return ['Not yet', q.yes + ' of 9. See which answers are no, and look again in a year.'];
+      return ['Everyone is building', q.yes + ' of 9. This is the part of the circle where the money is lost.'];
+    },
     outsiders: function (a, q) {
       if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
       if (q.unsure > 3) return ['Read more first', q.unsure + ' answers are unknown. The last five letters to shareholders and the proxy statement hold most of them.'];
