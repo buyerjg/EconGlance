@@ -55,6 +55,7 @@
     return { tax: tax, left: w, stay: stay, move: after(w * Math.pow(1 + b, n), w), need: lo };
   }
   // Chance of at least k right out of n when each call is right with chance p.
+  function normal(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), q = Math.exp(-z * z / 2) / 2.5066283 * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - q : q; }
   function atLeast(k, n, p) { var sum = 0, c = 1; for (var i = 0; i <= n; i++) { if (i >= k) sum += c * Math.pow(p, i) * Math.pow(1 - p, n - i); c = c * (n - i) / (i + 1); } return Math.min(1, sum); }
   // Money added (or taken out, negative) at the start of each year, and the fund's return in that year. Returns are fractions.
   function ownReturn(add, rets) {
@@ -427,6 +428,22 @@
     put(out, [para(strong('You need ' + pc(y) + ' a year.'), y <= ten[1] ? ' A 10-year Treasury pays that today, so there is no reason to reach for more risk. Remember that prices rise, so the same income buys less each year.' : y <= top ? ' That is more than a Treasury pays. Good corporate bonds pay it today, in exchange for some risk of loss.' : ' No high-quality bond pays that. An investment that promises it is taking risks with your savings, whatever it is called.'),
       table(['What pays today', 'Yield', 'Income on ' + usd(s, 0), 'Your savings last'], D.map(function (x) { return [x[0], pc(x[1]), usd(s * x[1] / 100, 0), lasts(x[1])]; })),
       y > ten[1] ? para('To live on the 10-year Treasury alone you would need ' + usd(n / ten[1] * 100, 0) + ', or spending of ' + usd(s * ten[1] / 100, 0) + ' a year.') : '']);
+  });
+  tool('tip', function (f, out) { // price of call + put at today's price = the average move the option market is paid for
+    var px = val(f, 'px', 0), c = val(f, 'c', 0), q = val(f, 'q', 0), d = Math.max(1, val(f, 'd', 30)), up = val(f, 'up', 0), both = c + q;
+    if (!(px > 0 && both > 0)) { put(out, [para('Type the price of the stock, the call and the put.')]); return; }
+    var move = both / px * 100, sd = move / 0.798, ch = (1 - normal(up / sd)) * 100, need = c / px * 100;
+    put(out, [para(strong('Option sellers expect a move of about ' + pc(move, 0) + ', up or down, in ' + d + ' days.'), up > 0 ? ' At these prices, a rise of ' + pc(up, 0) + ' or more has a chance of ' + (ch < 0.1 ? 'less than 1 in 1,000' : ch < 1 ? 'about 1 in ' + (+(100 / ch).toPrecision(2)).toLocaleString('en-US') : 'about ' + pc(ch, 0)) + '.' : ''),
+      table(['', ''], [['Two times out of three it ends between', usd(Math.max(0, px * (1 - sd / 100))) + ' and ' + usd(px * (1 + sd / 100))], ['The call pays only above', usd(px + c) + ', a rise of ' + pc(need)], ['If the tip comes true, the call makes', up > need ? Math.round((up - need) / need * 100) + '%' : 'Nothing'], ['If nothing happens, the call loses', 'All of it']])]);
+  });
+  tool('home', function (f, out) { // your own return against the index and Treasury bills for the same money in the same years
+    var Y = JSON.parse(f.dataset.y), y0 = Math.round(val(f, 'y', 2016)), a = val(f, 'a', 0), add = val(f, 'add', 0), v = val(f, 'v', 0), L = Y.filter(function (h) { return h[0] >= y0; }), n = L.length;
+    if (!n || !(a + add > 0) || !(v > 0) || y0 < Y[0][0]) { put(out, [para('Fill in every box. The first year can be ' + Y[0][0] + ' to ' + Y[Y.length - 1][0] + '.')]); return; }
+    var grow = function (r) { return L.reduce(function (s, h) { var g = r(h) / 100; return s * (1 + g) + add * (1 + g / 2); }, a); }, rate = function (goal) { var lo = -95, hi = 300; for (var i = 0; i < 80; i++) { var m = (lo + hi) / 2; if (grow(function () { return m; }) < goal) lo = m; else hi = m; } return (lo + hi) / 2; };
+    var sp = grow(function (h) { return h[1]; }), tb = grow(function (h) { return h[2]; }), put0 = a + add * n, me = rate(v), gap = v - sp;
+    var row = function (t, x) { return [t, usd(x, 0), pc(rate(x))]; };
+    put(out, [para(strong(gap >= 0 ? 'You are ' + usd(gap, 0) + ' ahead of the index.' : v >= tb ? 'Staying at home with an index fund would have made you ' + usd(-gap, 0) + ' more.' : 'Even Treasury bills would have done better.'), ' You put in ' + usd(put0, 0) + ' and earned about ' + pc(me) + ' a year.' + (gap >= 0 ? (n < 10 ? ' That is ' + n + (n === 1 ? ' year' : ' years') + '. Try the first check on this page to see how often luck does the same.' : ' Doing that for ' + n + ' years is rare. Make sure you counted every account.') : '')),
+      table(['', 'Value', 'A year'], [row('You', v), row('S&P 500', sp), row('Treasury bills', tb)])]);
   });
   document.querySelectorAll('[data-tool="quiz"]').forEach(function (f) {
     var out = f.querySelector('[data-out]'), qs = [].slice.call(f.querySelectorAll('fieldset'));
