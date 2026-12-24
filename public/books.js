@@ -638,8 +638,8 @@
 
   // ---------- Faber: a copy of a famous investor's largest holdings ----------
   tool('copyport', function (f) {
-    var R = JSON.parse(f.dataset.rows), money = Math.max(0, val(f, 'money', 0)), n = Math.round(Math.min(R.length, Math.max(1, val(f, 'n', 10)))), size = f.elements.how.value === 'size', L = R.slice(0, n), sum = L.reduce(function (a, r) { return a + r[3]; }, 0), least = 0, out = outside('copyport');
-    var rows = L.map(function (r) { var part = size && sum ? r[3] / sum : 1 / n, d = money * part; least = Math.max(least, r[2] / part); return [r[0] + ' · ' + r[1], pc(part * 100, 0), usd(d, 0), (d / r[2]).toFixed(d / r[2] < 10 ? 2 : 0)]; });
+    var R = JSON.parse(f.dataset.rows), money = Math.max(0, val(f, 'money', 0)), n = Math.round(Math.min(R.length, Math.max(1, val(f, 'n', 10)))), size = f.elements.how.value === 'size', from = R.length > 1 ? Number(f.elements.skip.value) : 0, L = R.slice(from, from + n), sum = L.reduce(function (a, r) { return a + r[3]; }, 0), least = 0, out = outside('copyport');
+    var rows = L.map(function (r) { var part = size && sum ? r[3] / sum : 1 / L.length, d = money * part; least = Math.max(least, r[2] / part); return [r[0] + ' · ' + r[1], pc(part * 100, 0), usd(d, 0), (d / r[2]).toFixed(d / r[2] < 10 ? 2 : 0)]; });
     put(out, [table(['Holding', 'Part', 'Money', 'Shares'], rows), money > 0 ? para(money < least ? 'To buy at least one whole share of each you would need about ' + usd(least, 0) + '. Many brokers also sell parts of a share.' : 'That buys at least one whole share of each.', n < 3 ? ' With fewer than three holdings, one bad year in one company decides everything.' : '') : null]);
   });
 

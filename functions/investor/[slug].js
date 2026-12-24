@@ -48,7 +48,7 @@ export async function onRequestGet(context) {
   const own = Object.entries(seen).sort((a, b) => b[1].p - a[1].p).slice(0, 20).map(([t, x]) => [t, x.n, +(x.v / x.s).toFixed(2), +x.p.toFixed(2)]);
   const copy = d.status === 'ok' && own.length >= 3 ? `<h2 id="copy">What would a copy look like?</h2>
 <p>Split your own money over ${e(brk ? 'Berkshire’s' : `${short}’s`)} largest holdings and see how many shares that is. The holdings and prices are from the end of ${e(q)}, so they are months old by now.</p>
-<form class="controls" data-tool="copyport" data-rows='${e(JSON.stringify(own))}'><label>Your money, $ <input type="number" name="money" value="10000" min="0" step="1000" inputmode="decimal"></label><label>Holdings <input type="number" name="n" value="${Math.min(10, own.length)}" min="1" max="${own.length}" step="1" inputmode="numeric"></label><label>Split <select name="how"><option value="same">In equal parts</option><option value="size">Like the fund</option></select></label></form>
+<form class="controls" data-tool="copyport" data-rows='${e(JSON.stringify(own))}'><label>Your money, $ <input type="number" name="money" value="10000" min="0" step="1000" inputmode="decimal"></label><label>Holdings <input type="number" name="n" value="${Math.min(10, own.length)}" min="1" max="${own.length}" step="1" inputmode="numeric"></label><label>Split <select name="how"><option value="same">In equal parts</option><option value="size">Like the fund</option></select></label><label>Largest holding <select name="skip"><option value="0">Include it</option><option value="1">Leave it out</option></select></label></form>
 <div class="panel" data-copyport-out aria-live="polite"></div>
 <p class="note">In tests by the fund manager Meb Faber, three to ten holdings in equal parts did better than copying the largest one. Even a good copy trailed the index for years at a time: <a href="/13f#copy">what he found</a>. Not investment advice.</p>` : '';
 
@@ -69,7 +69,7 @@ ${brk ? berkshireStudy(d) : ''}
     title: brk ? `Berkshire Hathaway Portfolio (${q}): Warren Buffett’s Company, 13F Holdings | ${SITE_NAME}` : `${who}${d.name} Portfolio (${q}): Latest 13F Holdings | ${SITE_NAME}`,
     description: `${d.name}${brk ? ', the company Warren Buffett built,' : d.person ? ` (${d.person})` : ''} held ${moneyWords(d.total_value)} in ${d.n_positions} US stocks at the end of ${q}${top ? `, led by ${top}` : ''}. New buys, sales and full holdings from SEC filings.`,
     canonical: `${origin}${investorLink(slug)}`, body,
-    scripts: `<script src="/investor.js" defer></script>${brk || copy ? '<script src="/books.js?v=12" defer></script>' : ''}`,
+    scripts: `<script src="/investor.js" defer></script>${brk || copy ? '<script src="/books.js?v=13" defer></script>' : ''}`,
   }), { maxAge: 3600 });
 }
 function notFound() {

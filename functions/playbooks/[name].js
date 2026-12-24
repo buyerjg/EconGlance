@@ -179,7 +179,7 @@ ${more.did}
     description: `The Buffett Indicator (stock market value to GDP) is ${last[1].toFixed(0)}% as of ${quarterLabel(last[0])}, higher than ${pctile}% of quarters since 1950. Chart and history from Federal Reserve data.`,
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
-    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=12" defer></script>',
+    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=13" defer></script>',
   }), { maxAge: 3600 });
 }
 
