@@ -186,7 +186,7 @@ ${more.did}
 // GET /playbooks/fed-liquidity
 async function liquidity(env, url) {
   let obs = {};
-  try { obs = await rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'WRESBAL'], p_start: '2015-01-01', p_monthly: false }); } catch (err) { obs = {}; }
+  try { obs = await rpc(env, 'tt_obs', { p_ids: ['WALCL', 'WTREGEN', 'RRPONTSYD', 'WRESBAL', 'SOFR', 'IORB'], p_start: '2015-01-01', p_monthly: false }); } catch (err) { obs = {}; }
   const S = netLiquiditySeries(obs);
   if (S.length < 60) return html(page({ title: `Fed net liquidity | ${SITE_NAME}`, description: '', body: '<h1>Fed net liquidity</h1><p class="note">Data is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   const last = S[S.length - 1];
@@ -203,19 +203,36 @@ async function liquidity(env, url) {
   // Which part did it: each one's push on net liquidity over 13 weeks (Treasury cash and reverse repos work the other way round).
   const was = back(13), push = [['bs', last.bs - was.bs, 'the Fed’s own balance sheet', last.bs > was.bs ? 'The Fed bought more than it let run off, which adds bank reserves.' : 'The Fed let bonds run off, which takes bank reserves away.'], ['tga', was.tga - last.tga, 'the Treasury’s account', last.tga > was.tga ? 'The Treasury collected more than it spent. Taxes and bond sales move money from banks into its account at the Fed.' : 'The Treasury spent its cash down, which moves money back into banks.'], ['rrp', was.rrp - last.rrp, 'reverse repos', last.rrp > was.rrp ? 'Money market funds parked more at the Fed, usually because they found nothing better to buy.' : 'Money market funds took cash back out to buy Treasury bills and lend.']].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const main = `<p><strong>Over the past three months ${push[0][2]} did most of the work (${B(push[0][1])}).</strong> ${push[0][3]}</p>`;
+  // Overnight borrowing rate (SOFR) minus what the Fed pays banks on reserves (IORB), in hundredths of a point, 20-day average.
+  const iorb = Object.fromEntries((obs.IORB || []).map(([d, v]) => [d, +v])), gap = (obs.SOFR || []).filter(([d]) => iorb[d] !== undefined).map(([d, v]) => [d, 100 * (+v - iorb[d])]);
+  const avg20 = gap.map(([d], i) => (i < 19 ? null : [d, gap.slice(i - 19, i + 1).reduce((a, x) => a + x[1], 0) / 20])).filter(Boolean);
+  let tight = '';
+  if (avg20.length > 300) {
+    const [gd, g] = avg20[avg20.length - 1], hi = avg20.reduce((a, b) => (b[1] > a[1] ? b : a)), bp = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v / 100).toFixed(2)}`, weekly = avg20.filter((x, i) => i % 5 === 0 || i === avg20.length - 1);
+    const say = g >= 5 ? ['Cash is getting scarce.', 'Readings like this came in the last months of 2025, just before the Fed stopped shrinking its balance sheet and began to buy bills.'] : g >= 0 ? ['Cash is no longer plentiful.', 'Borrowers pay as much as the Fed pays banks, or a little more. The Fed stepped in at the end of 2025, when the average was between 0.06 and 0.10.'] : g >= -5 ? ['There is enough cash, with little to spare.', 'Borrowers pay slightly less than the Fed pays banks.'] : ['There is plenty of cash.', 'Lenders have so much of it that they accept clearly less than the Fed pays banks.'];
+    tight = `<h2 id="tight">Are banks running short of cash?</h2>
+<p>There is a simple test, and the Fed uses it too. Compare what it costs to borrow overnight against Treasuries (the SOFR rate) with what the Fed pays banks to leave their money with it. When cash is everywhere, SOFR is lower. When cash gets scarce, borrowers have to offer more and SOFR climbs above it.</p>
+<p>Over the last 20 trading days SOFR was on average <strong>${Math.abs(g / 100).toFixed(2)} points ${g >= 0 ? 'above' : 'below'}</strong> the Fed’s rate. <strong>${say[0]}</strong> ${say[1]}</p>
+${lineChart([{ name: 'SOFR minus the rate the Fed pays banks', points: weekly.map(([d, v]) => [d, +(v / 100).toFixed(3)]) }, { name: 'The rate the Fed pays banks', points: [[weekly[0][0], 0], [gd, 0]] }], { unit: '', decimals: 2, label: 'Overnight borrowing rate minus interest on reserves, percentage points, 20-day average' })}
+<p class="muted small">Percentage points, 20-day average, through ${e(day(gd))}. The highest since 2021 was ${bp(hi[1])} in ${monthLabel(hi[0])}. The Fed has no number at which it must act. When it misjudged this in September 2019, overnight rates shot from about 2% to more than 5% within two days, and it had to lend hundreds of billions.</p>`;
+  }
   const WATCH = [
     ['The statement, on decision day at 2:00 pm ET', 'Put it next to the last one. Every word is weighed, so a word that has gone is the news.'],
     ['The press conference, 2:30 pm', 'The least edited thing the Fed does. Watch what the chair will not rule out.'],
     ['The dot plot: March, June, September, December', 'Where each official sees rates at year-end. It is a mood, not a promise: in December 2021 the middle dot for the end of 2022 was below 1%. Rates ended that year above 4%.'],
     ['The minutes, three weeks later', 'Look for the counting words: a couple, several, most, a majority. Small technical changes often show up here first.'],
     ['The balance sheet, Thursdays at 4:30 pm', 'What this page is built on.'],
+    ['The Treasury’s borrowing plan, early February, May, August and November', 'More long bonds push long-term rates up. More bills hardly do, because money funds take them. Look for a change in the sentence that says how long auction sizes will stay the same.'],
     ['Speeches', 'The chair, the vice chair and the president of the New York Fed count most. When someone known for wanting low rates turns against them, or the other way round, pay attention.'],
     ['An interview nobody had planned', 'Usually a correction: the Fed thinks markets have misunderstood it.'],
   ];
   const chart = lineChart([{ name: 'Net liquidity', points: S.map((x) => [x.d, +x.net.toFixed(3)]) }, { name: 'Fed balance sheet', points: S.map((x) => [x.d, +x.bs.toFixed(3)]) }], { unit: '', decimals: 1, label: 'Fed net liquidity and total assets, trillions of dollars, weekly since 2015' });
   const faq = [['What is net liquidity?', 'A rough gauge of how much central-bank money is circulating in financial markets. The Fed’s balance sheet adds money when it buys bonds; money the Treasury holds in its account at the Fed, and money funds park in the Fed’s reverse-repo facility, is taken out of circulation. Many macro investors subtract those two from the balance sheet.'],
     ['Why do investors watch it?', 'Stanley Druckenmiller has said that earnings don’t move the overall market; the Federal Reserve does, and that it is liquidity that moves markets. Changes in net liquidity have at times lined up with swings in stock prices, though the relationship is loose and not a timing tool.'],
-    ['How often does it update?', 'Weekly. The Fed publishes its balance sheet and the Treasury account (H.4.1 release) on Thursday afternoons for the week through Wednesday; reverse-repo totals are published daily by the New York Fed.']];
+    ['How often does it update?', 'Weekly. The Fed publishes its balance sheet and the Treasury account (H.4.1 release) on Thursday afternoons for the week through Wednesday; reverse-repo totals are published daily by the New York Fed.'],
+    ['Will stocks rise when the cash on the sidelines comes in?', 'That cash cannot come in. When you buy a stock, your money moves to the account of the person who sold it. The total in bank accounts stays the same. It grows when banks make loans or when the Fed buys bonds, not when people decide to invest.'],
+    ['Why don’t banks lend out their reserves?', 'They can’t. Reserves are money in accounts at the Fed, and hardly anyone but banks has such an account. A bank creates a new deposit when it makes a loan. What limits it is its own capital, the rules, and how many good borrowers it can find.'],
+    ['What is the difference between QE, QT and reserve management?', 'In quantitative easing the Fed buys long-term bonds to push long-term rates down. In quantitative tightening it lets bonds run off, so private investors have to hold more of them. Reserve management means buying short bills only to keep enough cash in the banks. All three change the size of the balance sheet, but only the first is meant as support for the economy.']];
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Stanley Druckenmiller</p>
 <h1>Fed net liquidity today: ${T(last.net)} (${B(ch(13))} in 3 months)</h1>
@@ -236,8 +253,9 @@ ${chart}
 <li><strong>Buying bonds is not always stimulus.</strong> In December 2025 the Fed started to buy short Treasury bills, at first $40 billion a month, to keep enough reserves in the banking system. That lifts its balance sheet, but it is not meant to push long-term rates down the way the purchases of 2020 were. Look at what it buys, not only at how much.</li>
 <li><strong>Tax days show up here.</strong> In the middle of April, June, September and January the Treasury’s account fills up and net liquidity drops for a while. That is the calendar, not a policy.</li>
 <li><strong>Reverse repos were a cushion.</strong> While money funds had trillions parked at the Fed, the Treasury could borrow without draining banks. ${last.rrp < 0.1 ? 'That pile is almost gone. New borrowing' : 'When that pile is gone, new borrowing'} and any run-off by the Fed come straight out of bank reserves.</li>
-<li><strong>It moves markets more than the economy.</strong> Joseph Wang, who used to trade for the New York Fed, points out that rates seem to matter less for a service economy than for stocks and bonds.</li>
+<li><strong>It moves markets more than the economy.</strong> Joseph Wang, who used to trade for the New York Fed, points out that rates seem to matter less for a service economy than for stocks and bonds. The government is the biggest borrower and does not spend less when rates go up. It pays more interest instead, and that money goes to savers and investors.</li>
 </ul>
+${tight}
 <h2 id="watch">How to follow the Fed</h2>
 <p>In the order in which it comes out:</p>
 <div class="table-wrap"><table class="playbook"><tbody>${WATCH.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table></div>
@@ -245,7 +263,7 @@ ${chart}
 <p><a href="/playbooks/druckenmiller-checklist">The Druckenmiller checklist</a> · <a href="/fed-rate">Fed funds rate</a> · <a href="/fomc">FOMC meetings</a> · <a href="/treasury-yields">Treasury yields</a></p>
 <h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
-<p class="note">Sources: Board of Governors of the Federal Reserve System, H.4.1 (total assets WALCL, Treasury General Account WTREGEN, reserve balances WRESBAL); Federal Reserve Bank of New York, overnight reverse repurchase agreements (RRPONTSYD); via FRED. Net liquidity is a market convention, not an official Fed measure. The reading guide is based on Central Banking 101, second edition, by Joseph Wang (2026), in our own words. Neither he nor Druckenmiller is affiliated with EconGlance. Not investment advice.</p>`;
+<p class="note">Sources: Board of Governors of the Federal Reserve System, H.4.1 (total assets WALCL, Treasury General Account WTREGEN, reserve balances WRESBAL); Federal Reserve Bank of New York, overnight reverse repurchase agreements (RRPONTSYD) and SOFR; Board of Governors, interest on reserve balances (IORB); via FRED. Net liquidity is a market convention, not an official Fed measure. The reading guide is based on Central Banking 101, second edition, by Joseph Wang (2026), in our own words. Neither he nor Druckenmiller is affiliated with EconGlance. Not investment advice.</p>`;
   return html(page({
     title: `Fed Net Liquidity Today: ${T(last.net)} (${monthLabel(last.d)}) | ${SITE_NAME}`,
     description: `Federal Reserve net liquidity (balance sheet minus the Treasury General Account and reverse repos) is ${T(last.net)}, ${B(ch(13))} over three months. Weekly chart since 2015.`,
