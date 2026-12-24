@@ -569,7 +569,8 @@ table.scale th[scope=row] { white-space: normal; min-width: 130px; font-weight: 
 table.playbook th .small { font-weight: 400; }
 @media (max-width: 700px) { .tw-4 thead { display: none; } .tw-4 tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; border-bottom: 1px solid var(--line); padding: 12px 0; } .tw-4 tr.changed { padding-left: 8px; padding-right: 8px; }
   table.playbook.tw-4 th[scope="row"], .tw-4 td { border: 0; padding: 0; width: auto; max-width: none; min-width: 0; } .tw-4 th, .tw-4 td.tw-full { grid-column: 1 / -1; }
-  .tw-4 td[data-l]::before { content: attr(data-l); display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; } }
+  .tw-4 td[data-l]::before { content: attr(data-l); display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+  .tw-4.tw-3 tr { grid-template-columns: 1fr 1fr 1fr; align-items: end; } .tw-4.tw-3 td.num { text-align: left; } }
 /* Economic calendar */
 .ec-tabs { flex-wrap: wrap; margin-top: 0; }
 .ec-next { border-top: 3px solid var(--accent); background: var(--panel); border-radius: 0 0 var(--radius) var(--radius); padding: 14px 18px 12px; margin: 18px 0 22px; }
