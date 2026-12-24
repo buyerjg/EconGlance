@@ -762,6 +762,20 @@
       table(['$ million', 'Owed', 'Paid', 'Per dollar'], [['Senior debt', n(s), n(a), part(a, s)], ['Junior debt', n(j), n(b), part(b, j)], ['Shareholders', '', n(c), '']]),
       j && p > 0 ? para('At ' + p + ' cents the junior bonds ' + (cj > p ? 'would return ' + (cj / p).toFixed(1) + ' times your money. They break even if the business is worth ' + m(s + j * p / 100) + '.' : 'cost more than they would get. The business would have to be worth ' + m(s + j * p / 100) + ' for you to break even.') + ' The process often takes two or three years, and its lawyers are paid first.') : null]);
   });
+  tool('grow', function (f, out) { // growth without the sales that were bought
+    var a = val(f, 'a', 0), b = val(f, 'b', 0), c = val(f, 'c', 0), sg = function (x) { return (x < 0 ? '−' : '') + pc(Math.abs(x)); };
+    if (!(a > 0 && b > 0) || c > b) { put(out, [para('Type the sales of both years. The bought part cannot be larger than this year’s sales.')]); return; }
+    var all = (b / a - 1) * 100, own = ((b - c) / a - 1) * 100;
+    put(out, [para(strong('It reports ' + sg(all) + '. On its own it grew ' + sg(own) + '.'), own < 0 ? ' Without the takeovers, sales are falling. It has to keep buying to look as if it grows.' : all > 0 && own < all / 2 ? ' Most of the growth was bought. It has to buy again next year to repeat it.' : ' Most of the growth is its own.'),
+      para('This counts everything the bought company sold as bought. If it was growing by itself, part of that growth may last.')]);
+  });
+  tool('stores', function (f, out) { // sales per average store against the same-store figure the company reports
+    var a = val(f, 'a', 0), b = val(f, 'b', 0), x = val(f, 'n0', 0), y = val(f, 'n1', 0), z = val(f, 'n2', 0), g = val(f, 'g', 0), sg = function (v) { return (v < 0 ? '−' : v > 0 ? '+' : '') + pc(Math.abs(v)); };
+    if (!(a > 0 && b > 0 && x + y > 0 && y + z > 0)) { put(out, [para('Type sales and store numbers.')]); return; }
+    var p = a / ((x + y) / 2), q = b / ((y + z) / 2), d = (q / p - 1) * 100;
+    put(out, [para(strong('Sales per store: ' + sg(d) + '. The company says ' + sg(g) + '.'), g - d > 2 ? ' That is a gap worth a question. Either the new stores sell much less than the old ones, or the company changed which stores it counts.' : d - g > 2 ? ' New stores sell more than the old ones. That is a good sign, if they are not simply larger.' : ' The two agree, which is what you want to see.'),
+      table(['Average store', 'Sales'], [['Last year', usd(p, 2) + ' million'], ['This year', usd(q, 2) + ' million']])]);
+  });
   tool('steady', function (f, out) {
     var r = val(f, 'r', 0) / 100, q = val(f, 'q', 0) / 100, n = Math.round(Math.min(60, Math.max(2, val(f, 'n', 10)))), z = Math.min(100, Math.max(0, val(f, 'z', 0))) / 100;
     var a = 1000 * Math.pow(1 + r, n), b0 = 1000 * Math.pow(1 + q, n - 1), b = b0 * (1 - z), even = 1 - a / b0;
@@ -898,7 +912,7 @@
       if (a.s6 === 'n') return ['Start with the auditor', 'Find out exactly why it changed before you look at anything else.'];
       if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
       if (q.no >= 3) return ['Too many questions', q.no + ' answers are no. You do not have to prove anything. There are thousands of other stocks.'];
-      if (q.unsure >= 3) return ['Not read closely enough yet', q.unsure + ' answers are unknown. All eight can be found in the annual report and the last few presentations.'];
+      if (q.unsure >= 3) return ['Not read closely enough yet', q.unsure + ' answers are unknown. All of them can be found in the annual report, the proxy statement and the last few presentations.'];
       if (q.no) return ['Look into it', 'Find the reason for each no in the notes. If the report does not explain it, ask investor relations.'];
       return ['Nothing stands out', 'That is no guarantee, but the obvious places are clean.'];
     },
