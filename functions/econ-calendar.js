@@ -98,11 +98,14 @@ const GUIDE = [
   ['Fed decision', '/fomc', 'What changed in the statement, then the press conference.', 'The words can move bonds more than the decision. A move that everyone expected does little.'],
   ['PCE and consumer spending', '/pce', 'Core PCE prices, the measure the Fed steers by.', 'Most of it can be worked out from CPI and PPI, so surprises are small. Core prices are what count.'],
   ['GDP', '/gdp', 'Sales to final buyers, without the goods that went into storage.', 'It is old news, but it can still surprise. Growth that comes from full warehouses often means a weaker quarter next.'],
-  ['Retail sales', '/retail-sales', 'Sales without cars and gasoline. The first number is often revised.', 'Strong sales push yields up and help stocks, most of all retailers.'],
+  ['Retail sales', '/retail-sales', 'Sales without cars and gasoline. Prices are part of the number, so subtract inflation. The first figure is often revised.', 'Strong sales push yields up and help stocks, most of all retailers.'],
   ['Jobless claims', '/indicator/ICSA', 'The four-week average. One week counts only if it jumps by more than about 30,000.', 'Claims that keep rising push yields down and hurt stocks.'],
-  ['Durable goods', '/indicator/DGORDER', 'Orders without aircraft and defense.', 'It jumps around and often catches forecasters out, so one month means little.'],
-  ['Housing starts and new home sales', '/housing-market', 'Building permits, which look ahead.', 'Quiet most of the time. They matter when the economy may be turning, because housing turns early.'],
-  ['Industrial production', '/indicator/INDPRO', 'How much of factory capacity is in use. Above 80%, shortages and price rises become more likely.', 'Usually small. The factory surveys that come out earlier have told most of the story.'],
+  ['Job openings (JOLTS)', '/indicator/JTSJOL', 'How many people quit. They stop quitting when they worry about finding the next job.', 'Usually small, because the figures are more than a month old.'],
+  ['Employment Cost Index', '/indicator/ECIALLCIV', 'Pay and benefits over 12 months, next to the growth in output per hour. If pay grows faster for long, prices follow.', 'A figure above expectations pushes yields up. It is the most complete measure of labor costs.'],
+  ['Durable goods', 'https://www.census.gov/manufacturing/m3/adv/index.html', 'Orders without aircraft and defense. Three or four rising months in a row usually bring more factory work within half a year.', 'It jumps around and often catches forecasters out, so one month means little.'],
+  ['Housing starts and new home sales', '/housing-market', 'Building permits for single-family homes. They run one to three months ahead of starts.', 'Quiet most of the time. They matter when the economy may be turning, because housing turns early.'],
+  ['Industrial production', '/indicator/INDPRO', 'How much of factory capacity is in use. From about 82%, shortages and price rises become more likely.', 'Usually small. The factory surveys that come out earlier have told most of the story.'],
+  ['Consumer sentiment', 'http://www.sca.isr.umich.edu/', 'The average of the last six months. A single month says little about what people will spend.', 'Usually small. It tends to see downturns coming, but not recoveries.'],
   ['Trade balance', '/trade-deficit', 'Why it changed. More exports are good news. Fewer imports can mean that people at home buy less.', 'Mostly the dollar, and hard to predict.'],
 ];
 
@@ -157,7 +160,7 @@ ${Object.entries(later).map(([m, xs]) => `<details class="ec-mo"><summary>${mont
 <h2 id="move">What to look at when a number comes out</h2>
 <p>Prices move on the surprise, not on the number. A strong report that everyone expected does nothing. And the same report can mean opposite things: when the economy is just recovering, strong growth is good for stocks. When it is already running hot, it means higher rates, and stocks fall.</p>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Release</th><th>Look at this first</th><th>What a surprise usually does</th></tr></thead><tbody>${GUIDE.map(([n, l, a, b]) => `<tr><th scope="row"><a href="${l}">${n}</a></th><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div>
-<p class="note">Based on The Secrets of Economic Indicators, third edition, by Bernard Baumohl (FT Press, 2013), in our own words. These are habits of the market, not laws.</p>
+<p class="note">Based on The Secrets of Economic Indicators, third edition, by Bernard Baumohl (FT Press, 2013), in our own words. These are habits of the market, not laws. For the numbers that turn before a downturn, see <a href="/recession-indicators#order">what turns first</a>.</p>
 <h2 id="how">How to read this calendar</h2>
 <ul><li><strong>Actual</strong> is the number as first published that day. Agencies revise their data later; our report pages show the latest figures.</li>
 <li><strong>Previous</strong> is the period before, including any revision that came with the new report. For second and third GDP estimates it is the earlier estimate for the same quarter.</li>
