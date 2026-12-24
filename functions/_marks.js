@@ -1,12 +1,15 @@
 // /playbooks/marks-market-temperature — Howard Marks: gauge where the market stands, think past the obvious, leave room for error.
 import { rpc, escapeHtml as e } from './_lib.js';
 import { makeData, isoDate, monthLabel, quarterLabel } from './_playbooks.js';
-import { bookPage, faqHtml, saveBar, source } from './_books.js';
+import { bookPage, faqHtml, saveBar, source, field } from './_books.js';
+import { HIST } from './_bengen.js';
 
 const BOOK = '<a href="https://cup.columbia.edu/book/the-most-important-thing-illuminated/9780231162845" rel="noopener">The Most Important Thing Illuminated</a>, by Howard Marks (Columbia University Press, 2013)';
 const IDS = ['GZSPREAD', 'EBP', 'DRTSCILM', 'NFCI', 'HQMCB10YR', 'VIXCLS', 'NCBEILQ027S', 'NFCPATAX', 'BOGZ1FL663067003Q', 'GDP'];
 
 // Each reading: history of values, and whether a high or a low value means an eager, hot market.
+const AVG = HIST.reduce((v, h) => v + h[1], 0) / HIST.length, LAST = HIST[HIST.length - 1][0];
+const BUCKETS = [['A loss of more than 10%', (v) => v < -10], ['Between −10% and 8%', (v) => v >= -10 && v < 8], ['Close to usual, 8% to 12%', (v) => v >= 8 && v <= 12], ['Between 12% and 30%', (v) => v > 12 && v <= 30], ['More than 30%', (v) => v > 30]];
 export function readings(obs) {
   const D = makeData(obs), raw = (id) => (D.S[id] || []).map(([t, v, d]) => [t, v, d]);
   const join = (id, f) => raw(id).map(([t, v, d]) => [t, f(v, isoDate(t)), d]).filter((x) => x[1] !== null && Number.isFinite(x[1]));
@@ -100,6 +103,30 @@ ${R.length ? `<section class="panel"><h2>What the data says: ${word}</h2><p>${ho
 <li><strong>2005 to 2007.</strong> Stocks were not expensive. The sign was in lending: loans and bonds that should never have found a buyer were selling easily, and new products promised high returns without risk. Oaktree cut its risk. In 2008 the S&amp;P 500 lost 37%.</li>
 <li><strong>Autumn 2008.</strong> After Lehman Brothers failed, every story ended in collapse and nobody argued. That was the point at which he became an optimist. Oaktree bought more than $500 million of debt a week for fifteen weeks, while prices were still falling. By the time others felt ready, in early 2009, the sellers were gone.</li>
 </ul>
+<p>He has made a big call on the whole market only four or five times in 48 years: bold in 1990 to 1993, 2002 and 2008, careful in 1994 to 1995 and 2005 to 2006. He tried to act only at the extremes. In the years before 2020 he was careful again, and by his own account too early. Stocks rose for years before they fell 34% in 33 days, and five months later they stood at a new high. The caution cost some gains. It also left his firm calm enough to buy that March.</p>
+<h2 id="swing">Why the pendulum swings so far</h2>
+<h3>An average year hardly ever happens</h3>
+<p>Stocks have returned about ${Math.round(AVG)}% in an average year. Marks counted how often a single year came close to the usual 10%. We extended his count with the S&amp;P 500 and dividends, 1928 to ${LAST}.</p>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>Return in one year</th><th class="num">Years out of ${HIST.length}</th></tr></thead><tbody>${BUCKETS.map(([l, f], i) => `<tr${i === 2 ? ' class="changed"' : ''}><th scope="row">${l}</th><td class="num">${HIST.filter((h) => f(h[1])).length}</td></tr>`).join('')}</tbody></table></div>
+<p>So do not judge a plan by one year, and do not call a 25% year normal. The economy never moves that much. People do.</p>
+<h3>How a small slump becomes a big loss</h3>
+<p>The economy shrinks by a few percent in a bad recession. Profits fall much more, because rent, salaries and interest stay the same. Then investors pay less for each dollar of profit. Marks calls the first two steps leverage and the last one psychology. See what they do together.</p>
+<form data-tool="ladder"><div class="controls">${field('Sales fall, %', 'd', 5, 1, 'min="0" max="60"')}${field('Operating profit in a normal year, % of sales', 'm', 12, 1, 'min="1" max="60"')}${field('Costs that do not fall with sales, %', 'fx', 40, 5, 'min="0" max="100"')}${field('Interest, % of operating profit', 'i', 30, 5, 'min="0" max="99"')}${field('P/E before', 'p', 22, 1, 'min="1"')}${field('P/E after', 'q', 14, 1, 'min="1"')}</div><div class="panel" data-out aria-live="polite"></div></form>
+<h3>Three stages, up and down</h3>
+<div class="table-wrap"><table class="playbook tw-4"><thead><tr><th>Stage</th><th>On the way up</th><th>On the way down</th></tr></thead><tbody>
+<tr><th scope="row">First</th><td data-l="On the way up">A few people think things could get better. Prices hold no hope at all.</td><td data-l="On the way down">A few people see that good times will end.</td></tr>
+<tr><th scope="row">Second</th><td data-l="On the way up">Most people notice that things are better.</td><td data-l="On the way down">Most people notice that things are worse.</td></tr>
+<tr><th scope="row">Third</th><td data-l="On the way up">Everybody is sure it will go on forever. The last doubter buys.</td><td data-l="On the way down">Everybody is sure it can only get worse. The last holder sells.</td></tr></tbody></table></div>
+<p>An older investor gave him this in the early 1970s. The clearest sign of the third stage is a sentence you will hear in every boom: the price does not matter, because the thing is so good. No company is that good. In 1720, as Marks tells it, even Isaac Newton sold a hot stock in time, could not bear to watch others get rich, bought back near the top and lost a fortune.</p>
+<h3>Lending sets the pace</h3>
+<p>He thinks the willingness to lend swings more than anything else, and moves everything else. Each step causes the next:</p>
+<ol><li>Times are good, few borrowers fail, and lending looks safe.</li><li>Lenders compete. They ask for less interest and fewer promises.</li><li>Weak borrowers get money too, and most booms are built with it.</li><li>The economy slows. The weak ones fail, and lenders lose a lot.</li><li>Lenders stop. Now sound companies cannot renew their loans either.</li><li>Prices fall until buyers with cash can name their terms. Few dare to. Lending starts again, slowly and strictly, and times get better.</li></ol>
+<p>Buildings add a delay. A tower planned in a boom often opens in a slump, when nobody needs it. That is why people in the trade say that only the third owner makes money.</p>
+<h3>Does this yield pay you for the risk?</h3>
+<p>In the panic of 2008 Marks asked a pension fund for more money to hold loans that yielded over 20%. How many borrowers would fail? they asked. About 1% a year in his own funds, he said. What if it is worse? They kept asking until he was past the worst year on record. Even then the loans came out ahead. They still said no. Try his answers on any risky bond or fund.</p>
+<form data-tool="junk"><div class="controls">${field('Yield, %', 'y', 7, 0.25, 'min="0"')}${field('Yield on a Treasury of the same length, %', 't', 4.25, 0.25, 'min="0"')}${field('Left over when a borrower fails, cents on the dollar', 'r', 40, 5, 'min="0" max="100"')}</div>
+<p class="quick-links"><button type="button" class="link-btn" data-junk="7|4.25|40">A thin reward</button> <button type="button" class="link-btn" data-junk="20|3|40">Autumn 2008</button></p>
+<div class="panel" data-out aria-live="polite"></div></form>
 <h2 id="second">Think past the obvious about one stock</h2>
 <form data-save="eg-marks" data-title="Second-level thinking" autocomplete="off"><div class="mq-notes"><label>Stock <input type="text" name="Stock" maxlength="40" placeholder="Name or ticker"></label>${THINK.map(([n, q]) => `<label>${q} <textarea name="${n}" rows="2" maxlength="500"></textarea></label>`).join('')}</div>${saveBar}</form>
 <h2 id="error">How wrong can you afford to be?</h2>
@@ -112,11 +139,12 @@ ${R.length ? `<section class="panel"><h2>What the data says: ${word}</h2><p>${ho
 <ul>
 <li><strong>Be modest.</strong> He calls returns in single digits or the low teens a reasonable aim, and anything in the high teens very special. If someone offers more, ask why they are offering it to you.</li>
 <li><strong>Prices can go too far for years.</strong> The favorite growth stocks of the early 1970s sold for 80 to 90 times earnings and later for 8 or 9. Before that they looked right for a long time.</li>
+<li><strong>Success wears out.</strong> A fund that does well gets more money than it can use. A strategy that works gets crowded. In August 1979, after ten bad years, the cover of Business Week announced the death of equities. Over the next 21 years stocks returned more than 17% a year.</li>
 <li><strong>A good result is not proof of a good decision.</strong> Luck fools everyone in the short run. Judge the reasoning, over many decisions.</li>
 </ul>
 <p>Related: <a href="/playbooks/graham-market-check">Graham’s market check</a>, <a href="/playbooks/ackman-hedge-triggers">Ackman’s hedge triggers</a>.</p>
 ${faqHtml(faq)}
-${source(BOOK, 'The section on two ways to be wrong draws on his Mastering the Market Cycle (2018). He warns in the first book that he offers no formula and few numbers. The scoring, the cut-offs (top and bottom fifths of history) and the choice of data are ours. Past readings use revised data. ')}`;
+${source(BOOK, 'The sections on two ways to be wrong and on the pendulum draw on his Mastering the Market Cycle (2018; paperback with an afterword, 2021). The failure rates of risky bonds are his figures up to 2008. The two calculators there are ours, and so are the 40 cents left after a failure. He warns in the first book that he offers no formula and few numbers. The scoring, the cut-offs (top and bottom fifths of history) and the choice of data are ours. Past readings use revised data. ')}`;
   return bookPage(url, { slug: 'marks-market-temperature', who: 'Howard Marks', name: 'Marks market temperature',
     title: 'Howard Marks Market Temperature: Is the Market Hot or Cold Now?',
     description: `Take the market’s temperature the way Howard Marks suggests: ten official readings compared with their own history${R.length ? ` (${word} now)` : ''}, a 12-line scorecard to repeat twice a year, and questions for thinking past the obvious.`,

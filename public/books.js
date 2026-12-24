@@ -259,6 +259,21 @@
     put(out, [strong('Prices fall ' + pc(d * 100, 0) + ', then climb all the way back. If you had sat still, you would have ' + usd(v, 0) + ' again. You have ' + usd(v * keep, 0) + '.'),
       ' At the low your stocks were worth ' + usd(low, 0) + '. The climb back is a rise of ' + pc(full * 100, 0) + (u > full ? ', and you waited until prices were above where they started.' : s > 0 && u > 0 ? ', and you missed the first ' + pc(u * 100, 0) + ' of it. That part does not come back.' : '.')]);
   });
+  tool('ladder', function (f, out) { // sales, operating profit, net profit, price: each step magnifies the one before
+    var d = Math.min(60, Math.max(0, val(f, 'd', 0))) / 100, m = Math.min(60, Math.max(1, val(f, 'm', 12))), fx = Math.min(100, Math.max(0, val(f, 'fx', 0))) / 100, i = m * Math.min(99, Math.max(0, val(f, 'i', 0))) / 100, p = val(f, 'p', 0), q = val(f, 'q', 0);
+    if (!(p > 0 && q > 0) || !(d > 0)) { put(out, [para('Type a fall in sales and both P/Es.')]); return; }
+    var c = 100 - m, op = 100 * (1 - d) - c * (1 - fx) * (1 - d) - c * fx, net = op - i, fall = function (a, b) { return a <= 0 ? 'A loss' : a >= b ? 'No change' : '−' + Math.round((1 - a / b) * 100) + '%'; }, a = net / (m - i), px = a * q / p;
+    put(out, [para(strong(net <= 0 ? 'Sales fall by ' + pc(d * 100, 0) + ', and the company loses money.' : 'Sales fall by ' + pc(d * 100, 0) + '. The stock falls by ' + pc((1 - px) * 100, 0) + '.'), net <= 0 ? ' With a loss there is no P/E. The price then depends on how long people believe it can last.' : ''),
+      table(['Step', 'Change'], [['Sales', '−' + pc(d * 100, 0)], ['Operating profit, after fixed costs', fall(op, m)], ['Profit after interest', fall(net, m - i)]].concat(net > 0 ? [['Stock price, after the change in mood', px >= 1 ? 'Up' : '−' + pc((1 - px) * 100, 0)]] : [])),
+      para('It works the same way on the way up. That is why the best years for stocks often begin while the news is still bad.')]);
+  });
+  tool('junk', function (f, out) { // what a risky yield leaves after failures: his default rates from chapter 8
+    var y = val(f, 'y', 0) / 100, t = val(f, 't', 0) / 100, r = Math.min(100, Math.max(0, val(f, 'r', 40))) / 100;
+    if (!(y > 0)) { put(out, [para('Type the yield.')]); return; }
+    var net = function (d) { return y * (1 - d) - d * (1 - r); }, even = Math.max(0, (y - t) / (1 - r + y));
+    put(out, [para(strong(y <= t ? 'You are not paid for the risk at all.' : 'You beat the Treasury as long as fewer than ' + pc(even * 100) + ' of the borrowers fail each year.'), y <= t ? '' : even >= 0.128 ? ' No year up to 2008 was that bad.' : even >= 0.073 ? ' That covers the worst five years on record, though not the worst single year.' : even >= 0.042 ? ' That covers an average year. Five bad ones in a row would put you behind.' : ' In an average year more than that failed. You need skill or luck.'),
+      table(['If this many fail every year', 'You earn'], [['His own funds, average', 0.01], ['All risky bonds, average', 0.042], ['Worst five years', 0.073], ['Worst single year', 0.128], ['Half as bad again', 0.192]].map(function (a) { var v = net(a[1]) * 100; return [a[0] + ', ' + (a[1] * 100).toFixed(1).replace('.0', '') + '%', (v < 0 ? '−' : '') + pc(Math.abs(v))]; }))]);
+  });
   tool('err', function (f) {
     var out = f.nextElementSibling, v = val(f, 'v', 0), p = val(f, 'p', 0);
     if (!(v > 0 && p > 0)) { put(out, ['Fill in both boxes.']); return; }
@@ -615,7 +630,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'range', 'line', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'range', 'line', 'junk', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
