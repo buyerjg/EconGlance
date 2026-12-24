@@ -29,6 +29,8 @@ const index = await open('/sitemap.xml');
 const sections = [...index.body.matchAll(/<loc>[^<]*\?s=([a-z0-9-]+)<\/loc>/g)].map((m) => m[1]);
 const mine = new Set();
 for (const s of sections) for (const m of (await open(`/sitemap.xml?s=${s}`)).body.matchAll(/<loc>([^<]+)<\/loc>/g)) mine.add(m[1].replace(/&amp;/g, '&'));
+// Every playbook linked on /playbooks has to be in the sitemap too: five new ones were forgotten on December 24, 2026.
+for (const m of new Set([...(await open('/playbooks')).body.matchAll(/href="(\/playbooks\/[a-z0-9-]+)"/g)].map((x) => x[1]))) if (![...mine].some((u) => u.endsWith(m))) problems.push(`${m}: on /playbooks, but not in the sitemap`);
 if (mine.size < 300) problems.push(`the sitemap has only ${mine.size} pages without live data`);
 
 // Pages that do not depend on data: every playbook, calculator and article written in code, and the information pages.
