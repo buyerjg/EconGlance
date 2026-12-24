@@ -15,8 +15,12 @@ language sql stable security definer set search_path to 'briefing', 'public' as 
     from b group by ticker
   ), s as (
     select ticker, count(distinct owner_cik) n, sum(value) value from insider_filings where code = 'S' and price > 0 and filed > current_date - 90 - p_days and ticker in (select ticker from g) group by ticker
+  ), m as ( -- one company, one vote: how many have net buying in the past 30 days
+    select issuer_cik, sum(case when code = 'P' then shares else -shares end) net from insider_filings f
+    where code in ('P', 'S') and not coalesce(plan, false) and price >= 1 and filed > current_date - 30 and briefing.insider_role(f) <> '10% owner' group by 1
   )
   select jsonb_build_object('since', (select min(filed) from insider_trades), 'n', (select count(*) from g),
+    'market', (select jsonb_build_object('days', 30, 'n', count(*), 'buy', count(*) filter (where net > 0)) from m),
     'rows', (select coalesce(jsonb_agg(r), '[]'::jsonb) from (
       select g.*, coalesce(s.n, 0) sellers, briefing.company_has_page(g.ticker) has_page from g left join s using (ticker)
       where g.big >= 2 and 2 * g.big >= g.n and g.top and g.price >= 5 and g.value >= 250000 and coalesce(s.n, 0) = 0 order by g.value desc limit p_limit) r))
