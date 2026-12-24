@@ -577,6 +577,15 @@
       table(['', 'Per share', 'Return'], [['If it closes', '+' + usd(up), pc(up / px * 100)], ['Per year', '', pc(yr * 100, 0)], ['If it breaks', usd(-down), pc(-down / px * 100, 0)], ['On average', (mean > 0 ? '+' : '') + usd(mean), pc(mean / px * 100)]]),
       val(f, 'ratio', 0) > 0 ? para('Part of the payment is stock of the buyer, so the ' + usd(offer) + ' moves with its price until the day of the closing.') : null]);
   });
+  tool('leaps', function (f, out) { // a long call seen as a loan of the fixed price, with interest and insurance paid in advance
+    var px = val(f, 'px', 0), k = val(f, 'k', 0), c = val(f, 'c', 0), m = Math.max(1, val(f, 'm', 24)), own = Math.max(0, px - k), extra = c - own, even = k + c;
+    if (!(px > 0 && k > 0 && c > 0)) { put(out, [para('Type the three prices.')]); return; }
+    if (extra < 0) { put(out, [para('Check the numbers. An option to buy at ' + usd(k) + ' should cost at least ' + usd(own) + ' when the stock is at ' + usd(px) + '.')]); return; }
+    var cost = extra / k * 1200 / m;
+    put(out, [para(strong('You borrow ' + usd(k) + ' and pay about ' + pc(cost) + ' a year for the loan and the safety net.'), ' The stock has to reach ' + usd(even) + ' within ' + m + ' months, ' + pc((even / px - 1) * 100, 0) + ' above today, before you make a cent.'),
+      table(['If the stock ends', 'Stock', 'Option'], [-50, -20, 0, 20, 50, 100].map(function (g) { var q = px * (1 + g / 100), v = Math.max(0, q - k); return [usd(q), (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g) + '%', v <= 0 ? 'All gone' : ((v - c) >= 0 ? '+' : '−') + Math.abs(Math.round((v - c) / c * 100)) + '%']; })),
+      para('Dividends go to the owner of the stock, not to you. After ' + m + ' months the option is over, even if you were right and only too early.')]);
+  });
   tool('parts', function (f, out) {
     var px = val(f, 'px', 0), a = val(f, 'r1', 0) * val(f, 'p1', 0), b = val(f, 'r2', 0) * val(f, 'p2', 0), x = val(f, 'x', 0), rest = px - a - b - x, eps = val(f, 'eps', 0), sales = val(f, 'sales', 0), pe = val(f, 'pe', 0), ps = val(f, 'ps', 0), rows = [];
     if (!(px > 0)) { put(out, [para('Type the price of the parent.')]); return; }
@@ -606,7 +615,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'short', 'owner', 'width', 'range', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'range', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
