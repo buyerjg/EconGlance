@@ -636,6 +636,13 @@
       fair ? para('With this growth, a price of ' + usd(fair) + ' or less would give him the ' + pc(h) + ' he asks for.') : null]);
   });
 
+  tool('income', function (f, out) { // same-stock income growth: what the raises alone added
+    var v = val(f, 'v', 0), a = val(f, 'a', 0), base = a - val(f, 's', 0) + val(f, 'b', 0), end = val(f, 'e', 0);
+    if (!(v > 0) || !(base > 0)) { put(out, [para('Type the value of the portfolio and the dividends it paid at the start.')]); return; }
+    var g = 100 * (end / base - 1);
+    put(out, [para(strong('It yields ' + pc(100 * a / v) + ', and raises added ' + pc(g) + '.')), para('Without any raises it would pay ' + usd(base, 0) + ' a year now. It pays ' + usd(end, 0) + '. ', g < 0 ? 'Somebody cut. Find out who.' : g < 3 ? 'That may not keep up with prices.' : 'If that goes on, your income doubles in about ' + Math.round(Math.log(2) / Math.log(1 + g / 100)) + ' years.')]);
+  });
+
   // ---------- Faber: a copy of a famous investor's largest holdings ----------
   tool('copyport', function (f) {
     var R = JSON.parse(f.dataset.rows), money = Math.max(0, val(f, 'money', 0)), n = Math.round(Math.min(R.length, Math.max(1, val(f, 'n', 10)))), size = f.elements.how.value === 'size', from = R.length > 1 ? Number(f.elements.skip.value) : 0, L = R.slice(from, from + n), sum = L.reduce(function (a, r) { return a + r[3]; }, 0), least = 0, out = outside('copyport');

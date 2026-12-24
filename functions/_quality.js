@@ -180,24 +180,31 @@ export function drill(px, dps, eps, g, roe) { // per share; g and roe in %
   const cost = roe > 0 ? (g / roe) * eps : 0, gap = eps - dps - cost, shares = (100 * gap) / px, dg = g + shares, y = (100 * dps) / px;
   return { cost, gap, shares, dg, y, ret: y + dg };
 }
+export const drillRoe = (roe) => clamp(roe, 5, 30); // he would not count on more than 25% to 30% on new money
 export function dividend(r) {
-  const n = r.rev.length, d = r.dps || [], dps = last(d), eps = has(last(r.ni)) && r.sh > 0 ? last(r.ni) / r.sh : null, i = last(r.int), op = last(r.op);
+  // A property company's profit is after a large charge for wear on buildings that keep their value, so its own measure adds it back (FFO).
+  const back = (v, k) => (has(v) && r.reit && has((r.da || [])[k]) ? v + r.da[k] : v), made = r.ni.map(back), ffo = r.reit && has(last(r.da));
+  // One year far above both neighbors holds a special dividend. It is left out, so that the return to normal does not look like a cut.
+  const n = r.rev.length, D = r.dps || [], d = D.map((v, k) => (k && has(D[k - 1]) && has(D[k + 1]) && v > 1.5 * D[k - 1] && v > 1.5 * D[k + 1] ? null : v)), dps = last(d), eps = has(last(made)) && r.sh > 0 ? last(made) / r.sh : null, i = last(r.int), op = has(last(r.op)) && ffo ? last(r.op) + last(r.da) : last(r.op);
   const seen = d.map((v, k) => (k && has(v) && has(d[k - 1]) && d[k - 1] > 0 ? v / d[k - 1] - 1 : null)), known = d.filter(has).length;
-  const dv = r.div || [], short = r.ni.slice(r.ni.length - dv.length).map((v, k) => (has(v) && has(dv[k]) && dv[k] > 0 ? v < dv[k] : null)).filter(has), roes = r.ni.map((v, k) => (has(v) && r.eq[k] > 0 ? (100 * v) / r.eq[k] : null)).slice(-5).filter(has);
+  const dv = r.div || [], short = made.slice(made.length - dv.length).map((v, k) => (has(v) && has(dv[k]) && dv[k] > 0 ? v < dv[k] : null)).filter(has), roes = r.ni.map((v, k) => (has(v) && r.eq[k] > 0 ? (100 * v) / r.eq[k] : null)).slice(-5).filter(has);
   const fcf = tail(r.cfo, 3).map((v, k) => (has(v) && has(tail(r.capex, 3)[k]) ? v - tail(r.capex, 3)[k] : null)), f3 = mean(fcf), d3 = r.div ? mean(tail(r.div, 3)) : null;
   const ds = d.filter(has), typical = ds.length >= 4 ? [...ds.slice(-4, -1)].sort((a, b) => a - b)[1] : null;
-  const x = { dps, eps, pay: has(dps) && eps > 0 ? (100 * dps) / eps : null, cuts: seen.filter((v) => has(v) && v < -0.02).length, ups: seen.filter((v) => has(v) && v > 0.005).length, known, paidYears: short.length, uncovered: short.filter(Boolean).length, n,
-    cover: !r.fin && has(op) && i > 0 ? op / i : null, cash: has(f3) && d3 > 0 && !r.fin ? f3 / d3 : null, roe: roes.length >= 3 ? mean(roes) : null, extra: has(typical) && dps > 1.6 * typical, y: has(dps) && r.px > 0 ? (100 * dps) / r.px : null };
+  const ups = seen.filter((v) => has(v) && v > 0.005).length, up = last(seen), i0 = d.findIndex((v) => v > 0), first = i0 >= 0 && d[i0] > 1.5 * d[i0 + 1] ? i0 + 1 : i0, span = first < 0 ? 0 : d.length - 1 - first;
+  const cuts = seen.filter((v) => has(v) && v < -0.02).length, early = cuts === 1 && first > i0;
+  const x = { ffo, up, early, since: first, span, dpsG: span >= 5 && dps > 0 ? pace(d, span) : null, dps, eps, pay: has(dps) && eps > 0 ? (100 * dps) / eps : null, cuts, ups, known, paidYears: short.length, uncovered: short.filter(Boolean).length, n,
+    cover: (!r.fin || r.reit) && has(op) && i > 0 ? op / i : null, cash: has(f3) && d3 > 0 && !r.fin && !r.reit ? f3 / d3 : null, roe: ffo ? 10 : roes.length >= 3 ? mean(roes) : null, extra: has(typical) && dps > 1.6 * typical, y: has(dps) && r.px > 0 ? (100 * dps) / r.px : null };
   const g5 = pace(r.rev, Math.min(5, n - 1)), g9 = pace(r.rev, n - 1), e9 = n >= 8 && mean(tail(r.ni, 3)) > 0 && mean(r.ni.slice(0, 3)) > 0 ? 100 * ((mean(tail(r.ni, 3)) / mean(r.ni.slice(0, 3))) ** (1 / (n - 3)) - 1) : null;
   x.g = clamp(Math.min(...[g5, g9, has(e9) ? e9 : g9].filter(has)), 0, 8); x.g5 = g5; x.g9 = g9; x.e9 = e9;
-  const top = r.util ? 80 : 70;
+  const top = r.reit ? 85 : r.util ? 80 : 70;
   x.top = top;
   x.t = {
-    pay: r.reit ? null : has(x.pay) ? x.pay <= top : eps <= 0 ? false : null,
+    pay: r.reit && !ffo ? null : has(x.pay) ? x.pay <= top : eps <= 0 ? false : null,
     cash: has(x.cash) && !r.util ? x.cash >= 1.2 : null,
     low: x.paidYears >= 6 ? x.uncovered <= 1 : null,
-    cover: has(x.cover) ? x.cover >= (r.util ? 2 : 4) : null,
-    cut: known >= 8 ? x.cuts === 0 : null,
+    cover: has(x.cover) ? x.cover >= (r.util || r.reit ? 2 : 4) : null,
+    cut: known >= 8 && !early ? x.cuts === 0 : null,
+    raise: known >= 8 && has(up) ? (up > 0.005 ? true : up > -0.005 && ups >= 0.8 * (known - 2) ? false : null) : null, // the one that raised almost every year and then did not
     yield: has(x.y) ? x.y < 7 : null,
   };
   x.ok = Object.values(x.t).filter((v) => v === true).length; x.bad = Object.values(x.t).filter((v) => v === false).length;

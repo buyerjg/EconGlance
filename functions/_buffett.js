@@ -243,7 +243,7 @@ ${box('Return you expect if you stay, % a year', 'a', 7, 'any')}${box('Return yo
     canonical: `${url.origin}${PATH}`, body,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], ['Look-through earnings', PATH]],
-    scripts: '<script src="/buffett.js?v=1" defer></script><script src="/books.js?v=13" defer></script>',
+    scripts: '<script src="/buffett.js?v=1" defer></script><script src="/books.js?v=14" defer></script>',
   }), { maxAge: 3600 });
 }
 
