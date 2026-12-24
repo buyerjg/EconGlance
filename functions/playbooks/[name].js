@@ -32,13 +32,14 @@ import { strategyScore } from '../_score.js';
 import { dividendTest } from '../_dividend_test.js';
 import { insiderTest } from '../_seyhun.js';
 import { spendingCycle } from '../_ellis.js';
+import { holdingPeriod } from '../_siegel.js';
 
 const PAGES = {
   'graham-stock-screen': grahamScreen, 'buffett-look-through-earnings': lookThrough, 'munger-stock-screen': mungerScreen, 'munger-decision-checklist': mungerChecklist,
   'lynch-stock-sorter': lynchSorter, 'fisher-15-points': fisherPoints, 'pabrai-bet-calculator': pabraiBet, 'bogle-cost-calculator': bogleCosts,
   'dorsey-10-minute-test': dorseyPage, 'marks-market-temperature': marksTemperature, 'damodaran-value-calculator': damodaranValue,
   'graham-dodd-stock-test': doddPage, 'outsiders-ceo-scorecard': outsidersPage, 'ltcm-leverage-test': ltcmTest, 'bogle-fund-checkup': bogleFund, 'schwed-advice-check': schwedCheck, 'dalio-debt-cycle': dalioPage, 'bengen-4-percent-rule': bengenRule, 'buffett-stock-test': buffettTest, 'greenwald-earnings-power-value': greenwaldValue, 'schilit-red-flags': schilitFlags, 'klarman-margin-of-safety': klarmanSafety, 'oneil-short-selling-check': oneilShort, 'soros-boom-bust-test': sorosBoom, 'greenblatt-magic-formula': magicFormula, 'greenblatt-special-situations': specialSituations,
-  'mauboussin-expectations-calculator': expectations, 'oshaughnessy-strategy-score': strategyScore, 'peters-dividend-test': dividendTest, 'seyhun-insider-buying-test': insiderTest, 'ellis-spending-cycle': spendingCycle,
+  'mauboussin-expectations-calculator': expectations, 'oshaughnessy-strategy-score': strategyScore, 'peters-dividend-test': dividendTest, 'seyhun-insider-buying-test': insiderTest, 'ellis-spending-cycle': spendingCycle, 'siegel-holding-period': holdingPeriod,
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
@@ -147,7 +148,8 @@ ${twins([
 <p>Jeremy Siegel, who wrote Stocks for the Long Run, says plainly that this ratio is not a good one. He has two reasons. Many partnerships, above all in finance, have turned into listed companies, which adds market value without adding anything to the economy. And American companies now earn almost half of their profits abroad. ${two ? 'We <a href="#now">tested the second one</a>: it explains part of the high reading, not all of it.' : ''}</p>
 <p>The record is on his side too. ${hot === since.length ? `Since 1995 the ratio has been above its own average up to that point in <strong>every one of the ${since.length} quarters</strong>, even at the bottom of the financial crisis.` : `Since 1995 the ratio has been above its own average up to that point in <strong>${hot} of ${since.length} quarters</strong>.`} Anyone who had waited for it to look cheap would have missed most of the rise. A cousin of this ratio, the price divided by ten years of earnings (CAPE), did no better: Siegel finds that stocks beat its ten-year forecast in all but four months between 1981 and 2021, and that it called the market overvalued again in May 2009, two months after the low.</p>
 ${pays && real ? `<p>He prefers to compare what stocks earn with what a bond pays after inflation. At the top in 2000, stocks earned just over 3% and inflation-protected Treasuries paid over 4%, which was a clear warning. By our measure companies now earn about <strong>${pays.toFixed(1)}%</strong> of their market value, and 10-year TIPS pay <strong>${(+real[1]).toFixed(1)}%</strong>. ${pays - real[1] < 0 ? 'That is the same warning as in 2000.' : pays - real[1] < 2 ? 'Stocks still earn more, but the gap is thin.' : 'Stocks still earn clearly more.'}</p>` : ''}
-<p>So use the ratio for what it is: a sign that the next ten years will probably pay less than the last ten. It does not tell you when.</p>`;
+<p>Yardsticks also stop working when the world around them changes. For nearly a century stocks had paid more in dividends than bonds paid in interest. When that flipped in 1958, BusinessWeek called it an evil omen. Stocks returned more than 30% over the next twelve months, and the old order did not come back until the financial crisis, fifty years later. What had changed was inflation.</p>
+<p>So use the ratio for what it is: a sign that the next ten years will probably pay less than the last ten. It does not tell you when. How long you can wait matters more, and you can <a href="/playbooks/siegel-holding-period">test that on every period since 1928</a>.</p>`;
   const chart = s.filter(([d]) => d >= '1970-01-01').map(([d, v]) => [d.slice(0, 7), +v.toFixed(1)]);
 
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Warren Buffett</p>
@@ -172,14 +174,14 @@ ${more.sum10}
 ${more.fore}
 ${more.did}
 <h2>How we calculate it</h2>
-<p class="note">Market value of US nonfinancial corporate equities (Federal Reserve Financial Accounts, Z.1, series NCBEILQ027S) divided by nominal GDP (BEA), both quarterly. Other sites use a total stock market index instead, which gives somewhat different levels; the trend is similar. Updated when the Fed publishes new quarterly data, about 10 weeks after each quarter. The case against it is based on Stocks for the Long Run, sixth edition, by Jeremy Siegel (McGraw-Hill, 2023), pages 143 to 149. ${INDICATOR_SOURCES}</p>
+<p class="note">Market value of US nonfinancial corporate equities (Federal Reserve Financial Accounts, Z.1, series NCBEILQ027S) divided by nominal GDP (BEA), both quarterly. Other sites use a total stock market index instead, which gives somewhat different levels; the trend is similar. Updated when the Fed publishes new quarterly data, about 10 weeks after each quarter. The case against it is based on Stocks for the Long Run, sixth edition, by Jeremy Siegel (McGraw-Hill, 2023), chapter 10. ${INDICATOR_SOURCES}</p>
 <p><a href="/playbooks/buffett-look-through-earnings">What your own stocks earned for you</a> · <a href="/investor/berkshire-hathaway">Berkshire Hathaway’s portfolio</a> · <a href="/playbooks/marks-market-temperature">The market temperature</a></p>`;
   return html(page({
     title: `Buffett Indicator today: ${last[1].toFixed(0)}% (${quarterLabel(last[0])}) | ${SITE_NAME}`,
     description: `The Buffett Indicator (stock market value to GDP) is ${last[1].toFixed(0)}% as of ${quarterLabel(last[0])}, higher than ${pctile}% of quarters since 1950. Chart and history from Federal Reserve data.`,
     canonical: `${url.origin}/playbooks/buffett-indicator`,
     body,
-    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=14" defer></script>',
+    scripts: '<script src="/playbook.js" defer></script><script src="/books.js?v=15" defer></script>',
   }), { maxAge: 3600 });
 }
 

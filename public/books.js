@@ -110,7 +110,24 @@
       R.map(function (r, i) { return '<rect' + (r.w < w ? ' class="neg"' : '') + ' x="' + (26 + i * bw).toFixed(2) + '" y="' + y(r.w).toFixed(2) + '" width="' + (bw * 0.78).toFixed(2) + '" height="' + (150 - y(r.w)).toFixed(2) + '"><title>' + r.y + ': ' + r.w.toFixed(1) + '%</title></rect>' + (r.y % 10 === 0 ? '<text x="' + (26 + (i + 0.4) * bw).toFixed(1) + '" y="163" text-anchor="middle">' + r.y + '</text>' : ''); }).join('') +
       '<line class="cut" x1="26" x2="352" y1="' + y(w).toFixed(1) + '" y2="' + y(w).toFixed(1) + '"/></svg>';
   }
-  if (typeof module !== 'undefined') { module.exports = { retireAll: retireAll, retireLasted: retireLasted, planRate: planRate, retireChart: retireChart, debtPath: debtPath, opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap, atLeast: atLeast, ownReturn: ownReturn, borrowed: borrowed }; return; }
+  // Holding periods (same arithmetic as functions/_siegel.js): what $1 became after inflation, n years from January of year y.
+  function holdAll(H, n, s) {
+    var out = [];
+    for (var i = 0; i + n <= H.length; i++) {
+      var v = 1, p = 1;
+      for (var k = 0; k < n; k++) { var h = H[i + k]; v *= 1 + (s * h[1] + (100 - s) * h[2]) / 1e4; p *= 1 + h[4] / 100; }
+      out.push({ y: H[i][0], v: v / p });
+    }
+    return out;
+  }
+  function holdChart(R, n) {
+    var V = R.map(function (r) { return 100 * (Math.pow(r.v, 1 / n) - 1); }), top = Math.max(10, Math.ceil(Math.max.apply(null, V) / 5) * 5), bot = Math.min(-5, Math.floor(Math.min.apply(null, V) / 5) * 5), y = function (v) { return 10 + 140 * (top - v) / (top - bot); }, bw = 326 / R.length, step = top - bot > 60 ? 20 : top - bot > 30 ? 10 : 5, t = '';
+    for (var v = Math.ceil(bot / step) * step; v <= top; v += step) t += '<line class="ax" x1="26" x2="352" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text x="22" y="' + (y(v) + 3).toFixed(1) + '" text-anchor="end">' + (v < 0 ? '−' : '') + Math.abs(v) + '%</text>';
+    return '<svg class="rt-bars" viewBox="0 0 360 170" role="img" aria-label="Yearly return after inflation, by starting year">' + t + R.map(function (r, i) {
+      return '<rect' + (V[i] < 0 ? ' class="neg"' : '') + ' x="' + (26 + i * bw).toFixed(2) + '" y="' + Math.min(y(V[i]), y(0)).toFixed(2) + '" width="' + (bw * 0.78).toFixed(2) + '" height="' + Math.max(0.6, Math.abs(y(V[i]) - y(0))).toFixed(2) + '"><title>' + r.y + ': ' + V[i].toFixed(1) + '%</title></rect>' + (r.y % 10 === 0 ? '<text x="' + (26 + (i + 0.4) * bw).toFixed(1) + '" y="166" text-anchor="middle">' + r.y + '</text>' : '');
+    }).join('') + '</svg>';
+  }
+  if (typeof module !== 'undefined') { module.exports = { holdAll: holdAll, holdChart: holdChart, retireAll: retireAll, retireLasted: retireLasted, planRate: planRate, retireChart: retireChart, debtPath: debtPath, opsValue: opsValue, story: story, bankValue: bankValue, kelly: kelly, grow: grow, swap: swap, atLeast: atLeast, ownReturn: ownReturn, borrowed: borrowed }; return; }
 
   // ---------- helpers ----------
   var usd = function (v, d) { return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); };
@@ -515,6 +532,18 @@
   });
   document.querySelectorAll('[data-retire]').forEach(function (b) {
     b.addEventListener('click', function () { var f = document.querySelector('[data-tool="retire"]'); f.elements.take.value = Math.round(val(f, 'save', 1e6) * b.dataset.retire / 100); f.dispatchEvent(new Event('input')); });
+  });
+  tool('hold', function (f) {
+    var out = outside('hold'), H = JSON.parse(document.getElementById('hold-data').textContent), lim = function (v, a, b) { return Math.min(b, Math.max(a, v)); }, put0 = val(f, 'put', 0), n = Math.round(lim(val(f, 'n', 10), 1, 40)), s = lim(val(f, 's', 100), 0, 100);
+    if (!(put0 > 0)) { put(out, [para('Type how much money you want to put in.')]); return; }
+    var R = holdAll(H, n, s), N = R.length, S = R.slice().sort(function (a, b) { return a.v - b.v; }), B = holdAll(H, n, 0), up = R.filter(function (r) { return r.v > 1; }).length, beat = R.filter(function (r, i) { return r.v > B[i].v; }).length, m = (S[(N - 1) >> 1].v + S[N >> 1].v) / 2, w = S[0], g = function (x) { return 100 * (Math.pow(x, 1 / n) - 1); }, cash = function (x) { var d = put0 * x; return usd(d >= 1000 ? Math.round(d / 100) * 100 : d, 0); };
+    var box = el('div'), one = n === 1; box.innerHTML = holdChart(R, n);
+    put(out, [para(strong('In ' + up + ' of ' + N + (one ? ' years' : ' periods of ' + n + ' years') + ', ' + (s === 100 ? 'stocks' : s === 0 ? 'Treasuries' : 'this mix') + ' bought more at the end than at the start.'), s > 0 ? ' ' + (s === 100 ? 'Stocks' : 'The mix') + ' beat 10-year Treasuries in ' + beat + ' of them.' : ''),
+      para('What your ' + usd(put0, 0) + ' was worth in the end, in the money of the first day:'), table(['', 'Worst', 'Middle', 'Best'], [['Value', cash(w.v), cash(m), cash(S[N - 1].v)], [one ? 'Change' : 'A year', pc(g(w.v)), pc(g(m)), pc(g(S[N - 1].v))], ['Start', String(w.y), '', String(S[N - 1].y)]]), box,
+      el('p', 'Each bar is a starting year and shows the gain per year after inflation. Red bars lost buying power.', 'small muted')]);
+  });
+  document.querySelectorAll('[data-hold]').forEach(function (b) {
+    b.addEventListener('click', function () { var f = document.querySelector('[data-tool="hold"]'); f.elements.n.value = b.dataset.hold; f.dispatchEvent(new Event('input')); });
   });
   tool('checkup', function (f) {
     var out = outside('checkup'), w = val(f, 'w', 0), n = Math.round(val(f, 'n', 0)), k = Math.round(val(f, 'k', 0)), take = val(f, 'take', 0), left = val(f, 'left', 0);

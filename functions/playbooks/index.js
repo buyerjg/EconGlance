@@ -56,6 +56,7 @@ export async function onRequestGet(context) {
       ['buffett-indicator', 'Warren Buffett', 'The Buffett Indicator', 'Total stock market value against the size of the economy — the valuation gauge Buffett once called probably the best single measure.'],
       ['marks-market-temperature', 'Howard Marks', 'Marks market temperature', 'Is the market hot or cold? Ten official readings against their own history, and a scorecard to repeat twice a year.'],
       ['ellis-spending-cycle', 'Joseph Ellis', 'The spending cycle', 'Households spend first, then factories, investment and jobs follow. See where each of them stands and whether the order still holds.'],
+      ['siegel-holding-period', 'Jeremy Siegel', 'Stocks for the long run', 'How many years do you need before stocks are the safer choice? Test your own number on every period since 1928.'],
       ['soros-boom-bust-test', 'George Soros', 'Boom and bust test', 'Does a rising share price improve the company itself? See how that machine works, and how far a boom has gone.'],
       ['fed-liquidity', 'Stanley Druckenmiller', 'Fed net liquidity', 'The Fed’s balance sheet minus Treasury cash and reverse repos, weekly — the liquidity Druckenmiller says moves markets.'],
       ...Object.entries(PLAYBOOKS).map(([k, p]) => [k, p.investor, p.title, p.blurb]),
