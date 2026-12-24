@@ -54,7 +54,7 @@ export const unavailable = (title) => html(page({ title: `${title} | ${SITE_NAME
 export const netCashPerShare = (r) => (r.fin || !has(r.ltd) || !(has(r.cash) || has(r.secs)) || !r.sh ? null : ((r.cash || 0) + (r.secs || 0) - r.ltd) / r.sh);
 export const years = (r) => `${r.n} fiscal year${r.n === 1 ? '' : 's'}`;
 
-export const BOOKS_JS = '<script src="/books.js?v=27" defer></script>';
+export const BOOKS_JS = '<script src="/books.js?v=28" defer></script>';
 export function bookPage(url, { slug, who, name, title, description, body, faq, js = true }) {
   const path = `/playbooks/${slug}`;
   return html(page({

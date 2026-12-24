@@ -224,11 +224,12 @@
   // ---------- Bogle ----------
   tool('cost', function (f, out) {
     var a = val(f, 'amt', 0), m = val(f, 'add', 0), y = Math.min(70, Math.max(1, val(f, 'yrs', 30))), r = val(f, 'ret', 7) / 100, load = Math.min(20, val(f, 'load', 0)) / 100;
-    var c = (val(f, 'er', 0) + val(f, 'adv', 0) + val(f, 'turn', 0) / 100 * val(f, 'tc', 1)) / 100, x = val(f, 'idx', 0) / 100;
+    var c = (val(f, 'er', 0) + val(f, 'adv', 0) + val(f, 'turn', 0) / 100 * val(f, 'tc', 1)) / 100, x = val(f, 'idx', 0) / 100, real = (1 + r) / (1 + val(f, 'inf', 0) / 100) - 1;
     var free = grow(a, m, y, r, 0, 0), mine = grow(a, m, y, r, c, load), idx = grow(a, m, y, r, x, 0), inn = a + m * Math.round(y * 12);
     if (!(inn > 0) || !(free > 0)) { put(out, [para('Type an amount to invest.')]); return; }
     var keep = function (v) { return free > inn ? pc((v - inn) / (free - inn) * 100, 0) : '—'; };
     put(out, [para(strong('Your costs take ' + usd(free - mine, 0) + '.'), ' The index fund takes ' + usd(free - idx, 0) + '. The difference is ' + usd(idx - mine, 0) + ' of your money after ' + y + ' years.'),
+      real > 0.0005 && c > 0 ? para('After inflation the market pays you ' + pc(real * 100) + ' a year. Your costs take ' + (c >= real ? 'all of that.' : pc(c / real * 100, 0) + ' of that.')) : '',
       table(['', 'Cost a year', 'You end with', 'Share of the gain you keep'], [['The market, with no costs', '0%', usd(free, 0), '100%'], ['Low-cost index fund', pc(x * 100, 2), usd(idx, 0), keep(idx)], ['Your fund', pc(c * 100, 2) + (load ? ' plus ' + pc(load * 100, 2) + ' upfront' : ''), usd(mine, 0), keep(mine)]])]);
   });
   tool('decade', function (f) {
@@ -503,6 +504,15 @@
     var q = Math.round(sum / n * 100), word = q >= 225 ? 'Run for its owners.' : q >= 150 ? 'Mixed. Look at the low scores.' : 'Run for the company that sells it. You can probably do better.';
     put(out, [para(strong(q + ' out of 300. ' + word), n < all.length ? ' Based on ' + n + ' of ' + all.length + ' lines.' : ''), zero.length ? para('No points for: ' + zero.join(', ') + '.') : '']);
   });
+  tool('payout', function (f, out) {
+    var a = val(f, 'a', 0), b = val(f, 'b', -1), d = val(f, 'd', 0), m = val(f, 'm', 0);
+    if (!(a > 0) || !(b >= 0) || !(d >= 0)) { put(out, [para('Fill in both prices and what the fund paid out.')]); return; }
+    var n = m > 0 ? m / a : 1, paid = d * n, earned = (b + d - a) * n, own = Math.max(0, Math.min(paid, paid - earned)), d0 = function (v) { return (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US'); };
+    put(out, [para(strong(!(d > 0) ? 'It paid nothing out.' : own < paid * 0.005 ? 'It earned its payout this year.' : earned <= 0 ? 'The whole payout was your own money.' : 'Of the ' + d0(paid) + ' it paid you, ' + d0(own) + ' was your own money.'),
+      d > 0 && earned < 0 ? ' The fund lost ' + d0(-earned) + ' for you in the year, payouts included.' : d > 0 && own >= paid * 0.005 ? ' The fund earned only ' + d0(earned) + ' for you.' : ''),
+      table(['', 'Per year', 'In dollars'], [['What the fund paid out', pc(d / a * 100), d0(paid)], ['What it earned, price and payouts together', (earned < 0 ? '−' : '') + pc(Math.abs(b + d - a) / a * 100), d0(earned)], ['What your shares are worth now', '', d0(b * n)]]),
+      own > 0.005 * paid && b > 0 && d > 0 ? para('If it goes on like this, your shares are worth ' + d0(m > 0 ? m * Math.pow(b / a, 5) : Math.pow(b / a, 5) * a) + ' after five years, and a payout at the same rate shrinks with them.') : '']);
+  });
   tool('own', function (f, out) {
     var add = [], rets = [], inn = 0;
     f.querySelectorAll('tr[data-y]').forEach(function (r) { var x = r.querySelectorAll('input'), a = x[0].value === '' ? 0 : +x[0].value, b = x[1].value === '' ? 0 : +x[1].value; add.push(isFinite(a) ? a : 0); rets.push(isFinite(b) ? Math.max(-99, b) / 100 : 0); });
@@ -690,7 +700,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure', 'strip', 'uses', 'loom', 'earns'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure', 'strip', 'uses', 'loom', 'earns', 'payout'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
