@@ -719,7 +719,7 @@ def add_modern(data, modern, cols=MODERN_COLS):
 # Lists run from the oldest to the latest fiscal year: up to ten years for flows and equity, four for the balance sheet.
 QUAL_COLS = ['t', 'cik', 'name', 'fy', 'fy_end', 'n', 'ys', 'sh', 'fin', 'util', 'rev', 'gp', 'sga', 'rnd', 'op', 'int', 'ni', 'da', 'cfo', 'capex', 'eq', 'taxr',
              'rec', 'inv', 'pay', 'cogs', 'assets', 'ppe', 'gwi', 'dep', 'deals', 'spec', 'ca', 'cl', 'cash', 'secs', 'std', 'ltd', 'liab', 'kept', 'made', 'px',
-             'dps', 'div', 'bb', 'iss', 'ltd0', 'streak', 'dl', 'sh0', 'debt0', 'debt1', 'noa0', 'noa1', 'reit']
+             'dps', 'div', 'bb', 'iss', 'ltd0', 'streak', 'dl', 'sh0', 'debt0', 'debt1', 'noa0', 'noa1', 'reit', 'sic']
 
 
 def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=None, pays=None):
@@ -785,7 +785,7 @@ def quality_row(head, ys, a, z, at, eq, ltd, fin, sh, kept, made, sic=None, px=N
                    [m(sum(both(y))) if both(y) else None for y in y4], [m(dep(y)) for y in y4], [m(neg(x('deals', y))) for y in y4], spec if any(spec) else None,
                    m(at(y1, 'current_assets')), m(at(y1, 'current_liabilities')), m(at(y1, 'cash')), m(at(y1, 'securities', 45)), m(now), m(ltd), m(at(y1, 'liabilities')), m(kept), m(made), px,
                    pays[0] if any(pays[0]) else None, *[[m(v) for v in q] if any(q) else None for q in pays[1:4]], m(pays[4]), pays[5], pays[6],
-                   None if not pays[7] else round(pays[7] / 1e6, 2), m(owed(yp, pays[4])), m(owed(y1, ltd)), m(noa(yp, pays[4])), m(noa(y1, ltd)), int(sic == 6798)]
+                   None if not pays[7] else round(pays[7] / 1e6, 2), m(owed(yp, pays[4])), m(owed(y1, ltd)), m(noa(yp, pays[4])), m(noa(y1, ltd)), int(sic == 6798), sic or None]
 
 
 def industry_codes(old, ciks):

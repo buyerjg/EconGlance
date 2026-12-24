@@ -2,6 +2,7 @@
 //   node scripts/quality_lists.mjs quality.json qlists.json
 import fs from 'fs';
 import { toRow, last, has, magic, buffettTests, threeValues, flags, FLAGS, capOf, drivers, growthFor, pace, measures, strategy, place as rankOf, PRICE, BOOKS, dividend, drill, drillRoe, hurdle } from '../functions/_quality.js';
+import { turn, cheapFor } from '../functions/_turn.js';
 
 const [, , from, to] = process.argv, d = JSON.parse(fs.readFileSync(from, 'utf8'));
 const R = d.rows.map((a) => toRow(d.cols, a)), r1 = (v, n = 1) => (has(v) && Number.isFinite(v) ? +v.toFixed(n) : null);
@@ -48,6 +49,10 @@ const D = R.filter((r) => r.px > 0 && r.dps && has(last(r.dps)) && !r.reit && ca
 const safe = D.filter((v) => v.x.bad === 0 && v.x.ok >= 4 && !v.x.extra), pays = safe.filter((v) => v.z && v.z.y >= 1.5 && v.z.dg >= 2 && v.z.ret >= hurdle(v.z.y)).sort((a, b) => capOf(b.r) - capOf(a.r));
 const dRow = (v) => [v.r.t, v.r.name, Math.round(capOf(v.r)), r1(v.z.y), r1(v.x.pay, 0), r1(v.x.g), r1(v.z.shares), r1(v.z.ret), r1(hurdle(v.z.y))];
 
+// Ta-chan: who fits the turnaround test, and his two other lists.
+const W = R.filter((r) => !r.fin && last(r.rev) >= 100).map((r) => ({ r, x: turn(r) })), two = W.filter((w) => w.x.t.loss && w.x.t.earner), fits = W.filter((w) => w.x.fits).sort((a, b) => b.x.mc - a.x.mc);
+const C = R.map((r) => ({ r, x: cheapFor(r) })).filter((c) => c.x), cRow = (c) => [c.r.t, c.r.name, Math.round(c.x.mc), r1(c.x.pb, 2), r1(c.x.pe), r1(c.x.eqr, 0), r1(c.x.om, 0), r1(c.x.roa, 0)], bySize = (a, b) => b.x.mc - a.x.mc;
+
 const out = { built: d.built, period: d.period,
   expect: { rf, n: known.length, mid: r1(known.map((e) => e.g).sort((a, b) => a - b)[known.length >> 1]), midPast: r1(known.map((e) => e.x.g5).sort((a, b) => a - b)[known.length >> 1]), more: known.filter((e) => e.g > e.x.g5).length,
     none: E.length - E.filter((e) => has(e.g)).length, all: E.length, big: E.sort((a, b) => b.x.mv - a.x.mv).slice(0, 30).map(eRow),
@@ -58,6 +63,9 @@ const out = { built: d.built, period: d.period,
   buffett: { n: R.length, of: Object.fromEntries(keys.map((k) => [k, [B.filter((b) => b.x.t[k] === true).length, B.filter((b) => b.x.t[k] !== null).length]])), pass },
   green: { n: G.length, moat: G.filter((x) => x.v.ratio > 1.25).length, even: G.filter((x) => x.v.ratio >= 0.75 && x.v.ratio <= 1.25).length, less: G.filter((x) => x.v.ratio < 0.75).length, below: low.length,
     low: low.slice(0, 40).map((x) => [x.r.t, x.r.name, Math.round(x.v.mc), r1(x.v.ev / x.v.epv, 2), r1(x.v.ratio, 1), r1(x.v.margin), r1((100 * last(x.r.op)) / last(x.r.rev))]) },
+  turn: { n: W.length, losing: W.filter((w) => w.x.run > 0).length, two: two.length, cheap: two.filter((w) => w.x.t.price).length,
+    fits: fits.slice(0, 40).map(({ r, x }) => [r.t, r.name, Math.round(x.mc), x.g, x.run, r1(x.ps, 2), r1(x.bestOp, 0), x.opY, r1(x.multiple), x.good !== null && x.good <= 0 ? 1 : 0]),
+    assets: C.filter((c) => c.x.assets).sort(bySize).map(cRow), earns: C.filter((c) => c.x.earns).sort(bySize).map(cRow) },
   flags: { n: F.length, of: Object.fromEntries(FLAGS.map((k) => [k, [F.filter((f) => f.f[k] === true).length, F.filter((f) => f.f[k] !== null).length]])), dist } };
 fs.writeFileSync(to, JSON.stringify(out));
-console.log('ranked', M.length, 'buffett', pass.length, 'greenwald', G.length, 'flags', F.length, 'expect', known.length, 'score', U.length, good.length, 'dividends', D.length, safe.length, pays.length);
+console.log('ranked', M.length, 'buffett', pass.length, 'greenwald', G.length, 'flags', F.length, 'expect', known.length, 'score', U.length, good.length, 'dividends', D.length, safe.length, pays.length, 'turnaround', two.length, fits.length);

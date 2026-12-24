@@ -596,6 +596,16 @@
       table(['Your choice', 'You pay', 'You end up with'], [['Do nothing', usd(0, 0), usd(after * own, 0)], ['Buy your part', usd(sub * r * own, 0), usd(after * k * own, 0)], ['Sell the right', usd(0, 0), usd(after * own, 0) + ' + ' + usd(worth * own, 0)]]),
       para('If you buy your part, you have put in ' + usd(sub * r * own, 0) + ' and lost nothing. Each extra share that others leave behind and you may buy at ' + usd(sub) + ' is worth ' + usd(after - sub) + ' more than it costs. This assumes that everybody takes part and that the new money is as well invested as the old.')]);
   });
+  // ---------- Ta-chan: what a change in volume and price does to profit ----------
+  tool('swing', function (f, out) {
+    var s = val(f, 's', 0), v = val(f, 'v', 0), x = val(f, 'f', 0), dv = Math.min(90, Math.max(0, val(f, 'dv', 0))) / 100, dp = Math.min(90, Math.max(0, val(f, 'dp', 0))) / 100, n = val(f, 'n', 0), m = val(f, 'm', 5);
+    if (!(s > 0)) { put(out, [para('Type the sales.')]); return; }
+    var at = function (q, p) { return { s: s * (1 + q) * (1 + p), v: v * (1 + q), op: s * (1 + q) * (1 + p) - v * (1 + q) - x }; }, C = [at(-dv, -dp), at(0, 0), at(dv, dp)];
+    var mil = function (z) { return usd(z, Math.abs(z) < 20 && Math.abs(z - Math.round(z)) > 0.05 ? 1 : 0) + 'M'; }, row = function (h, g) { return [h].concat(C.map(g)); }, good = C[2].op, each = n > 0 && good > 0 ? 0.79 * good * m / n : null;
+    put(out, [para(strong(good <= 0 ? 'Even in the good year it loses money.' : 'From ' + mil(C[1].op) + ' to ' + mil(good) + ' in a good year.'), ' Sales rise by ' + pc((C[2].s / s - 1) * 100, 0) + '. ' + (good > 0 ? 'Every extra dollar of price goes straight to profit.' : 'The costs are too high for these prices.')),
+      table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
+      each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
+  });
   ['merger', 'parts', 'short', 'owner', 'width', 'range', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -841,6 +851,16 @@
       if (q.open) return ['So far, so good', q.open + ' to go.'];
       if (q.unsure) return ['Not yet', 'Find out first. Here time costs money.'];
       return ['It passes his rules', 'Set the give-up price with your broker at the same moment as the sale.'];
+    },
+    turn: function (a, q) {
+      if (a.t1 === 'n') return ['Leave it', 'A cycle comes back. An industry that is ending does not.'];
+      if (a.t4 === 'n') return ['Too dangerous', 'It may not be there when the good times return. Lenders usually get the recovery, not the owners of the old shares.'];
+      if (q.open) return ['So far', q.yes + ' yes, ' + q.no + ' no, ' + q.unsure + ' unknown. ' + q.open + ' to go.'];
+      if (a.t2 !== 'y') return ['Watch it, do not buy it', 'Without a reason you can see, you are only guessing that it cannot get worse. It can.'];
+      if (q.unsure > 2) return ['More homework first', q.unsure + ' answers are unknown. The last quarterly report and the call with analysts hold most of them.'];
+      if (a.t5 === 'n') return ['Mind the new shares', 'The company may recover without you. Work out your share after the next sale of stock.'];
+      if (q.yes >= 7) return ['He would be interested', q.yes + ' of 8. Write down your selling price now, and what would prove you wrong. Keep the amount small enough to lose.'];
+      return ['Not yet', q.yes + ' of 8. Come back after the next quarterly report.'];
     },
     signs: function (a, q) {
       if (a.s6 === 'n') return ['Start with the auditor', 'Find out exactly why it changed before you look at anything else.'];

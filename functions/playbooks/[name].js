@@ -33,13 +33,14 @@ import { dividendTest } from '../_dividend_test.js';
 import { insiderTest } from '../_seyhun.js';
 import { spendingCycle } from '../_ellis.js';
 import { holdingPeriod } from '../_siegel.js';
+import { turnaroundTest } from '../_turnaround.js';
 
 const PAGES = {
   'graham-stock-screen': grahamScreen, 'buffett-look-through-earnings': lookThrough, 'munger-stock-screen': mungerScreen, 'munger-decision-checklist': mungerChecklist,
   'lynch-stock-sorter': lynchSorter, 'fisher-15-points': fisherPoints, 'pabrai-bet-calculator': pabraiBet, 'bogle-cost-calculator': bogleCosts,
   'dorsey-10-minute-test': dorseyPage, 'marks-market-temperature': marksTemperature, 'damodaran-value-calculator': damodaranValue,
   'graham-dodd-stock-test': doddPage, 'outsiders-ceo-scorecard': outsidersPage, 'ltcm-leverage-test': ltcmTest, 'bogle-fund-checkup': bogleFund, 'schwed-advice-check': schwedCheck, 'dalio-debt-cycle': dalioPage, 'bengen-4-percent-rule': bengenRule, 'buffett-stock-test': buffettTest, 'greenwald-earnings-power-value': greenwaldValue, 'schilit-red-flags': schilitFlags, 'klarman-margin-of-safety': klarmanSafety, 'oneil-short-selling-check': oneilShort, 'soros-boom-bust-test': sorosBoom, 'greenblatt-magic-formula': magicFormula, 'greenblatt-special-situations': specialSituations,
-  'mauboussin-expectations-calculator': expectations, 'oshaughnessy-strategy-score': strategyScore, 'peters-dividend-test': dividendTest, 'seyhun-insider-buying-test': insiderTest, 'ellis-spending-cycle': spendingCycle, 'siegel-holding-period': holdingPeriod,
+  'mauboussin-expectations-calculator': expectations, 'oshaughnessy-strategy-score': strategyScore, 'peters-dividend-test': dividendTest, 'seyhun-insider-buying-test': insiderTest, 'ellis-spending-cycle': spendingCycle, 'siegel-holding-period': holdingPeriod, 'ta-chan-turnaround-test': turnaroundTest,
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = { on: 'up', off: 'down', neutral: 'flat' };
