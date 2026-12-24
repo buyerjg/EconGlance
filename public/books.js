@@ -399,6 +399,16 @@
       table(['If stocks fall as in', 'You have left', 'You lose', 'Margin call?'], rows),
       sell ? para('Leverage grows by itself when prices fall. After a 10% dip you would have to sell ' + usd(sell, 0) + ' of stock, at the lower price, just to get back to ' + b.times.toFixed(1) + ' times.') : '']);
   });
+  tool('strip', function (f, out) { // what the assets earned before borrowing: own return r = l*a - (l-1)*b
+    var r = +f.elements.r.value, l = Math.max(1, val(f, 'l', 1)), b = val(f, 'b', 0);
+    if (!isFinite(r)) { put(out, [para('Type the return.')]); return; }
+    var a = (r + (l - 1) * b) / l, own = function (x) { return l * x - (l - 1) * b; };
+    if (l <= 1) { put(out, [para(strong('There is no borrowing here.'), ' The whole ' + pc(r) + ' was earned.')]); return; }
+    var sg = function (x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + pc(Math.abs(x), 0); };
+    put(out, [para(strong('Without the loan it would have earned ' + (a < 0 ? '−' : '') + pc(Math.abs(a)) + '.'), a <= b ? ' That is less than the loan cost. The borrowing made it worse.' : ' The loan did the rest.' , ' A fall of ' + pc(100 / l, 100 / l < 10 ? 1 : 0) + ' in what it owns would use up all of your money.'),
+      table(['If what it owns moves', 'Your money'], [10, 5, 0, -5, -10, -20].map(function (x) { var y = own(x); return [sg(x) || '0%', y <= -100 ? 'All gone' : sg(y)]; })),
+      para('One year, after paying the interest.')]);
+  });
   tool('alike', function (f, out) {
     var n = Math.min(500, Math.max(1, Math.round(val(f, 'n', 10)))), s = val(f, 's', 20), a = Math.min(1, Math.max(0, val(f, 'a', 0.1))), b = Math.min(1, Math.max(0, val(f, 'b', 0.8)));
     var sd = function (r) { return s * Math.sqrt(r + (1 - r) / n); }, eff = function (r) { return n / (1 + (n - 1) * r); }, w = function (x) { return x < 9.95 ? x.toFixed(1) : x.toFixed(0); };
@@ -656,7 +666,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure', 'strip'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
