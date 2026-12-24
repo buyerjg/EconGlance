@@ -504,6 +504,23 @@
     var q = Math.round(sum / n * 100), word = q >= 225 ? 'Run for its owners.' : q >= 150 ? 'Mixed. Look at the low scores.' : 'Run for the company that sells it. You can probably do better.';
     put(out, [para(strong(q + ' out of 300. ' + word), n < all.length ? ' Based on ' + n + ' of ' + all.length + ' lines.' : ''), zero.length ? para('No points for: ' + zero.join(', ') + '.') : '']);
   });
+  tool('hit', function (f, out) {
+    var p = val(f, 'p', 0), s = val(f, 's', 0), g = Math.max(-99, val(f, 'g', 0)) / 100, n = Math.min(20, Math.max(1, Math.round(val(f, 'n', 3))));
+    if (!(p > 0) || !(s > 0) || p > s) { put(out, [para('Fill in both sales figures. The product cannot be larger than the company.')]); return; }
+    var add = p * (Math.pow(1 + g, n) - 1), up = add / s * 100, share = p / s * 100, y = n === 1 ? 'a year' : n + ' years';
+    put(out, [para(strong(up < 0 ? 'It takes ' + pc(-up) + ' off the company’s sales in ' + y + '.' : 'It adds ' + pc(up) + ' to the company’s sales in ' + y + '.'), up < 0 ? '' : up / n < 1 ? ' You will hardly see that in the profit. Buy the product, not the stock.' : up / n < 5 ? ' That helps, but other things will decide how the stock does.' : ' This product can move the whole company.'),
+      para('The product is ' + pc(share) + ' of sales today. This leaves out everything else the company sells, and it assumes that the product earns about as much on each dollar as the rest.')]);
+  });
+  tool('twenty', function (f, out) {
+    var a = val(f, 'amt', 0), n = Math.min(50, Math.max(1, Math.round(val(f, 'yrs', 10)))), r = val(f, 'ret', 0) / 100, fee = Math.min(20, Math.max(0, val(f, 'fee', 0))) / 100, cut = Math.min(100, Math.max(0, val(f, 'cut', 0))) / 100, h = Math.max(0, val(f, 'hur', 0)) / 100;
+    if (!(a > 0)) { put(out, [para('Type an amount.')]); return; }
+    var after = function (x) { var y = (1 + x) * (1 - fee) - 1; return y - cut * Math.max(0, y - h); }, net = after(r), goal = r - 0.0005, d0 = function (v) { return usd(v, 0); };
+    var lo = -0.5, hi = 5; for (var i = 0; i < 80; i++) { var m = (lo + hi) / 2; if (after(m) < goal) lo = m; else hi = m; }
+    var idx = a * Math.pow(1 + goal, n), mine = a * Math.pow(1 + net, n);
+    put(out, [para(strong(cut >= 1 ? 'With all of the gain gone, nothing can match an index fund.' : 'To match an index fund, this manager has to earn ' + pc(lo * 100) + ' a year when the market earns ' + pc(r * 100) + '.')),
+      table(['If the manager only matches the market', 'A year', 'You end with'], [['Index fund that costs 0.05%', pc(goal * 100), d0(idx)], ['This fund', (net < 0 ? '−' : '') + pc(Math.abs(net) * 100), d0(mine)]]),
+      para('The fees take ' + d0(Math.max(0, a * Math.pow(1 + r, n) - mine)) + ' over ' + n + ' years. Real gains jump up and down, and a share of every good year without a refund in the bad ones costs you even more.')]);
+  });
   tool('payout', function (f, out) {
     var a = val(f, 'a', 0), b = val(f, 'b', -1), d = val(f, 'd', 0), m = val(f, 'm', 0);
     if (!(a > 0) || !(b >= 0) || !(d >= 0)) { put(out, [para('Fill in both prices and what the fund paid out.')]); return; }
@@ -700,7 +717,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure', 'strip', 'uses', 'loom', 'earns', 'payout'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure', 'strip', 'uses', 'loom', 'earns', 'payout', 'hit', 'twenty'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });

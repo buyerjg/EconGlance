@@ -84,6 +84,7 @@ ${LINES.map(([g, ls]) => `<h3>${g}</h3>${ls.map(([key, q, where, opts]) => `<div
 <li><strong>Price.</strong> A cheap active fund has better odds. Over the ten years to June 2026, 33% of the cheapest fifth of active US funds beat the average index fund of their kind. Of the most expensive fifth, 20% did.</li>
 </ol>
 <p>The manager he picked, PRIMECAP, went on to earn 12.9% a year against 10.4% for the S&amp;P 500 over the next 26 years. The managers he picked in 1966 nearly ruined his oldest fund. That story comes next.</p>
+<p>Even a good manager will test your patience. Joel Greenblatt looked at managers who ended a decade in the best quarter. Nearly all of them, 97%, had spent at least three of those ten years in the worse half. If you would leave after two bad years, buy the index fund now.</p>
 <h3 id="changed">The fund that forgot what it was</h3>
 <p>Wellington was a careful fund, about 62% in stocks and the rest in bonds. Around 1966, when daring funds were selling well, Bogle merged the company with a group of young stock pickers. They called the new plan “dynamic conservatism”.</p>
 <div class="table-wrap"><table class="playbook fit"><thead><tr><th>Year</th><th>What happened</th></tr></thead><tbody>

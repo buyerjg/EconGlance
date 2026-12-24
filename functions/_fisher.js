@@ -31,6 +31,14 @@ const POINTS = [
     ['f15', 'Is the honesty of management beyond doubt?', 'Look at pay, deals with relatives and stock grants. This is the one point he would never bend on.'],
   ]],
 ];
+const ASK = [
+  ['Customers', 'Would they miss it? What do they complain about?', 'App store and shop reviews, sorted by lowest. For cars, <a href="https://www.nhtsa.gov/recalls" rel="noopener">complaints and recalls</a>. For banks and lenders, the <a href="https://www.consumerfinance.gov/data-research/consumer-complaints/" rel="noopener">federal complaint database</a>.'],
+  ['Employees, past and present', 'Do good people stay? Do they trust the boss?', 'Reviews on job sites, over several years. The company’s own job ads: many openings for the same post mean that people keep leaving.'],
+  ['Rivals', 'Whom do they fear, and why?', 'The “Competition” section of each rival’s annual report, and what they say when an analyst asks about the company on an earnings call.'],
+  ['Suppliers and sellers', 'Does it pay on time? Does it sell by itself?', 'Large suppliers name their biggest customers in their own reports. Go to a shop and ask what gets returned.'],
+  ['Researchers', 'Is its research any good?', '<a href="https://patents.google.com/" rel="noopener">Patents</a>, and how often others cite them. For medicines, trial results.'],
+  ['Government buyers', 'Does it win contracts again?', '<a href="https://www.usaspending.gov/" rel="noopener">Every federal contract</a>, by company and year.'],
+];
 const SELL = [
   ['wrong', 'I had the facts wrong when I bought', 'Sell', 'This was his first reason to sell. The sooner you admit it, the less it costs. Take the small loss and move on.'],
   ['worse', 'The company no longer passes the points', 'Sell', 'If management has gone downhill, sell at once. If the company has simply run out of room to grow, there is less hurry. His test: at the next peak of the business cycle, will earnings per share have grown as much as they did between the last two?'],
@@ -69,9 +77,16 @@ ${POINTS.map(([h, qs]) => `<section><h2>${h}</h2>${qs.map((q) => ask(q)).join(''
 <section class="panel" id="verdict" aria-live="polite"><h2>Where it stands</h2><p data-verdict>Answer the questions above and the result appears here.</p><ul data-reasons></ul></section>
 <div class="mq-notes"><label>The best question he knew: what is this company doing that its competitors are not doing yet? <textarea name="What it does that rivals do not yet do" rows="3" maxlength="600"></textarea></label></div>
 ${saveBar}</form>
+<h2 id="ask">Asking around, then and now</h2>
+<p>He learned most about a company from people who dealt with it. He would ask five companies in an industry about the other four. Much of that talk is public now, and most investors never read it.</p>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>Whom he asked</th><th>Where to look today</th></tr></thead><tbody>
+${ASK.map(([a, b, c]) => `<tr><th scope="row">${a}<div class="muted small">${b}</div></th><td>${c}</td></tr>`).join('')}
+</tbody></table></div>
+<p>Read them the way he listened. One angry voice means little. The same complaint from three sides means a lot, and someone who was fired may have a grudge. He went to see the managers only when he already knew half of what he needed. For every 250 companies he thought about, he bought roughly one.</p>
 <h2 id="sell">Should I sell?</h2>
 <p>Pick the reason you are thinking about it.</p>
 <form data-tool="reason" class="mq-pick">${SELL.map(([id, q, a, why]) => `<label><input type="radio" name="why" value="${id}" data-a="${e(a)}" data-why="${e(why)}"> ${e(q)}</label>`).join('')}<p data-out class="panel" aria-live="polite" hidden></p></form>
+<p>To see whether growth is over, he looked from peak to peak. Take profit per share in the last boom and in this one. Now ask whether it can rise by as much again by the next boom. If not, the company has grown up, and you can sell without hurry. He thought almost anyone can learn to spot a great company, and that hardly anyone guesses its next few months right more than six times out of ten. So he did not sell a good one because it might dip.</p>
 <h2 id="size">How much of each</h2>
 <p>He thought people were so afraid of having too few stocks that they ended up with too many they knew nothing about. More than twenty was a sign of not knowing what you were doing; ten or twelve was better.</p>
 <div class="table-wrap"><table><thead><tr><th>Kind of company</th><th class="num">Most in one stock, at cost</th><th class="num">So at least</th></tr></thead><tbody>

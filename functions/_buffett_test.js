@@ -33,6 +33,14 @@ const PAID = [
   ['2011', 'IBM', '14.7', '', '36%', 'Earnings per share doubled while sales grew 1.6% a year. By 2018 he had sold it all'],
 ];
 
+// A savings account also shows record profits every year if the interest stays in it. So: how much more does the company earn for each dollar it kept?
+function keptLine(r) {
+  const ni = r.ni.filter(has), sum = (v) => (v || []).filter(has).reduce((a, b) => a + b, 0), av = (v) => sum(v) / v.length, kept = sum(ni) - sum(r.div) - sum(r.bb); // after dividends and buybacks
+  if (r.fin || ni.length < 8 || kept < 0.2 * sum(ni) || kept < 50) return '';
+  const more = av(ni.slice(-3)) - av(ni.slice(0, 3)), c = (100 * more) / kept; // cents of yearly profit for each dollar kept
+  return `<p><strong>What did the money it kept earn?</strong> After dividends and buybacks it held on to ${short(kept)} in ${ni.length} years. It now makes ${more >= 0 ? `${short(more)} a year more` : `${short(-more)} a year less`} than at the start, ${c > 0 ? `or ${c < 1 ? 'less than a cent' : `${c.toFixed(0)} cent${c.toFixed(0) === '1' ? '' : 's'}`} a year for each $1 kept` : 'so the kept dollars earned nothing extra'}. ${c < 4 ? 'A savings account at 4% would have done better.' : 'In a savings account at 4% it would be 4 cents.'} Buffett used this comparison because record profits prove little: money left in the bank earns a new record every year too.</p>\n`;
+}
+
 export async function buffettTest(env, url) {
   const raw = wanted(url);
   let L = null, X = null;
@@ -62,7 +70,7 @@ export async function buffettTest(env, url) {
     check = `<div class="panel" id="result"><h2>${nameLink({ ticker: r.t, name: r.name })}</h2>
 <p><strong>Passes ${x.passed} of the 6 number tests.</strong>${slow ? ` One warning: sales grew only ${p1(g)} a year while owner earnings grew ${p1(x.og)}. Selling a division can do that, and so can cost cuts and buybacks. IBM looked like this when he bought it in 2011, and he sold a few years later.` : has(g) ? ` Sales grew ${p1(g)} a year over ${n - 1} years.` : ''}</p>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Test</th><th>${T}</th><th>Result</th></tr></thead><tbody>${RULES.map(([k, name, how], i) => `<tr><th scope="row">${i + 1}. ${name}<div class="muted small">${how}</div></th><td>${got[k]}</td><td>${pill(x.t[k])}</td></tr>`).join('')}</tbody></table></div>
-<h3>Owner earnings, last five years</h3>
+${keptLine(r)}<h3>Owner earnings, last five years</h3>
 <div class="table-wrap"><table><thead><tr><th>Fiscal year</th>${y5.map((y) => `<th class="num">${y}</th>`).join('')}</tr></thead><tbody>${oeRow('Profit', r.ni)}${oeRow('Depreciation', r.da)}${oeRow('Plant spending', r.capex.map((v) => (has(v) ? -v : null)))}${oeRow('Owner earnings', x.oe, true)}</tbody></table></div>
 ${cl ? `<h3>Clues to a lasting advantage</h3>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Average, up to 10 years</th><th class="num">${T}</th><th>Looked for</th></tr></thead><tbody>${cl}</tbody></table></div>

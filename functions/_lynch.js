@@ -1,6 +1,6 @@
 // /playbooks/lynch-stock-sorter — Peter Lynch's six types of stock, his numbers, and what to check for each type.
 import { escapeHtml as e } from './_lib.js';
-import { has, p0, p1, sg, usd, n0, num, pill, loadBooks, wanted, pick, nameLink, coCell, tickerForm, missing, unavailable, netCashPerShare, years, bookPage, faqHtml, saveBar, source, secNote } from './_books.js';
+import { has, p0, p1, sg, usd, n0, num, pill, loadBooks, wanted, pick, nameLink, coCell, tickerForm, field, missing, unavailable, netCashPerShare, years, bookPage, faqHtml, saveBar, source, secNote } from './_books.js';
 import { companyName } from './_fin.js';
 import { COVER, carries, debtWords, money, SRC, twins, testShort } from './_modern.js';
 
@@ -108,6 +108,31 @@ ${solid.length ? `<h2 id="stalwarts">Stalwarts where growth plus dividend beats 
 <p>${solid.length} dependable growers with sales of at least $1 billion score 1 or better on his dividend-adjusted test. He wanted 1.5, ideally 2.</p>
 <div class="table-wrap"><table>${head}<tbody>${listed(solid.slice(0, 40))}</tbody></table></div>` : ''}
 <p class="note">Growth is the slower of the long-run rate and the past three years, counted at 25% at most, because he distrusted faster growth than that. It is the past, not a forecast. “Faster” means inventories grew over 10 points more than sales, which he treated as a red flag. We leave out companies whose latest profit is far above their recent average, because one-time gains make them look cheap. Some slip through, so open the filing before you believe a very low ratio.</p>
+<h2 id="hit">Does the product you like matter to the company?</h2>
+<p>Liking a product was where his research began. His next question was how much of the company it is. When a product is 2% of sales, even a doubling hardly shows.</p>
+<p class="quick-links">Made-up examples: <button type="button" class="link-btn" data-hit="600|60000|30|3">A hit at a giant</button> <button type="button" class="link-btn" data-hit="600|900|30|3">The same hit at a small company</button></p>
+<form data-tool="hit"><div class="controls">${field('Sales of the product, $ million a year', 'p', 600, 10, 'min="0"')}${field('Sales of the whole company, $ million', 's', 60000, 10, 'min="0"')}${field('Growth of the product, % a year', 'g', 30, 1)}${field('Years', 'n', 3, 1, 'min="1" max="20"')}</div><div class="panel" data-out aria-live="polite"></div></form>
+<p class="note">Product sales are in the annual report under “segments” or “disaggregated revenue”. If the report does not mention the product, it is small.</p>
+<h2 id="look">What made him look closer, and what made him leave</h2>
+<h3>He liked</h3>
+<ul class="list">
+<li>A dull name in a dull or slightly disgusting business.</li>
+<li>An industry that does not grow, where nobody new shows up.</li>
+<li>A niche, and something people have to buy again and again.</li>
+<li>A company spun off from a larger one.</li>
+<li>Few funds own it and hardly any analyst calls.</li>
+<li>Several managers buying the stock with their own money. People sell for many reasons, he said, but they buy for only one.</li>
+<li>Fewer shares every year.</li></ul>
+<h3>He avoided</h3>
+<ul class="list">
+<li>The hottest stock in the hottest industry.</li>
+<li>The “next” version of a famous company.</li>
+<li>A business that buys others it knows nothing about.</li>
+<li>A great story with no profit yet. He waited for the profit.</li>
+<li>A supplier that sells a quarter or more of its goods to one customer.</li>
+<li>Most new listings. Three out of four that he bought disappointed him.</li>
+<li>Any stock bought because it has fallen so far already.</li></ul>
+<p>You can check two of these here: <a href="/insider-trading">what managers are buying</a> and, for any ticker above, whether the share count is falling.</p>
 <h2 id="now">His yardsticks, then and now</h2>
 <p>He wrote in 1989. The types and the questions still work. We checked the numbers behind three of them.</p>
 ${twins(changes, 'Lynch, 1989')}

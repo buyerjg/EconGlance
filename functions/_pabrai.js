@@ -70,6 +70,15 @@ ${QS.map((q) => ask([q[0], q[1], e(q[2])])).join('')}
 <label>Years held <input type="number" name="yrs" step="0.5" min="0" value="1"></label>
 <label>Am I sure of the value? <select name="sure"><option value="n">Not really</option><option value="y">Yes, very sure</option></select></label>
 </form><p data-sell-out aria-live="polite" class="panel"></p>
+<h2 id="find">Where he finds such bets</h2>
+<p>He wants a business that is easy to understand and a price beaten down by bad news. He looks where frightened people sell:</p>
+<ul>
+<li><strong>The headlines.</strong> One company or industry in trouble that may pass. American Express in 1964 was one.</li>
+<li><strong>Lists of losers.</strong> The biggest falls of the past three months, new one-year lows, the lowest prices against earnings. Most deserve to be there.</li>
+<li><strong>What good investors bought last quarter.</strong> See <a href="/13f">their filings</a>. He copies openly and says so.</li>
+<li><strong>A formula.</strong> He likes Joel Greenblatt’s list of <a href="/playbooks/greenblatt-magic-formula">good and cheap companies</a> as a place to start.</li>
+</ul>
+<p>Then he waits, and it can hurt first. Warren Buffett bought the Washington Post in 1973 at about a quarter of what he thought it was worth, and the stock fell another 25%. Pabrai also looked back at nine crises from 1940 to 1998. The Dow fell 17% on average, and half a year later it was up 18.5% from the low.</p>
 <h2 id="limits">What the record says</h2>
 <ul>
 <li><strong>The method has worked, with a rough ride.</strong> His flagship fund is reported to have earned 11.7% a year from 1999 into 2024, about four points a year more than the S&amp;P 500, turning $1 into $12.51 against $4.72 (<a href="https://www.theinvestorspodcast.com/?p=93181" rel="noopener">The Investor’s Podcast</a>).</li>
