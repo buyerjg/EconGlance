@@ -1,6 +1,8 @@
 // /playbooks/dorsey-10-minute-test — Pat Dorsey (Morningstar, 2004): nine quick questions, moat numbers, red flags, margin of safety.
 import { rpc, escapeHtml as e } from './_lib.js';
 import { has, p0, p1, sg, usd, mil, n0, num, pill, loadBooks, wanted, pick, nameLink, coCell, tickerForm, missing, unavailable, years, bookPage, faqHtml, source, secNote } from './_books.js';
+import { loadRow, loadLists } from './_quality.js';
+import { peerGroup, peerFigures, groupName, isMoney, beats, show, NAMES, PLAIN, BANK } from './_peers.js';
 import { COVER, carries, debtWords, money, SRC, twins, testShort } from './_modern.js';
 
 const PATH = '/playbooks/dorsey-10-minute-test';
@@ -33,26 +35,33 @@ const moatOf = (r) => [[r.fm5, r.fm_y], [r.nm15, r.nm_y], [r.roe15, r.roe_y], [r
 // Free cash flow against the cost of the whole company: shares at market plus long-term debt minus cash.
 const cashReturn = (r) => { if (!r.px || r.fin || !has(r.fcfs)) return null; const ev = r.px * r.sh + (r.ltd || 0) - (r.cash || 0) - (r.secs || 0); return ev > 0 ? ((r.fcfs * r.sh) / ev) * 100 : null; };
 
+// What to look for by industry, from chapters 14 to 26 of the book. The last item names the groups in _peers.js whose middle company is shown next to it.
 const INDUSTRY = [
-  ['Banks', 'Equity of 8–9% of assets, steady return on equity in the mid to high teens, costs under about 55% of revenue. Compare price with book value.'],
-  ['Insurers', 'Property insurers with return on equity above 15% year after year. Be wary of any insurer growing much faster than its rivals.'],
-  ['Drug makers', 'Patents with years left and a full pipeline. If one drug brings in much of the sales, demand a bigger discount.'],
-  ['Medical devices', 'Surgeons train on one maker’s tools and rarely switch. One of his favorite places to look.'],
-  ['Stores and restaurants', 'A formula that works in new places. New stores flatter same-store sales for two or three years. Inventory should not pile up.'],
-  ['Software', 'Customers who would lose months by switching. Bills taking longer to collect are often the first sign of weak demand.'],
-  ['Hardware and chips', 'Better technology is not lasting protection. Watch inventories, and expect booms and busts.'],
-  ['Media', 'Free cash flow of about 10% of sales. Do not buy a company for one hit.'],
-  ['Consumer brands', 'The top share in its category, brands it keeps advertising, and plenty of free cash flow.'],
-  ['Factories and materials', 'The lowest-cost producer with little debt. Yearly sales at least equal to total assets.'],
-  ['Oil and gas', 'Profits even in years when prices slump, little debt, and more oil found than pumped.'],
-  ['Utilities', 'A dividend taking more than about 90% of profit may not last.'],
+  ['Banks', 'Equity of 8–9% of assets, a return on assets of 1.2% to 1.4%, and a steady return on equity in the mid to high teens. Costs under about 55% of revenue. A lender that grows much faster than its rivals is a warning. Compare the price with book value: a sound bank below twice book is worth a look.', ['m0'], ['roa', 'eqa', 'roe']],
+  ['Insurers', 'Car and home insurers with a return on equity above 15% year after year. If claims and costs stay above 105% of premiums, something is wrong. Be wary of any insurer that grows much faster than the rest, because cheap policies are easy to sell.', ['m4'], ['roe', 'roa']],
+  ['Asset managers', 'Operating margins of 30–40% are normal, since twice the money does not need twice the people. Look for new money coming in, in bad markets too, and for money that stays, such as retirement accounts.', ['m2'], ['roe']],
+  ['Health insurers', 'Medical bills of about 84–85% of premiums. Plans in which the employer carries the risk are safer than those in which the insurer does.', ['m3'], ['om', 'debt']],
+  ['Drug makers', 'The large ones keep 25–35% of sales as operating profit. Look for patents with years left and many drugs in late trials. A drug can lose 80% of its sales within six months of its patent ending, so if one drug brings in much of the money, demand a bigger discount.', ['i12'], ['om', 'fm']],
+  ['Medical devices', 'Surgeons train on one maker’s tools and rarely switch. One of his favorite places to look.', ['i25'], ['om', 'fm']],
+  ['Stores', 'A formula that works in new places. New stores flatter same-store sales for two or three years. Goods should sell faster, not pile up, and strong chains make suppliers wait for their money. Rent is debt too: next year’s lease payments times eight is a rough guide.', ['i35'], ['om', 'turn']],
+  ['Restaurants', 'Most new chains fail before they are national. Profit from old restaurants should pay for the new ones. The best become cash machines once they stop growing.', ['i34'], ['om', 'fm']],
+  ['Business services', 'Payroll, payments and credit records are among the best businesses: contracts of 5 to 10 years, and free cash flow in the mid-teens of sales. Consultants and staffing firms are weaker, because clients cut them first.', ['i38'], ['om', 'fm']],
+  ['Airlines', 'US airlines lost $11 billion between 1978 and 2002, and 125 of them went bankrupt. Only the lowest-cost airline did well for long.', ['i28'], ['om', 'fm']],
+  ['Software', 'Customers who would lose months by switching, sales growing by 10% a year or more in normal times, and growing payments in advance. Bills that take longer to collect are often the first sign of weak demand.', ['i37'], ['om', 'fm']],
+  ['Hardware and chips', 'Better technology is not lasting protection. Inventories that grow faster than sales for several quarters are the warning sign. Expect booms and busts.', ['i20', 'i19'], ['om', 'fm']],
+  ['Media', 'Free cash flow of 8–10% of sales. Subscriptions beat hits. Do not buy a company for one successful film or show.', ['i11'], ['om', 'fm']],
+  ['Telecom', 'His team found no company with a wide moat here. If you must, ask for an operating margin of 20–30% and debt of no more than about three times yearly profit before interest, tax and depreciation.', ['i30'], ['om', 'debt']],
+  ['Consumer brands', 'The top share in its category, brands it keeps advertising instead of putting on sale, and plenty of free cash flow that reaches the owners.', ['i6'], ['om', 'fm']],
+  ['Factories and materials', 'The lowest-cost producer with little debt. Yearly sales at least equal to total assets. Debt above 40% of assets adds risk, and above 70% is a bad sign.', ['i18', 'i16', 'i13'], ['turn', 'debt']],
+  ['Oil and gas', 'Profits even in years when prices slump, debt below equity, and more oil found than pumped. Companies that only drill for others have rarely earned a fair return.', ['i2', 'i3'], ['om', 'debt']],
+  ['Utilities', 'He is careful here: rules cap what they earn. A dividend taking more than about 90% of profit may not last, and most of them carry a lot of debt.', ['i31'], ['om', 'debt']],
 ];
 
 export async function dorseyPage(env, url) {
-  const [L, obs] = await Promise.all([loadBooks(env).catch(() => null), rpc(env, 'tt_obs', { p_ids: ['DGS10'], p_start: new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({}))]);
+  const raw = wanted(url), [L, lists, Q, obs] = await Promise.all([loadBooks(env).catch(() => null), loadLists(env).catch(() => null), raw ? loadRow(env, raw).catch(() => null) : null, rpc(env, 'tt_obs', { p_ids: ['DGS10'], p_start: new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({}))]);
   if (!L) return unavailable('The Dorsey 10-minute test');
   const bond = obs && obs.DGS10 && obs.DGS10.length ? +obs.DGS10[obs.DGS10.length - 1][1] : null;
-  const raw = wanted(url), best = [], fresh = [], cnt = {}, cntNow = {};
+  const P = lists && lists.peers, best = [], fresh = [], cnt = {}, cntNow = {};
   let moats = 0;
   for (const r of L.rows) {
     const x = dorseyTest(r);
@@ -77,8 +86,9 @@ export async function dorseyPage(env, url) {
       why: `When the book came out, most stock options did not appear as a cost at all. Rules that took effect in 2005 and 2006 put them into profit (${SRC.stockpay}). Cash flow still leaves them out, because no cash changes hands on the day. The owners pay later, when the company buys shares to make up for the new ones. At ${n0(heavy.length)} of the ${n0(pays.length)} companies here with free cash flow, stock pay is worth more than a quarter of it.` },
   ];
   const amd = L.rows.find((r) => r.ticker === 'AMD');
+  const old = L.rows.filter((r) => !r.fin && r.roa_y >= 8), then = old.filter((r) => WIDE.includes(r.ticker)), kept = then.filter(strong), pct = (a, b) => Math.round((100 * a) / b);
   let result = '';
-  if (raw) { const r = pick(L, raw); result = r ? company(r, bond, L) : missing(raw); }
+  if (raw) { const r = pick(L, raw); result = r ? company(r, bond, L, peersOf(Q && Q.r, P)) : missing(raw); }
   const T = [
     ['size', 'Is it big and established enough?', 'He skips tiny companies, those that do not file with the SEC and most new listings. Spinoffs are an exception. We ask for five years of filings and a market value of $300 million.'],
     ['profit', 'Has it ever made an operating profit?', 'Companies still losing money often sound the most exciting, and more often than not they end badly for shareholders.'],
@@ -144,11 +154,22 @@ ${twins(changes, 'Dorsey, 2004')}
 <li><strong>Looking only at earnings.</strong> If profit grows while cash from the business does not, find out why.</li>
 </ul>
 <h2 id="industry">What to look for by industry</h2>
-<div class="table-wrap"><table class="playbook"><tbody>${INDUSTRY.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table></div>
-<h2 id="limits">How the book has aged</h2>
+<p>A good margin for a store would be a poor one for a software company. Nearly half of the book is about such differences. Here is what his analysts looked for, next to the company in the middle of that industry today.</p>
+<div class="table-wrap"><table class="playbook tw-4 tw-3"><thead><tr><th>Industry</th><th>What they looked for</th><th>The middle company today</th></tr></thead><tbody>${INDUSTRY.map(([a, b, gs, ks]) => `<tr><th scope="row">${a}</th><td class="tw-full">${b}</td><td class="tw-full" data-l="The middle company today">${middle(P, gs, ks) || '—'}</td></tr>`).join('')}</tbody></table></div>
+${P ? `<details class="more"><summary>All ${Object.keys(P).filter((k) => !isMoney(k)).length} industries: margins, sales and debt</summary><div class="table-wrap"><table class="playbook tw-4"><thead><tr><th>Industry</th><th>Operating profit</th><th>Free cash flow</th><th>Sales per $1 of assets</th><th>Debt, % of assets</th></tr></thead><tbody>${Object.keys(P).filter((k) => !isMoney(k)).sort((a, b) => (at(P, b, 'om') ?? -99) - (at(P, a, 'om') ?? -99)).map((k) => `<tr><th scope="row">${groupName(k)[0]}<div class="muted small">${P[k].n} companies</div></th>${['om', 'fm', 'turn', 'debt'].map((m) => `<td data-l="${{ om: 'Operating profit', fm: 'Free cash flow', turn: 'Sales per $1 of assets', debt: 'Debt, % of assets' }[m]}">${show(m, at(P, k, m))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
+<p class="note">US companies with sales of $100 million or more, from their latest annual reports. Margins cover three years and are a share of sales. “Middle” means that half of the companies are above it and half below. Industries follow the codes in SEC filings, and groups of fewer than eight companies are left out.</p>` : ''}
+${then.length > 30 ? `<h2 id="last">Do wide moats last?</h2>
+<p>The book ends with a list of 96 companies that Morningstar gave a wide moat in 2003. A wide moat was supposed to hold for many years, so we looked them up.</p>
+<ul>
+<li><strong>18 were bought or merged away</strong>, among them Gillette, Wrigley, Genentech, Anheuser-Busch and Walgreen. The government took over two more, Fannie Mae and Freddie Mac, in 2008.</li>
+<li><strong>${kept.length} of the ${then.length} we can test still look special.</strong> They earned 6% or more on everything they own in at least eight of the last ten years. That is ${pct(kept.length, then.length)}%. Among all companies outside finance, ${pct(old.filter(strong).length, old.length)}% manage it.</li>
+<li><strong>The others slipped.</strong> Intel, IBM, Pitney Bowes, Medtronic and Harley-Davidson no longer pass. Most of them are still in business, and some still have a strong brand.</li>
+</ul>
+<p>So the list was good, about ${(kept.length / then.length / (old.filter(strong).length / old.length)).toFixed(1)} times as good as chance, and still wrong about nearly half of the names. A moat is a reason to look again every year. It is not a reason to stop looking.</p>
+<p class="note">Banks, insurers and other financial companies are left out of the count, and so are foreign companies and those with fewer than eight years of figures. The list is in the appendix of the book.</p>
+` : ''}<h2 id="limits">How the book has aged</h2>
 <ul>
 ${amd && amd.px ? `<li><strong>The test will reject some winners.</strong> The book walks through AMD in 2003, at $12 a share, finds weak profits and heavy debt, and passes. In the third quarter of 2026 it traded around ${usd(amd.px)}. The reasoning was sound for what was known. Turnarounds do not pass tests like this.</li>` : ''}
-<li><strong>Moats dry up.</strong> Its 2003 examples of companies with a wide moat include Dell, Intel and H&amp;R Block next to eBay, Adobe and Walmart. Check again every year.</li>
 <li><strong>Some yardsticks no longer fit.</strong> Buybacks and stock pay have changed what equity and cash flow tell you. See <a href="#now">what we updated and why</a>.</li>
 </ul>
 ${faqHtml(faq)}
@@ -159,7 +180,21 @@ ${source(BOOK, `The questions, the 4-in-5-years rule and the moat numbers are hi
     body, faq });
 }
 
-function company(r, bond, L) {
+// The companies the book gives a wide moat (appendix, 96 names) that still file reports we can read. Financial companies are left out.
+const WIDE = 'ABT AMGN BSX BMY LLY BIIB JNJ MDT MRK PFE SYK UNH ZBH HRB HD LOW SYY WMT EBAY ADP CTAS EFX EXPD FISV MCO PAYX UPS MRSH ADBE ADSK INTU MSFT AMAT CSCO DELL IBM INTC QCOM CMCSA WLY SPGI GHC MO KO CL HOG PEP PG MMM GD GNTX PBI RTX KMI'.split(' ');
+const strong = (r) => r.roa6 / r.roa_y >= 0.8; // 6% or more on all assets in at least eight years out of ten
+const at = (P, k, m) => (P && P[k] && P[k][m] ? P[k][m][4] : null);
+const middle = (P, gs, ks) => gs.filter((g) => P && P[g]).map((g) => `${gs.length > 1 ? `${groupName(g)[0]}: ` : ''}${ks.filter((k) => has(at(P, g, k))).map((k) => `${WORD[k]} ${show(k, at(P, g, k))}`).join(', ')}`).join('<br>');
+const WORD = { om: 'operating margin', fm: 'free cash flow', turn: 'sales per $1 of assets', debt: 'debt', roe: 'return on equity', roa: 'return on assets', eqa: 'equity' };
+function peersOf(q, P) { // table: this company next to its industry
+  const k = q && P ? peerGroup(q) : null, g = k && P[k];
+  if (!g) return '';
+  const f = peerFigures(q), ks = (isMoney(k) ? BANK : PLAIN).filter((m) => has(f[m]) && g[m]);
+  if (!ks.length) return '';
+  return `<h3>How does it compare with its industry?</h3>
+<div class="table-wrap"><table class="playbook tw-4 tw-3"><thead><tr><th>${e(q.t)} among ${g.n} ${groupName(k)[1]}</th><th>${e(q.t)}</th><th>Middle of the group</th></tr></thead><tbody>${ks.map((m) => { const b = beats(m, f[m], g[m]); return `<tr><th scope="row">${NAMES[m]}<div class="muted small">${b >= 9 ? 'Among the best tenth' : b <= 0 ? 'Among the weakest tenth' : `Better than ${b} in 10`}</div></th><td data-l="${e(q.t)}">${show(m, f[m])}</td><td data-l="Middle">${show(m, g[m][4])}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+function company(r, bond, L, rivals = '') {
   const x = dorseyTest(r), c = cashReturn(r);
   const also = r.fin ? {} : { sheet: debtWords({ cov: r.m_cov, nd: r.m_nd, fcf3: r.m_fcf3, known: r.m_known }, money), fcf: has(r.m_fms) ? `${p1(r.m_fms)} after stock pay` : 'No data', ...(x.bent ? { roe: r.roa_y ? `6% on assets in ${r.roa6} of ${r.roa_y} years` : 'No data' } : {}) };
   const line = (k, q, got) => `<tr><th scope="row">${q}</th><td class="tw-full">${got}</td><td data-l="As written">${x.soft[k] ? '<span class="pill flat">Look closer</span>' : pill(x.t[k])}</td><td data-l="Today’s version">${also[k] ? `${pill(x.now[k])}<div class="muted small">${also[k]}</div>` : x.soft[k] ? '<span class="pill flat">Look closer</span>' : pill(x.t[k])}</td></tr>`;
@@ -188,7 +223,8 @@ ${line('shares', '9. Share count', has(r.shc3) ? `${sg(r.shc3, 1)} in three year
 <div class="table-wrap"><table class="playbook"><tbody>
 ${mrow('Free cash flow of 5% of sales', r.fm5, r.fm_y, r.fm)}${mrow('Net margin of 15%', r.nm15, r.nm_y, r.nm)}${mrow('Return on equity of 15%', r.roe15, r.roe_y, r.roe)}${mrow('Return on assets of 6%', r.roa6, r.roa_y, r.roa)}
 </tbody></table></div>
-<p class="note">Consistency counts more than any single figure. These are rules of thumb, so compare with rivals in the same industry.</p>
+<p class="note">Consistency counts more than any single figure. These are rules of thumb, so compare with rivals in the same industry${rivals ? ':' : '.'}</p>
+${rivals}
 ${flags.length ? `<h3>Look into this</h3><ul>${flags.map((f) => `<li>${e(f)}</li>`).join('')}</ul>` : '<p>None of the warning signs we can measure is flashing.</p>'}
 ${has(c) ? `<p><strong>Cash return: ${p1(c)}</strong> at ${usd(r.px)} a share (${e(L.period)})${bond ? `, against ${bond.toFixed(2)}% on a 10-year Treasury` : ''}. ${c < 0 ? 'It is spending more cash than it brings in.' : 'A company whose cash is growing can be worth buying at a lower figure than a bond pays; one that is not growing should pay you clearly more.'}</p>` : ''}</div>`;
 }

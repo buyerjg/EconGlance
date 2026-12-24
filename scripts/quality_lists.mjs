@@ -3,6 +3,7 @@
 import fs from 'fs';
 import { toRow, last, has, magic, buffettTests, threeValues, flags, FLAGS, capOf, drivers, growthFor, pace, measures, strategy, place as rankOf, PRICE, BOOKS, dividend, drill, drillRoe, hurdle } from '../functions/_quality.js';
 import { turn, cheapFor } from '../functions/_turn.js';
+import { peerGroup, peerFigures, isMoney, PLAIN, BANK } from '../functions/_peers.js';
 
 const [, , from, to] = process.argv, d = JSON.parse(fs.readFileSync(from, 'utf8'));
 const R = d.rows.map((a) => toRow(d.cols, a)), r1 = (v, n = 1) => (has(v) && Number.isFinite(v) ? +v.toFixed(n) : null);
@@ -53,7 +54,13 @@ const dRow = (v) => [v.r.t, v.r.name, Math.round(capOf(v.r)), r1(v.z.y), r1(v.x.
 const W = R.filter((r) => !r.fin && last(r.rev) >= 100).map((r) => ({ r, x: turn(r) })), two = W.filter((w) => w.x.t.loss && w.x.t.earner), fits = W.filter((w) => w.x.fits).sort((a, b) => b.x.mc - a.x.mc);
 const C = R.map((r) => ({ r, x: cheapFor(r) })).filter((c) => c.x), cRow = (c) => [c.r.t, c.r.name, Math.round(c.x.mc), r1(c.x.pb, 2), r1(c.x.pe), r1(c.x.eqr, 0), r1(c.x.om, 0), r1(c.x.roa, 0)], bySize = (a, b) => b.x.mc - a.x.mc;
 
+// Industries: nine cut points for each measure, in groups of eight companies or more with sales of $100 million or more.
+const peers = {}, by = {};
+R.filter((r) => last(r.rev) >= 100).forEach((r) => { const k = peerGroup(r); if (k) (by[k] ||= []).push(peerFigures(r)); });
+for (const [k, v] of Object.entries(by)) { if (v.length < 8) continue; const g = { n: v.length }; for (const m of isMoney(k) ? BANK : PLAIN) { const x = v.map((f) => f[m]).filter(has); if (x.length >= 8) g[m] = cutsOf(x, 10).map((c) => r1(c, m === 'turn' || m === 'roa' ? 2 : 1)); } peers[k] = g; }
+
 const out = { built: d.built, period: d.period,
+  peers,
   expect: { rf, n: known.length, mid: r1(known.map((e) => e.g).sort((a, b) => a - b)[known.length >> 1]), midPast: r1(known.map((e) => e.x.g5).sort((a, b) => a - b)[known.length >> 1]), more: known.filter((e) => e.g > e.x.g5).length,
     none: E.length - E.filter((e) => has(e.g)).length, all: E.length, big: E.sort((a, b) => b.x.mv - a.x.mv).slice(0, 30).map(eRow),
     base: SIZES.slice(0, -1).map((lo, i) => { const v = old.filter((o) => o[0] >= lo && o[0] < SIZES[i + 1]).map((o) => o[1]); return { lo, n: v.length, cuts: cutsOf(v, 50).map((x) => r1(x)) }; }) },

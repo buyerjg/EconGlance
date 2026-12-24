@@ -53,7 +53,7 @@ const CHANGED = {
     'munger-stock-screen', 'munger-decision-checklist', 'lynch-stock-sorter', 'pabrai-bet-calculator', 'bogle-cost-calculator', 'bogle-fund-checkup', 'dorsey-10-minute-test', 'marks-market-temperature',
     'outsiders-ceo-scorecard', 'ltcm-leverage-test', 'schwed-advice-check', 'bengen-4-percent-rule', 'greenwald-earnings-power-value', 'greenblatt-magic-formula', 'greenblatt-special-situations',
     'schilit-red-flags', 'klarman-margin-of-safety', 'oneil-short-selling-check', 'soros-boom-bust-test'].map((p) => [`/playbooks/${p}`, '2026-12-23'])),
-  ...Object.fromEntries(['mauboussin-expectations-calculator', 'oshaughnessy-strategy-score', 'peters-dividend-test', 'seyhun-insider-buying-test', 'ellis-spending-cycle', 'siegel-holding-period', 'buffett-indicator', 'bengen-4-percent-rule', 'fed-liquidity', 'graham-market-check', 'graham-stock-screen', 'bogle-fund-checkup', 'schilit-red-flags', 'ta-chan-turnaround-test'].map((p) => [`/playbooks/${p}`, '2026-12-24'])),
+  ...Object.fromEntries(['mauboussin-expectations-calculator', 'oshaughnessy-strategy-score', 'peters-dividend-test', 'seyhun-insider-buying-test', 'ellis-spending-cycle', 'siegel-holding-period', 'buffett-indicator', 'bengen-4-percent-rule', 'fed-liquidity', 'graham-market-check', 'graham-stock-screen', 'bogle-fund-checkup', 'schilit-red-flags', 'dorsey-10-minute-test', 'ta-chan-turnaround-test', 'greenblatt-magic-formula', 'oneil-short-selling-check'].map((p) => [`/playbooks/${p}`, '2026-12-24'])),
 };
 
 export async function onRequestGet(context) {
