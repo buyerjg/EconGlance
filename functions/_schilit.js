@@ -82,6 +82,15 @@ ${check}
 <h2 id="cases">What it looked like in the numbers</h2>
 <div class="table-wrap"><table class="playbook"><thead><tr><th>Company</th><th>Accounts, then reason</th></tr></thead><tbody>${CASES.map((c) => `<tr><th scope="row">${c[0]}</th><td>${c[1]}.<div class="muted">${c[2]}.</div></td></tr>`).join('')}</tbody></table></div>
 <p>Four of the six had been praised by most analysts at the time. The figures were in the reports for anyone who compared two years.</p>
+<h2 id="adjusted">When “adjusted” profit leaves out the bills</h2>
+<p>“Adjusted” profit has no fixed meaning. Each company decides what to leave out. These are some of the boldest examples.</p>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>Company</th><th>Two answers to the same question</th></tr></thead><tbody>
+<tr><th scope="row">Groupon, 2008 to 2010</th><td>It lost $423 million by the rules. By its own measure it made $63 million.<div class="muted">Left out: what it spent on online advertising. The SEC made it put that back.</div></td></tr>
+<tr><th scope="row">WeWork, 2017</th><td>It lost $933 million by the rules. By its own measure it made $233 million.<div class="muted">Left out: sales, marketing and head-office costs.</div></td></tr>
+<tr><th scope="row">Salesforce, ten years added up</th><td>It made $3.1 billion by the rules and $25.6 billion by its own measure.<div class="muted">Left out: mostly pay in the form of stock.</div></td></tr>
+</tbody></table></div>
+<p>WeWork went bankrupt in late 2023. Salesforce is a healthy company, and what it does is common and legal. The question to ask is simple. Would the business still run if it stopped paying for this? If not, it is a cost. And if a “one-time” cost comes back every year, it is a cost too: 68 companies in the S&amp;P 500 booked a restructuring charge every year from 2013 to 2022.</p>
+<p class="note">Figures in this section are from Jason Zweig’s commentary in The Intelligent Investor, third edition (2024). See also <a href="/analysis/graham-reading-company-earnings">how Benjamin Graham read an earnings report</a>.</p>
 ${faqHtml(faq)}
 <h2>Source and limits of this page</h2>
 <p class="note">Based on Financial Shenanigans, 4th edition, by Howard Schilit, Jeremy Perler and Yoni Engelhart (McGraw-Hill, 2018), in our own words. Company figures come from annual reports filed with the SEC in XBRL${L.built ? `, last built ${e(L.built)}` : ''}, and compare year-ends only. Tags change between years, takeovers distort comparisons and our software can misread a filing, so check the original before you draw a conclusion. Nothing here says or suggests that a company has done something wrong. We are not affiliated with or endorsed by the authors or the publisher. Not investment advice.</p>`;

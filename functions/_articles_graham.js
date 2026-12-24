@@ -1,12 +1,12 @@
 // Six articles on Benjamin Graham's The Intelligent Investor (revised edition, 1973), organized by the
 // questions a reader has, written in our own words. No text is reproduced from the book.
-const NOTE = '<p class="note">This article explains ideas from <em>The Intelligent Investor</em> by Benjamin Graham (revised edition, 1973, later reissued with commentary by Jason Zweig) in our own words, with our own examples and current data. It is not a substitute for the book, which is worth reading in full. EconGlance is not affiliated with its publisher or with Graham’s estate. For information only, not investment advice.</p>';
+const NOTE = '<p class="note">This article explains ideas from <em>The Intelligent Investor</em> by Benjamin Graham (revised edition, 1973) and the commentary Jason Zweig added in 2003 and rewrote for the third edition in 2024, in our own words, with our own examples and current data. It is not a substitute for the book, which is worth reading in full. EconGlance is not affiliated with its publisher or with Graham’s estate. For information only, not investment advice.</p>';
 const SERIES = '<p class="note">More in this series: <a href="/analysis/how-benjamin-graham-invests">how much to hold in stocks</a> · <a href="/analysis/graham-seven-stock-tests">the seven stock tests</a> · <a href="/analysis/graham-mr-market-margin-of-safety">Mr. Market and margin of safety</a> · <a href="/analysis/graham-reading-company-earnings">reading company earnings</a> · <a href="/analysis/graham-company-failures-and-look-alikes">company failures and look-alikes</a> · <a href="/analysis/graham-autopilot-portfolio">the autopilot portfolio</a></p>';
 
 export const GRAHAM_ARTICLES = [
   {
     slug: 'how-benjamin-graham-invests',
-    date: '2026-12-22',
+    date: '2026-12-22', updated: '2026-12-24',
     title: 'Benjamin Graham’s plan for ordinary investors: how much to hold in stocks, and when to change it',
     dek: 'Warren Buffett’s teacher thought most people should own two simple things and rebalance them. Here is the plan from The Intelligent Investor, why it works on your nerves as much as your money, and what today’s numbers say.',
     tags: ['Investing', 'Benjamin Graham', 'Bonds'],
@@ -27,6 +27,7 @@ export const GRAHAM_ARTICLES = [
 
 <h2>Know when you are speculating</h2>
 <p>For Graham, a purchase counts as an investment only if you have studied it, your money is reasonably safe, and the return you expect is adequate rather than spectacular. Everything else is speculation. He did not say never to speculate. He said to know when you are doing it, use a small separate account, and never top that account up because it has been winning.</p>
+<p>Jason Zweig, who writes the commentary in the current edition, puts a number on it: no more than 5% of your money, at a different broker. He also has a quick way to tell the two apart. An investor asks what something is worth to him and how long he can hold it. A speculator asks what it is worth to somebody else and how soon he can sell.</p>
 
 <h2>The 50–50 plan</h2>
 <p>The core of the plan is a range. Keep between 25% and 75% of your money in stocks, and the rest in high-grade bonds. Half and half is the natural resting point.</p>
@@ -43,7 +44,15 @@ export const GRAHAM_ARTICLES = [
 
 <h2>What about inflation?</h2>
 <p>The common claim is that stocks protect you from inflation and bonds do not. Graham looked at five decades of data and found no reliable short-term link between rising prices and rising profits. Companies earned no more on their capital when inflation ran faster, and they piled up debt along the way. He still insisted on owning some stocks, as partial insurance against a rate of inflation nobody expects. He was equally unwilling to rely on gold or collectibles, although gold rose enormously in the decade after he wrote, and he underestimated how bad the 1970s would get.</p>
-<p>Investors now have something close to a tool he wished for: <a href="/indicator/DFII10">Treasury inflation-protected securities</a>, whose principal rises with consumer prices.</p>
+<p>Investors now have something close to a tool he wished for: <a href="/indicator/DFII10">Treasury inflation-protected securities</a>, whose principal rises with consumer prices. Held to the end, they pay what was promised. Sold early, they can hurt: when yields jumped in 2022, the longest ones lost more than 40%.</p>
+<p>The 2024 edition adds up how the usual hedges have done:</p>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>What people buy</th><th>How it did against inflation</th></tr></thead><tbody>
+<tr><th scope="row">Stocks</th><td>Fine while prices rise up to about 4% a year. When inflation reached double digits, they lost more than 7% a year after inflation. Over long periods, far ahead.</td></tr>
+<tr><th scope="row">Gold</th><td>Up less than 0.8% a year after inflation from 1900 to 2022. It fell in both 2021 and 2022, when prices rose fastest.</td></tr>
+<tr><th scope="row">A house</th><td>Up 0.3% a year after inflation from 1890 to 2014.</td></tr>
+<tr><th scope="row">Bitcoin</th><td>Lost almost two thirds in 2022, the year its owners needed it most.</td></tr>
+</tbody></table></div>
+<p>None of them works every time, so do not bet everything on one. The best protection may be your own work. A raise or a new skill can outrun prices for decades.</p>
 
 <h2>Choosing the bonds</h2>
 <ul>
@@ -58,15 +67,35 @@ export const GRAHAM_ARTICLES = [
 <p>A defensive investor who does want individual names should hold roughly 10 to 30 large, conservatively financed companies with long dividend records, and refuse to pay more than about 25 times their seven-year average earnings or 20 times the latest year’s. Our <a href="/playbooks/graham-stock-screen">stock screen</a> applies his stricter, later version.</p>
 <p>He was just as comfortable with a fund. He observed that professional managers as a group could not beat the market, since they largely were the market, and that funds with dazzling recent records had usually taken risks that would show up later. Low-cost index funds, which arrived shortly after his last edition, fit his reasoning closely. Buying a fixed dollar amount every month also suits the plan, because it buys more shares when prices are low, provided you will keep going through a bad stretch.</p>
 
+<h2>Write the plan down</h2>
+<p>A plan in your head changes with the market. Zweig suggests one page that everybody in the household signs. It should say:</p>
+<ul>
+<li>what the money is for and when you need it;</li>
+<li>the share for stocks, bonds and cash, and how many holdings you want in each at the least;</li>
+<li>that you never borrow to invest, and keep six months of expenses in cash;</li>
+<li>how often you rebalance, and the most you will pay in yearly costs. His ceiling is 1%;</li>
+<li>how often you look. Four times a year is plenty;</li>
+<li>that any exception needs a written reason.</li>
+</ul>
+<p>To choose the share for stocks, skip the quiz about how much risk you like. People answer it differently after a good month. Look up your old account statements instead, and see what you did in the last crash. You will probably do the same in the next one.</p>
+
 <h2>Getting advice</h2>
 <p>If you rely on someone else’s judgment, Graham’s rule was to keep them to standard, conservative investments. Follow a more original idea only if you understand it yourself or know the adviser exceptionally well. Expect an adviser to protect you from mistakes. Nobody sells a map to easy wealth, and you should be careful with anyone who earns a commission each time you trade.</p>
+<p>Zweig has a list of questions for advisers in the 2024 edition. These four sort out most of them. Ask for the answers in writing.</p>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>Ask</th><th>You want to hear</th></tr></thead><tbody>
+<tr><th scope="row">Will you always act in my best interest, as a fiduciary?</th><td>Yes</td></tr>
+<tr><th scope="row">Do you earn more if I pick certain products?</th><td>No</td></tr>
+<tr><th scope="row">Can you beat the market?</th><td>No</td></tr>
+<tr><th scope="row">What return should I expect after costs, inflation and taxes?</th><td>4% a year at most</td></tr>
+</tbody></table></div>
+<p>You can check any US adviser’s record for free at <a href="https://brokercheck.finra.org" rel="noopener">BrokerCheck</a> and at the <a href="https://adviserinfo.sec.gov" rel="noopener">SEC’s adviser search</a>. A fee of 1% a year sounds small. On $1 million it is $10,000, every year.</p>
 ${SERIES}
 ${NOTE}`,
     links: [['/playbooks/graham-market-check', 'The Graham market check (live)'], ['/playbooks/graham-stock-screen', 'The Graham stock screen (live)'], ['/treasury-yields', 'Treasury yields today'], ['/indicator/HQMCB10YR', 'High-quality corporate bond yield'], ['/inflation-rate', 'Inflation rate'], ['/i-bond-rate', 'I bond rate'], ['/etfs', 'Largest ETFs and what they hold']],
   },
   {
     slug: 'graham-seven-stock-tests',
-    date: '2026-12-22',
+    date: '2026-12-22', updated: '2026-12-24',
     title: 'Benjamin Graham’s seven stock tests, explained and updated for today',
     dek: 'Size, finances, profits, dividends, growth and two price limits: the checklist from The Intelligent Investor, what each test protects you from, and which ones need adjusting half a century later.',
     tags: ['Investing', 'Benjamin Graham', 'Stocks'],
@@ -75,7 +104,7 @@ ${NOTE}`,
 
 <h2>The five quality tests</h2>
 <h3>1. Big enough to take a punch</h3>
-<p>Graham’s floor was $100 million of annual sales. That was 1972 money; adjusted for consumer prices it is a little over $800 million now, which is what our screen uses. Smaller companies can be fine investments, but one lost customer can sink them, so he left them to people who do more research.</p>
+<p>Graham’s floor was $100 million of annual sales. That was 1972 money; adjusted for consumer prices it is a little over $800 million now, which is what our screen uses. In the 2024 edition Zweig sets a higher bar for a “large” company: a market value of $15 billion, or net worth of $5 billion and sales of $10 billion. Smaller companies can be fine investments, but one lost customer can sink them, so he left them to people who do more research.</p>
 <h3>2. Able to pay its bills twice over</h3>
 <p>Current assets (cash, receivables, inventory) should be at least double the bills due within a year. Long-term debt should be smaller than what is left after those bills are covered. Of all his tests this one ages worst. Many strong modern businesses collect from customers before they pay suppliers and deliberately run lean. Failing it is a reason to look at the cash flow, not proof of weakness.</p>
 <h3>3. Ten years without a loss</h3>
@@ -120,13 +149,27 @@ ${NOTE}`,
 <li>Review once a year. A good list should not need frequent changes.</li>
 <li>Do not relax the price tests because nothing passes. A short list is information about the market.</li>
 </ol>
+
+<h2>What the numbers cannot tell you</h2>
+<p>The stock market is a poor teacher. A price can rise for reasons you never thought of, and you will still feel clever. So write your reasons down before you buy. The 2024 edition has a checklist for this. In our words:</p>
+<ol>
+<li>Have I read the last three annual reports and this year’s quarterly ones? Our <a href="/companies">company pages</a> link to the filings.</li>
+<li>How are the managers paid, and do they do business with their own company? The yearly proxy statement says so.</li>
+<li>What keeps competitors away, and will it still work in ten years?</li>
+<li>Do the managers keep their promises and admit mistakes?</li>
+<li>It is a year from now and the company is bankrupt. What went wrong?</li>
+<li>What do I know that most other buyers do not?</li>
+<li>How sure am I, in percent, and how long should it take?</li>
+<li>If the market closed for five years, would I be happy to own this?</li>
+</ol>
+<p>If you cannot answer all eight, do not buy. If you are new to this, pick a few stocks on paper, leave them alone for a year and compare them with an index fund. It costs nothing to find out that you are not good at it.</p>
 ${SERIES}
 ${NOTE}`,
     links: [['/playbooks/graham-stock-screen', 'Run the seven tests on any company'], ['/playbooks/graham-market-check', 'The Graham market check'], ['/companies', 'Company financials from SEC filings'], ['/dividends', 'Dividend growth streaks'], ['/investor/berkshire-hathaway', 'What Graham’s best-known student owns'], ['/playbooks/buffett-indicator', 'The Buffett Indicator']],
   },
   {
     slug: 'graham-mr-market-margin-of-safety',
-    date: '2026-12-22',
+    date: '2026-12-22', updated: '2026-12-24',
     title: 'Mr. Market and margin of safety: Benjamin Graham’s two ideas for surviving a volatile market',
     dek: 'Prices swing far more than businesses do. Graham’s answer was a way of thinking about price swings and a rule for how much to pay. Here is how to use both, and the warning signs he watched near market tops.',
     tags: ['Investing', 'Benjamin Graham', 'Markets'],
@@ -148,10 +191,24 @@ ${NOTE}`,
 <p>Graham told investors to assume that most of their stocks would, at some point in the next five years, rise by half from a low and fall by a third from a high. He called that likely, not merely possible. If you plan for it, a fall is an event you were waiting for. If you do not, it feels like an emergency.</p>
 <p>He used the grocery chain A&amp;P to show how far quotes can stray. In 1938 the market valued the country’s largest retailer at less than its working capital. By 1961 it was paying 30 times earnings for the same company, just before profits went into a long decline. The crowd was wrong twice, in opposite directions.</p>
 
+<h2>The price you pay decides how long you wait</h2>
+<p>The 2024 edition has a good modern example. Somebody bought Amazon in December 1999, sure that it would become one of the greatest growth companies in history. That turned out to be right. But the stock cost 15 times yearly sales. It fell 94%, and it took ten years to show a small profit. Somebody else bought in September 2001, at 0.74 times sales. Ten years later that money had grown 35 times. It was the same company.</p>
+<p>Whole markets can keep you waiting too. The Nasdaq needed 15 years to get back to its peak of 2000. Japan needed more than 30 to get back to 1989. And the climb is longer than the fall: after a loss of 55%, you need a gain of 122% to be even.</p>
+
 <h2>Pricing, not timing</h2>
 <p>There are two ways to try to profit from swings. <strong>Timing</strong> means guessing where the market goes next. <strong>Pricing</strong> means buying when something costs less than it is worth and holding off when it costs more. Graham thought ordinary investors could do the second and that attempting the first would turn them into speculators.</p>
 <p>He distrusted formulas as well. Systems for calling the market attract followers because they worked in the past, and tend to stop working about when they become popular. He admitted that this had happened to one of his own.</p>
 <p>His rule of thumb for behavior is easy to remember: do not buy right after a big rise or sell right after a big drop.</p>
+
+<h2>What to ask on the day of a crash</h2>
+<p>You have the option to sell. You do not have to use it. Zweig suggests imagining that a friend has lost this money and wants your advice. Then ask:</p>
+<ul>
+<li>Apart from the price, what has changed at the company?</li>
+<li>How much tax would I pay if I sold?</li>
+<li>Has it fallen this much before? What would have happened if I had sold then?</li>
+<li>If I liked it at the old price, why do I not like it more now?</li>
+</ul>
+<p>You also have an advantage over the professionals. A fund manager who falls behind for a year loses clients. Nobody can fire you for waiting.</p>
 
 <h2>Margin of safety</h2>
 <p>Asked to compress sound investing into three words, Graham chose “margin of safety.” Pay enough less than something is worth that you can be wrong, or unlucky, and still come out all right. An engineer does the same when a bridge meant for 10-ton trucks is built to hold 30.</p>
@@ -163,6 +220,16 @@ ${NOTE}`,
 <li><strong>Growth stocks:</strong> the margin depends on forecasts, so the forecasts have to be modest. Often the price leaves nothing over.</li>
 </ul>
 <p>Two consequences follow. Risk depends on price: a mediocre bond at a steep discount can be safer than a fine company at a silly multiple. And the margin works on averages. It tilts the odds, as the zeros on a roulette wheel tilt them toward the casino, so it needs many bets to show. That is why diversification goes with it.</p>
+
+<h2>When to sell a stock that has fallen</h2>
+<p>If you were wrong, selling is what keeps you from ruin. These checks are from the 2024 edition:</p>
+<ol>
+<li><strong>Set alarms.</strong> At 25%, 33% and 50% below your price, read your original reasons again.</li>
+<li><strong>Look at the company.</strong> If the facts have changed for the worse, sell. If only the price has changed, your margin of safety has grown.</li>
+<li><strong>Divide your price by ten.</strong> If you had paid only that, would you still want to keep it? If not, sell now.</li>
+<li><strong>Watch your temper.</strong> If you are angry at people who disagree, you may be the one who is wrong.</li>
+<li><strong>Use the loss.</strong> In the US it can lower your tax, by up to $3,000 of other income a year. The rest of the money can go into a broad index fund.</li>
+</ol>
 
 <h2>Where the big losses come from</h2>
 <p>You might expect Graham to say that investors lose most by overpaying for great companies. He thought the larger damage came from buying <em>poor</em> companies in good times, when a couple of strong years are mistaken for lasting earning power.</p>
@@ -193,7 +260,7 @@ ${NOTE}`,
   },
   {
     slug: 'graham-reading-company-earnings',
-    date: '2026-12-22',
+    date: '2026-12-22', updated: '2026-12-24',
     title: 'How Benjamin Graham read an earnings report: seven traps in the headline number',
     dek: 'One-off charges, dilution, changing accounting rules and tax quirks can all bend earnings per share. Graham’s warnings are half a century old and still describe this quarter’s press releases.',
     tags: ['Investing', 'Benjamin Graham', 'Company financials'],
@@ -202,12 +269,14 @@ ${NOTE}`,
 
 <h2>1. “Special” charges that keep happening</h2>
 <p>A large company is always closing something, selling something or losing a lawsuit. When those costs are labeled unusual and left out of the headline figure, reported profit describes only the good news. Look back five or ten years. If special items turn up in most of them, they are a cost of doing business and belong in earnings.</p>
+<p>The habit is common. The 2024 edition counts 68 companies in the S&amp;P 500 that booked a restructuring charge in every single year from 2013 to 2022. In 2022, 36 of them left it out of their “adjusted” profit. Our <a href="/playbooks/schilit-red-flags">accounting signs</a> page looks for this in any company you type in.</p>
 
 <h2>2. The big bath</h2>
 <p>When a year is already ruined, managers may be tempted to pile future costs into it. Investors have written the year off, and the following years look better than they should because the costs have been booked in advance. Graham saw a wave of this at the end of 1970. Be skeptical of a sharp recovery that follows an enormous write-off.</p>
 
 <h2>3. Dilution</h2>
 <p>Convertible bonds, warrants and employee stock options can all become new shares, and each one shrinks your slice. Use <strong>diluted</strong> earnings per share, the figure we show, not basic. He disliked warrants so much that he wanted them restricted by law. Today’s closest equivalent is heavy stock-based pay: check whether the share count is falling after all those buybacks or merely standing still.</p>
+<p>Many companies leave stock pay out of their adjusted figures, as if the staff worked for free. Over ten years Salesforce reported $25.6 billion of adjusted operating profit. By the normal accounting rules it was $3.1 billion, and $14.1 billion of the difference was pay in stock. Microsoft paid out $48.1 billion in stock over the same ten years and never left it out.</p>
 
 <h2>4. Borrowed tax breaks</h2>
 <p>A company with past losses may pay little tax for a few years, which inflates profit until the credits run out. Value the business as if it paid the normal rate, then add something extra for the temporary benefit.</p>
@@ -249,12 +318,12 @@ ${NOTE}`,
   },
   {
     slug: 'graham-company-failures-and-look-alikes',
-    date: '2026-12-22',
+    date: '2026-12-22', updated: '2026-12-24',
     title: 'How popular stocks blow up: Benjamin Graham’s company stories and the warning signs they share',
     dek: 'A giant railroad, a deal-hungry conglomerate, a minnow that swallowed a steelmaker and a hot new issue. What gave each one away beforehand, what happened when Graham compared dull companies with exciting ones, and a checklist you can run on any stock.',
     tags: ['Investing', 'Benjamin Graham', 'Stocks'],
     html: `
-<p>Late in <em>The Intelligent Investor</em>, Benjamin Graham stops giving rules and starts telling stories about real companies. Four of them went badly wrong around 1970. Sixteen more are lined up in pairs, usually a plain business next to a fashionable one. Jason Zweig, who wrote the commentary added in 2003, repeats the exercise with companies from the dot-com years. The names change. The warning signs do not.</p>
+<p>Late in <em>The Intelligent Investor</em>, Benjamin Graham stops giving rules and starts telling stories about real companies. Four of them went badly wrong around 1970. Sixteen more are lined up in pairs, usually a plain business next to a fashionable one. Jason Zweig, who writes the commentary, repeated the exercise in 2003 with companies from the dot-com years, and again in 2024 with the favorites of the pandemic. The names change. The warning signs do not.</p>
 
 <h2>Four ways to lose everything</h2>
 <h3>The giant nobody checked: Penn Central</h3>
@@ -270,21 +339,35 @@ ${NOTE}`,
 <p>A mobile-home seller with a franchising idea went public at $13 in March 1969. The price soon doubled, to about 115 times its best year of earnings. Before the year was out it had lost nearly all its capital. Even so, the market still valued it at some $25 million at year-end. It filed for bankruptcy in January 1971.</p>
 <p><strong>Lesson:</strong> a first-day jump tells you about the demand for the story. It says nothing about the business.</p>
 
+<h2>The same stories in 2020 and 2021</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Company</th><th>What people paid for</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td>Nikola, electric trucks</td><td>Over $30 billion in June 2020, before it had sold a single vehicle. In its best-known video, the truck was rolling downhill.</td><td>Down 98% by the end of 2023. <a href="https://www.cbsnews.com/amp/news/nikola-founder-trevor-milton-pardoned-by-trump-instagram" rel="noopener">Bankrupt in February 2025</a>.</td></tr>
+<tr><td>Peloton, exercise bikes</td><td>The idea that people would never go back to the gym. Up 434% in 2020.</td><td>Down 76%, 78% and 23% in the next three years.</td></tr>
+<tr><td>Virgin Galactic, space tourism</td><td>About $14 billion in early 2021, for a company with $238,000 of sales the year before.</td><td>Worth 96% less by October 2023.</td></tr>
+<tr><td>VinFast, electric cars</td><td>$190 billion in August 2023, twice as much as Ford and General Motors together. It had sold 740 cars in the US.</td><td>Down more than 90% in two months.</td></tr>
+<tr><td>Bed Bath &amp; Beyond, a store chain</td><td>Hope. Traders kept buying after it warned that it might not survive.</td><td>Worth nothing in September 2023. Since 2012 it had spent $8.3 billion buying its own stock.</td></tr>
+</tbody></table></div>
+<p><strong>Lesson:</strong> people who lost money on one craze often swear off that craze. The better lesson is to stop chasing crazes.</p>
+
 <h2>Dull against exciting</h2>
 <p>Graham’s pairs were picked from neighbors on the stock-exchange list, and he admitted choosing them to make a point. These are the ones that still teach something.</p>
 <div class="table-wrap"><table>
-<thead><tr><th>Exciting</th><th>Dull</th><th>What the prices said</th><th>What followed</th></tr></thead>
+<thead><tr><th>Exciting, and dull</th><th>What happened</th></tr></thead>
 <tbody>
-<tr><td>National General, a sprawling conglomerate</td><td>National Presto, a pressure-cooker maker</td><td>69 times earnings, counting its warrants, against 7 (end of 1968)</td><td>National General lost $46 million in 1969. Presto’s profits kept growing, though its shares fell in 1970 too.</td></tr>
-<tr><td>H&amp;R Block</td><td>Blue Bell, work clothes</td><td>Over 100 times earnings against 11 (end of 1969)</td><td>Both rose by early 1971, Blue Bell by far more.</td></tr>
-<tr><td>McGraw-Hill</td><td>McGraw Edison</td><td>35 times earnings, with profits already slipping, against less than half that (end of 1968)</td><td>McGraw-Hill fell to 10 in 1970, from 56 at its 1967 high.</td></tr>
-<tr><td>Air Products</td><td>Air Reduction</td><td>16.5 times earnings against 9 (end of 1969)</td><td>The better company fell less in the 1970 slump. The cheaper one bounced back further.</td></tr>
-<tr><td>Cisco</td><td>Sysco, food for restaurants and schools</td><td>219 times earnings against 26 (March 2000; Zweig’s pair)</td><td>By the end of 2002 Cisco had lost about three quarters of its value and Sysco had gained 56%.</td></tr>
+<tr><td>National General, a sprawling conglomerate<br><span class="muted small">and National Presto, a pressure-cooker maker</span></td><td>69 times earnings, counting its warrants, against 7 (end of 1968).<br><strong>Then:</strong> National General lost $46 million in 1969. Presto’s profits kept growing, though its shares fell in 1970 too.</td></tr>
+<tr><td>H&amp;R Block<br><span class="muted small">and Blue Bell, work clothes</span></td><td>Over 100 times earnings against 11 (end of 1969).<br><strong>Then:</strong> both rose by early 1971, Blue Bell by far more.</td></tr>
+<tr><td>McGraw-Hill<br><span class="muted small">and McGraw Edison</span></td><td>35 times earnings, with profits already slipping, against less than half that (end of 1968).<br><strong>Then:</strong> McGraw-Hill fell to 10 in 1970, from 56 at its 1967 high.</td></tr>
+<tr><td>Air Products<br><span class="muted small">and Air Reduction</span></td><td>16.5 times earnings against 9 (end of 1969).<br><strong>Then:</strong> the better company fell less in the 1970 slump. The cheaper one bounced back further.</td></tr>
+<tr><td>Cisco<br><span class="muted small">and Sysco, food for restaurants and schools</span></td><td>219 times earnings against 26 (March 2000; Zweig’s pair).<br><strong>Then:</strong> by the end of 2002 Cisco had lost about three quarters of its value and Sysco had gained 56%.</td></tr>
+<tr><td>Block, card payments by phone<br><span class="muted small">and H&amp;R Block, tax returns</span></td><td>Over 550 times earnings for Block (end of 2020; Zweig’s pair). H&amp;R Block sold for about 9 times earnings in late 2023.<br><strong>Then:</strong> from 2021 to 2023 Block lost almost two thirds, and H&amp;R Block tripled. Over all the years since it went public in 2015, Block still made more, for anyone who sat through a fall of 86%.</td></tr>
+<tr><td>AMC, movie theaters<br><span class="muted small">and AMETEK, instruments</span></td><td>AMC rose 3,050% in five months of 2021 while its sales were half of what they had been in 2017. AMETEK rose 14%.<br><strong>Then:</strong> AMC fell 76% in 2022 and 83% in 2023.</td></tr>
 </tbody></table></div>
 <p>Three points are easy to miss.</p>
 <ul>
 <li><strong>The exciting company was often a good one.</strong> H&amp;R Block, McGraw-Hill (now <a href="/company/SPGI">S&amp;P Global</a>), <a href="/company/APD">Air Products</a> and <a href="/company/CSCO">Cisco</a> are all still in business. The trouble was the price.</li>
-<li><strong>Overpriced does not mean about to fall.</strong> Block rose by about a third from a level Graham thought already inflated. He took that as a warning against betting on declines.</li>
+<li><strong>Overpriced does not mean about to fall.</strong> Block rose by about a third from a level Graham thought already inflated. He took that as a warning against betting on declines. Tesla is the modern case. Analysts called it far too expensive in 2013. From the start of 2011 to the end of 2021 it rose 18,400%.</li>
 <li><strong>Cheap alone is not enough.</strong> International Harvester sold for 41% less than its net worth and Graham still passed, because its returns were too poor.</li>
 </ul>
 
@@ -305,9 +388,9 @@ ${NOTE}`,
   },
   {
     slug: 'graham-autopilot-portfolio',
-    date: '2026-12-22',
+    date: '2026-12-22', updated: '2026-12-24',
     title: 'The autopilot portfolio: The Intelligent Investor for people who would rather not pick stocks',
-    dek: 'Index funds, automatic monthly investing, twice-a-year rebalancing and a realistic idea of returns. What Jason Zweig’s commentary adds to Benjamin Graham’s plan, with today’s numbers in the formula.',
+    dek: 'Index funds, automatic monthly investing, regular rebalancing and a realistic idea of returns. What Jason Zweig’s commentary adds to Benjamin Graham’s plan, with today’s numbers in the formula.',
     tags: ['Investing', 'Benjamin Graham', 'ETFs'],
     live: [
       ['T10YIE', 'The inflation part of the return formula.'],
@@ -316,25 +399,31 @@ ${NOTE}`,
       ['CPIAUCSL', 'What your return has to beat before you are better off.'],
     ],
     html: `
-<p>Benjamin Graham finished revising <em>The Intelligent Investor</em> in the early 1970s, before index funds were sold to the public and before most Americans had a 401(k). The edition most people read today includes chapter-by-chapter commentary by the journalist Jason Zweig, written in 2003 after the dot-com crash. For someone who does not want to analyze companies, his additions are the most practical part of the book.</p>
+<p>Benjamin Graham finished revising <em>The Intelligent Investor</em> in the early 1970s, before index funds were sold to the public and before most Americans had a 401(k). The editions sold today include commentary after each chapter by the journalist Jason Zweig. He wrote it in 2003, after the dot-com crash, and rewrote it for the third edition in 2024. For someone who does not want to analyze companies, his additions are the most practical part of the book.</p>
 
 <h2>What return is realistic?</h2>
-<p>Past averages are a poor guide, because they depend on where prices started. Zweig builds an estimate from parts instead:</p>
+<p>Past averages are a poor guide, because they depend on where prices started. The 2024 edition uses a simple sum instead, known as the Gordon equation:</p>
 <ul>
-<li>real growth in profits per share, which has run at about 1.5% to 2% a year over the long run;</li>
-<li>plus expected inflation;</li>
-<li>plus the dividend yield.</li>
+<li>the dividend yield;</li>
+<li>plus the growth of dividends after inflation, which averaged 2.2% a year over the past half century.</li>
 </ul>
-<p>In 2003 that came to roughly 6%. With current figures (expected inflation of about 2.1% and dividends of about 1.7% of market value for US nonfinancial corporations) it gives <strong>about 5.4% to 5.9% a year before costs</strong>. High-quality 10-year corporate bonds yielded 5.9% in November 2026, so by this estimate stocks offer little or nothing extra. Two cautions apply. The sum assumes that prices relative to profits stay where they are, and it leaves out share buybacks, which are larger now and could add to growth per share. The live version is in the <a href="/playbooks/graham-market-check">Graham market check</a>.</p>
+<p>In early 2024 that came to 1.4% + 2.2% = <strong>3.6% a year after inflation</strong>. With current figures, dividends are about 1.7% of market value for US nonfinancial corporations, so the answer is about 3.9% after inflation. Add expected inflation of about 2.1% and it is <strong>about 6% a year before costs</strong>. High-quality 10-year corporate bonds yielded 5.9% in November 2026, so by this sum stocks offer hardly anything extra. Two cautions apply. The sum assumes that prices relative to profits stay where they are, and it leaves out share buybacks, which are larger now and could add to growth per share. The live version is in the <a href="/playbooks/graham-market-check">Graham market check</a>.</p>
 
 <h2>Own everything, automatically</h2>
-<p>A fund that holds the whole market takes away the hardest questions: which stock, which sector, which manager. Zweig’s example for someone with $500 a month is three funds: $300 in the total US market, $100 in foreign stocks and $100 in US bonds. You can see what is inside funds of each type on our pages for <a href="/etf/VTI">VTI</a>, <a href="/etf/VXUS">VXUS</a> and <a href="/etf/BND">BND</a>, which are examples and not recommendations.</p>
-<p>Then have the money moved every month without asking you. A fixed dollar amount buys more shares after a fall and fewer after a rise. The commentary cites a striking case from Ibbotson Associates: $12,000 put into large US stocks at once in September 1929 had shrunk to about $7,200 ten years later, while $100 a month over the same decade grew to about $15,600. The monthly saver kept buying at Depression prices. In a market that mostly rises, investing a lump sum early has usually done better, so treat this as protection against bad timing and your own nerves, not as a way to earn more.</p>
+<p>A fund that holds the whole market takes away the hardest questions: which stock, which sector, which manager. Zweig’s example from the 2003 edition, for someone with $500 a month, is three funds: $300 in the total US market, $100 in foreign stocks and $100 in US bonds. You can see what is inside funds of each type on our pages for <a href="/etf/VTI">VTI</a>, <a href="/etf/VXUS">VXUS</a> and <a href="/etf/BND">BND</a>, which are examples and not recommendations.</p>
+<p>At the end of 2023 there were more than 3,300 exchange-traded funds in the US, and most are not what you want. Three checks from the 2024 edition, easy to remember because they spell ETF:</p>
+<ul>
+<li><strong>Efficiency:</strong> a yearly cost of 0.10% or less.</li>
+<li><strong>Tradability:</strong> at least $250,000 traded a day, and no more than 0.05% between the buying and the selling price.</li>
+<li><strong>Fit:</strong> it covers the whole market you want. Leave out funds built around a theme.</li>
+</ul>
+<p>A theme fund shows why. ARK Innovation gained 153% in 2020, and in the months around the end of that year about $13 billion poured in. The fund then lost 23% and 67% in the next two years. It had a good record on paper. Its owners together lost as much as $10 billion.</p>
+<p>Then have the money moved every month without asking you. A fixed dollar amount buys more shares after a fall and fewer after a rise. The same edition cites a striking case from Ibbotson Associates: $12,000 put into large US stocks at once in September 1929 had shrunk to about $7,200 ten years later, while $100 a month over the same decade grew to about $15,600. The monthly saver kept buying at Depression prices. In a market that mostly rises, investing a lump sum early has usually done better, so treat this as protection against bad timing and your own nerves, not as a way to earn more.</p>
 
 <h2>Set the mix by your life, not your age</h2>
 <p>The old rule of subtracting your age from 100 gets little sympathy here. A wealthy retiree investing for grandchildren can hold more stocks than a 25-year-old saving for a down payment. Better questions are how secure your job is, who depends on you, when you will need the money, and what you did in the last crash.</p>
-<p>Graham’s limits still apply: at least 25% in bonds or cash. Zweig allows an all-stock portfolio only for a small group. They have a year of family expenses in cash and 20 years or more to go, and they have already been through a bear market without selling.</p>
-<p>Rebalance on fixed dates. He suggests every six months, on days you will remember. Graham’s own version waits until the mix has drifted by about five points. Either works; choosing one in advance is what matters. Doing it inside a retirement account avoids a tax bill. The <a href="/playbooks/graham-stock-screen#mix">rebalancing helper</a> does the sums.</p>
+<p>Graham’s limits still apply: at least 25% in bonds or cash. In 2003 Zweig allowed an all-stock portfolio only for a small group. They have a year of family expenses in cash and 20 years or more to go, and they have already been through a bear market without selling.</p>
+<p>Rebalance on fixed dates. Zweig suggested every six months in 2003 and once a year in 2024. Graham’s own version waits until the mix has drifted by about five points. Any of them works; choosing one in advance is what matters. Doing it inside a retirement account avoids a tax bill. The <a href="/playbooks/graham-stock-screen#mix">rebalancing helper</a> does the sums.</p>
 
 <h2>The things you can control</h2>
 <div class="table-wrap"><table>
@@ -342,16 +431,17 @@ ${NOTE}`,
 <tbody>
 <tr><td>Costs</td><td>Choose low-fee funds. A good year may not repeat, but the fee comes out every year.</td></tr>
 <tr><td>Taxes</td><td>Hold for years, and keep taxable bonds in retirement accounts. See this year’s <a href="/contribution-limits">contribution limits</a>.</td></tr>
-<tr><td>Risk</td><td>Decide the stock share first and spread the rest widely. He is comfortable with as much as a third of the stock portion in foreign markets.</td></tr>
+<tr><td>Risk</td><td>Decide the stock share first and spread the rest widely. In 2003 he was comfortable with as much as a third of the stock portion in foreign markets.</td></tr>
 <tr><td>Expectations</td><td>Plan on something like the estimate above, then ask our <a href="/retirement-calculator">retirement calculator</a> whether you save enough.</td></tr>
 <tr><td>Behavior</td><td>Automate, look less often, and write your plan down before you need it.</td></tr>
 </tbody></table></div>
 
 <h2>If you want to pick stocks anyway</h2>
-<p>Keep it to 10% of your stock money and leave the other 90% in the index fund. Practice first: track your choices on paper for a year and compare them with the index. If you are behind, you have learned something for free. Speculation belongs in a separate account with the same 10% ceiling.</p>
+<p>Know the odds first. Hendrik Bessembinder studied all 28,114 US stocks from 1926 to 2022. Six in ten lost their owners money. Just 966 of them, or 3.4%, made all of the market’s net gain, and 25 made a third of it. If you miss those few, you trail the index. If you own the index, you have them.</p>
+<p>So keep most of your stock money in the index fund. Practice on paper for a year and compare your choices with the index. If you are behind, you have learned something for free. Money for pure speculation belongs in a separate account at another broker. The limit was 10% in the 2003 edition. In 2024 it is 5%, and you never add to it.</p>
 
 <h2>Choosing an active fund</h2>
-<p>Star managers leave, success attracts more money than a strategy can handle, and small trial funds are advertised only when they have done well. That is why last year’s winners rarely repeat. If you still want one, look for low fees, managers with their own savings in the fund, holdings that differ from the index, and a willingness to turn new money away. Be ready to sit through three bad years.</p>
+<p>Star managers leave, success attracts more money than a strategy can handle, and small trial funds are advertised only when they have done well. That is why last year’s winners rarely repeat. The numbers in the 2024 edition are hard to argue with. Of the funds that buy large US stocks, 10.5% survived the ten years to June 2023 and beat their index. Of the best quarter of all US stock funds in 2020, 4.1% were still in the best quarter a year later, and none the year after that. If you still want one, look for low fees (the average is 1.15% a year, plus about half a point in trading costs), managers with their own savings in the fund, holdings that differ from the index, and a willingness to turn new money away. Be ready to sit through three bad years.</p>
 
 <h2>Why losses matter more than gains</h2>
 <p>The arithmetic is lopsided:</p>

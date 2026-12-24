@@ -77,6 +77,13 @@ ${SP500.map(([y, v], i) => `<tr data-y="${y}"><th scope="row">${y}</th><td class
 <tr><th scope="row">Morningstar, all US funds and ETFs, 2016 to 2025</th><td class="num">1.2 points</td><td class="num">9.9%</td><td class="num">8.7%</td></tr>
 </tbody></table></div>
 <p>The lesson is to pick funds you can sit still in. A fund that swings less, or a broad mix with bonds in it, makes that easier. So does adding the same amount every month without looking.</p>
+<h3 id="winners">Do last year’s winners win again?</h3>
+<p>Hardly ever. S&amp;P follows the best US stock funds to see how many stay on top. These are the figures from the 2024 edition of <em>The Intelligent Investor</em>.</p>
+<div class="table-wrap"><table class="playbook tw-4 tw-3"><thead><tr><th>US stock funds</th><th class="num">Funds</th><th class="num">Still there in 2021</th><th class="num">And in 2022</th></tr></thead><tbody>
+<tr><th scope="row">In the better half in 2020</th><td class="num" data-l="Funds">975</td><td class="num" data-l="Still in 2021">32.1%</td><td class="num" data-l="And in 2022">7.2%</td></tr>
+<tr><th scope="row">In the best quarter in 2020</th><td class="num" data-l="Funds">488</td><td class="num" data-l="Still in 2021">4.1%</td><td class="num" data-l="And in 2022">None</td></tr>
+</tbody></table></div>
+<p>If the order were pure luck, half of the better half would stay there each year, and a quarter of the best quarter. The real funds did worse than that. One likely reason is that fast-growing technology stocks led in 2020 and fell the most in 2022. Over the ten years to June 2023, only 10.5% of funds that buy large US stocks were still open and ahead of their index.</p>
 <h2 id="forecast">3. He made a forecast. Was it right?</h2>
 <p>In 2012 he wrote down what to expect for ten years. For stocks he added the dividend to likely profit growth, and assumed investors would go on paying about 16 times earnings. For bonds he used the yield they paid that day.</p>
 <div class="table-wrap"><table class="narrow-table"><thead><tr><th>A year</th><th class="num">He expected</th><th class="num">2012 to 2021</th></tr></thead><tbody>
@@ -100,7 +107,7 @@ ${saveBar}</form>
 <li><strong>Age in bonds is a rough guide.</strong> A pension, Social Security or a long working life ahead can all justify more stocks. He said so himself.</li>
 </ul>
 ${faqHtml(faq)}
-<p class="note">Sources: the book; <a href="https://www.morningstar.com/business/insights/research/mind-the-gap" rel="noopener">Morningstar, Mind the Gap 2026</a>; <a href="https://www.slickcharts.com/sp500/returns/details" rel="noopener">S&amp;P 500 yearly returns</a>; <a href="https://www.upmyinterest.com/bloomberg-us-aggregate-bonds/" rel="noopener">Bloomberg US Aggregate Bond Index yearly returns</a>; Federal Reserve Financial Accounts and BEA profits.</p>
+<p class="note">Sources: the book; <a href="https://www.morningstar.com/business/insights/research/mind-the-gap" rel="noopener">Morningstar, Mind the Gap 2026</a>; <a href="https://www.slickcharts.com/sp500/returns/details" rel="noopener">S&amp;P 500 yearly returns</a>; <a href="https://www.upmyinterest.com/bloomberg-us-aggregate-bonds/" rel="noopener">Bloomberg US Aggregate Bond Index yearly returns</a>; Federal Reserve Financial Accounts and BEA profits; <a href="/analysis/graham-autopilot-portfolio">The Intelligent Investor</a>, third edition (2024), commentary by Jason Zweig, for the table of winners (S&amp;P Dow Jones Indices data).</p>
 ${source(BOOK, 'The idea of the score, the investor gap, the forecast and the rules are his. We shortened the score to twelve lines, chose some of the cut-offs and wrote the questions. ')}`;
   return bookPage(url, { slug: 'bogle-fund-checkup', who: 'John Bogle', name: 'Bogle fund checkup',
     title: 'Bogle Fund Checkup: Is Your Fund Run for You or for the Company?',

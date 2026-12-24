@@ -53,7 +53,7 @@ const CHANGED = {
     'munger-stock-screen', 'munger-decision-checklist', 'lynch-stock-sorter', 'pabrai-bet-calculator', 'bogle-cost-calculator', 'bogle-fund-checkup', 'dorsey-10-minute-test', 'marks-market-temperature',
     'outsiders-ceo-scorecard', 'ltcm-leverage-test', 'schwed-advice-check', 'bengen-4-percent-rule', 'greenwald-earnings-power-value', 'greenblatt-magic-formula', 'greenblatt-special-situations',
     'schilit-red-flags', 'klarman-margin-of-safety', 'oneil-short-selling-check', 'soros-boom-bust-test'].map((p) => [`/playbooks/${p}`, '2026-12-23'])),
-  ...Object.fromEntries(['mauboussin-expectations-calculator', 'oshaughnessy-strategy-score', 'peters-dividend-test', 'seyhun-insider-buying-test', 'ellis-spending-cycle', 'siegel-holding-period', 'buffett-indicator', 'bengen-4-percent-rule', 'fed-liquidity'].map((p) => [`/playbooks/${p}`, '2026-12-24'])),
+  ...Object.fromEntries(['mauboussin-expectations-calculator', 'oshaughnessy-strategy-score', 'peters-dividend-test', 'seyhun-insider-buying-test', 'ellis-spending-cycle', 'siegel-holding-period', 'buffett-indicator', 'bengen-4-percent-rule', 'fed-liquidity', 'graham-market-check', 'graham-stock-screen', 'bogle-fund-checkup', 'schilit-red-flags'].map((p) => [`/playbooks/${p}`, '2026-12-24'])),
 };
 
 export async function onRequestGet(context) {
@@ -73,7 +73,7 @@ export async function onRequestGet(context) {
     'mauboussin-expectations-calculator', 'oshaughnessy-strategy-score', 'peters-dividend-test', 'seyhun-insider-buying-test', 'ellis-spending-cycle', 'siegel-holding-period'].map((p) => `${origin}/playbooks/${p}`), ...Object.keys(CALCS).map((c) => `${origin}/calculators/${c}`), ...list.map((o) => `${origin}/indicator/${o.series_id}`), `${origin}/companies`, `${origin}/earnings-calendar`, `${origin}/dividends`, ...Object.keys(RANKINGS).map((k) => `${origin}/rankings/${k.replace(/_/g, '-')}`), ...cos.map(([t]) => `${origin}/company/${encodeURIComponent(t)}`), `${origin}/etfs`, `${origin}/compare-etfs`, ...pairs.filter((p) => topEtf.has(p.a) && topEtf.has(p.b)).map((p) => `${origin}/compare-etfs/${p.a.toLowerCase()}-vs-${p.b.toLowerCase()}`), ...etfs.map((t) => `${origin}/etf/${encodeURIComponent(t)}`), `${origin}/investors`, ...invs.map((m) => `${origin}/investor/${m.slug}`), `${origin}/13f`, `${origin}/insider-trading`, `${origin}/congress-trades`, `${origin}/congress-trades/leaders`, `${origin}/congress-trades/members`, ...cg.map((m) => `${origin}/congress-trades/${m.slug}`), ...cgt.map((t) => `${origin}/congress-trades/stock/${encodeURIComponent(t)}`), ...Object.entries(invs.reduce((a, m) => { if (m.period) a[m.period] = (a[m.period] || 0) + 1; return a; }, {})).filter(([, n]) => n >= 5).map(([p]) => `${origin}/13f/${quarterSlug(p)}`), `${origin}/about`, `${origin}/privacy`, `${origin}/terms`, `${origin}/contact`];
   // One sitemap per section (sitemap.xml is the index), so Search Console reports indexing
   // section by section.
-  const changed = { ...CHANGED, ...Object.fromEntries(articles.map((a) => [`/analysis/${a.slug}`, a.date])) };
+  const changed = { ...CHANGED, ...Object.fromEntries(articles.map((a) => [`/analysis/${a.slug}`, a.updated || a.date])) };
   if (articles[0]) changed['/analysis'] = articles[0].date;
   const mod = (u) => { const d = changed[u.slice(origin.length)]; return /^\d{4}-\d\d-\d\d$/.test(d || '') ? `<lastmod>${d}</lastmod>` : ''; };
   const part = new URL(request.url).searchParams.get('s');

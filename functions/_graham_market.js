@@ -1,4 +1,4 @@
-// Benjamin Graham's market-level tests (The Intelligent Investor, 1973 edition), measured with
+// Benjamin Graham's market-level tests (The Intelligent Investor, 1973 text; Jason Zweig's 2024 commentary), measured with
 // Federal Reserve Z.1 and BEA data for US nonfinancial corporations as a group.
 const f1 = (v) => (+v).toFixed(1), f2 = (v) => (+v).toFixed(2);
 const sg = (v, d = 1) => (v > 0 ? '+' : '') + (+v).toFixed(d);
@@ -31,6 +31,21 @@ export const GRAHAM_MARKET = {
     'The table applies his yardsticks to all US nonfinancial corporations together, using national accounts data instead of a stock index. The page opens with a comparison to June 2009, just after the financial-crisis low, to show what the same measures look like when stocks are out of favor. Two of his measures have aged, so a version for today stands right below each of them, with the reason.',
   ],
   notTracked: ['The quality and number of new stock offerings, which he treated as one of the surest late-bull-market signs — no free official series', 'Price to seven-year average earnings of the Dow Jones Industrial Average — licensed index data; whole-economy profits are used instead'],
+  // His verdicts are in chapter 3. Returns a year for the ten years that followed: S&P 500 with dividends and consumer prices (HIST in _bengen.js).
+  after: `<h2 id="record">How good were his own readings?</h2>
+<p>Graham judged the market in every edition of the book. Here is what he wrote, and what the next ten years brought.</p>
+<div class="table-wrap"><table class="playbook tw-4 tw-3"><thead><tr><th>When</th><th>His verdict</th><th class="num">Stocks, a year</th><th class="num">Inflation, a year</th></tr></thead><tbody>${[
+    ['End of 1948', 'Dow at 180', 'Not too high', '20.1%', '1.8%'], ['1953', 'Dow at 275', 'Fair, but be careful', '16.1%', '1.4%'], ['Start of 1959', 'Dow at 584', 'Dangerous', '9.9%', '2.1%'],
+    ['End of 1964', 'Dow at 892', 'Too high', '1.3%', '5.2%'], ['Start of 1972', 'Dow at 900', 'Unattractive', '6.5%', '8.6%'],
+  ].map(([a, b, c, d, f]) => `<tr><th scope="row">${a}<div class="muted small">${b}</div></th><td data-l="His verdict">${c}</td><td class="num" data-l="Stocks, a year"><strong>${d}</strong></td><td class="num" data-l="Inflation, a year">${f}</td></tr>`).join('')}</tbody></table></div>
+<p>After his last two warnings, stocks fell behind prices for ten years. But his caution in 1953 would have cost a lot, and so would his warning in 1959. He knew this. He called his own forecasts less useful than his plain advice: own both stocks and bonds, and never go below 25% or above 75% in either. That way a wrong reading cannot ruin you.</p>
+<h2 id="long">Expensive can last a long time</h2>
+<p>Another well-known yardstick divides stock prices by ten years of profits after inflation. It is called the CAPE ratio. It works, but only roughly:</p>
+<ul class="list"><li>After its peaks in 1999 and 2000, stocks lost 4.6% and 3.5% a year over the next ten years, after inflation.</li>
+<li>In 2011 it was also above its long-run average. Stocks then gained 11.4% a year.</li>
+<li>It has been above that average in almost every month since late 1988. Someone who waited for “normal” prices would have missed more than a third of a century.</li></ul>
+<p>So use this page to decide how much to expect and how much to hold. Do not use it to guess what happens next month.</p>
+<p class="note">Graham’s verdicts are from chapter 3 of the book, and the CAPE figures from Jason Zweig’s commentary on it (third edition, 2024). Returns of the S&amp;P 500 with dividends: Aswath Damodaran, NYU Stern. Inflation: Bureau of Labor Statistics.</p>`,
   items: [
     { key: 'ey', label: 'Earnings yield vs. high-grade bond yield', series: ['NCBEILQ027S', 'NFCPATAX', 'HQMCB10YR'], why: 'His basic price rule: a stock portfolio should earn at least as much on its price as good bonds pay.',
       calc: (D, date) => { const y = earningsYield(D, date), b = bond(D, date); if (!y || !b) return null; const gap = y.v - b.v;
@@ -55,9 +70,9 @@ export const GRAHAM_MARKET = {
       src: ['https://www.sec.gov/divisions/marketreg/r10b18faq0504.htm', 'SEC on Rule 10b-18'],
       calc: (D, date) => { const m = eq(D, date), b = bond(D, date), dv = m && avg(D, 'BOGZ1FA106121075Q', m.asOf, 4), ni = m && avg(D, 'NCBCEBQ027S', m.asOf, 4); if (!dv || !b || ni === null || ni === undefined) return null; const net = -ni / 1000 / m.v * 100, y = dv / 1000 / m.v * 100 + net, r = y / b.v * 100;
         return { value: `${Math.round(r)}%`, text: `${f2(y)}% paid out (${net < 0 ? 'new shares took back' : 'net buybacks'} ${f2(Math.abs(net))}%) vs. ${f2(b.v)}% bonds`, label: r >= 66.7 ? 'Reached' : 'Not reached', tone: r >= 66.7 ? 'on' : 'off', d: m.d }; } },
-    { key: 'ret', label: 'Rough long-run stock return, if valuations stay put', series: ['BOGZ1FA106121075Q', 'NCBEILQ027S', 'T10YIE', 'HQMCB10YR'], why: 'From Jason Zweig’s 2003 commentary on the book: add real profit growth of 1.5–2% a year, expected inflation and the dividend yield. Buybacks are not counted, so it may run low.',
-      calc: (D, date) => { const m = eq(D, date), b = bond(D, date), i = D.at('T10YIE', date), dv = m && avg(D, 'BOGZ1FA106121075Q', m.asOf, 4); if (!dv || !b || !i) return null; const y = dv / 1000 / m.v * 100, lo = 1.5 + i.v + y, mid = lo + 0.25;
-        return { value: `${f1(lo)}–${f1(lo + 0.5)}%`, text: `${f1(i.v)}% inflation, ${f1(y)}% dividends; bonds pay ${f1(b.v)}%`, label: mid >= b.v + 1 ? 'Beats bonds' : mid >= b.v ? 'About even' : 'Below bonds', tone: mid >= b.v + 1 ? 'on' : mid >= b.v ? 'neutral' : 'off', d: m.d }; } },
+    { key: 'ret', label: 'Rough long-run stock return, if valuations stay put', series: ['BOGZ1FA106121075Q', 'NCBEILQ027S', 'T10YIE', 'HQMCB10YR'], why: 'From Jason Zweig’s commentary in the 2024 edition: the dividend yield, plus 2.2% a year, which is how fast dividends have outgrown prices over half a century, plus expected inflation. Buybacks are not counted, so it may run low.',
+      calc: (D, date) => { const m = eq(D, date), b = bond(D, date), i = D.at('T10YIE', date), dv = m && avg(D, 'BOGZ1FA106121075Q', m.asOf, 4); if (!dv || !b || !i) return null; const y = dv / 1000 / m.v * 100, mid = 2.2 + i.v + y;
+        return { value: `${f1(mid)}%`, text: `${f1(i.v)}% inflation, ${f1(y)}% dividends; bonds pay ${f1(b.v)}%`, label: mid >= b.v + 1 ? 'Beats bonds' : mid >= b.v ? 'About even' : 'Below bonds', tone: mid >= b.v + 1 ? 'on' : mid >= b.v ? 'neutral' : 'off', d: m.d }; } },
     { key: 'boot', label: 'Where 5 years of gains came from', series: ['NCBEILQ027S', 'NFCPATAX'], why: 'When prices outrun profits, he said the market is lifting itself by its own bootstraps: opinion changed, not the businesses.',
       calc: (D, date) => { const m = eq(D, date), m0 = eq(D, back(date, 60)); const p = m && D.at('NFCPATAX', m.asOf), p0 = m0 && D.at('NFCPATAX', m0.asOf); if (!p || !p0) return null; const a = (m.v / m0.v - 1) * 100, b = (p.v / p0.v - 1) * 100;
         return { value: `${sg(a, 0)}% price`, text: `vs. ${sg(b, 0)}% profits`, label: a > b + 15 ? 'Opinion' : a < b - 15 ? 'Profits lead' : 'In step', tone: a > b + 15 ? 'off' : a < b - 15 ? 'on' : 'neutral', d: m.d }; } },

@@ -487,7 +487,7 @@ export async function allArticles(env, rpc) {
   let db = [];
   try { db = await rpc(env, 'tt_articles'); } catch (err) { db = []; }
   const seen = new Set(ARTICLES.map((a) => a.slug));
-  const merged = [...ARTICLES.map(({ slug, date, title, dek, tags }) => ({ slug, date, title, dek, tags })), ...(Array.isArray(db) ? db : []).filter((a) => !seen.has(a.slug))];
+  const merged = [...ARTICLES.map(({ slug, date, updated, title, dek, tags }) => ({ slug, date, updated, title, dek, tags })), ...(Array.isArray(db) ? db : []).filter((a) => !seen.has(a.slug))];
   return merged.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
