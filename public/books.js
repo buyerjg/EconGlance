@@ -630,7 +630,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'range', 'line', 'junk', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
@@ -730,11 +730,23 @@
       a[8] && earn > 0 ? para(a[8] > 1.05 * earn ? 'The price is ' + (a[8] / earn).toFixed(1) + ' times what today’s earnings are worth. The rest has to come from growth.' : a[8] >= 0.95 * earn ? 'The price and the value of today’s earnings are the same.' : 'The price is ' + pc((1 - a[8] / earn) * 100, 0) + ' below what today’s earnings are worth.') : earn <= 0 ? para('After its debt, today’s earnings leave nothing for the shareholders.') : null]);
   });
   tool('fret', function (f, out) {
-    var mv = val(f, 'mv', 0), ni = val(f, 'ni', 0), pay = Math.max(0, val(f, 'pay', 0)) / 100, g = val(f, 'g', 0), v = val(f, 'f', 1), h = Math.max(1, val(f, 'h', 50));
+    var mv = val(f, 'mv', 0), ni = val(f, 'ni', 0), pay = Math.max(0, val(f, 'pay', 0)) / 100, g = val(f, 'g', 0), use = Math.max(0, val(f, 'use', 0)) / 100, v = val(f, 'f', 1), h = Math.max(1, val(f, 'h', 50)), k = Math.max(1, val(f, 'k', 8));
     if (!(mv > 0) || !(ni > 0)) { put(out, [para('This needs a price and a profit.')]); return; }
-    var y = ni / mv * 100, a = y * pay, c = y * (1 - pay) * (pay <= 1 ? v : 1), fade = 72 / h, sum = a + g + c - fade;
-    put(out, [para(strong('About ' + pc(sum) + ' a year.'), sum >= 10 ? ' That beats what he expected from the whole market, 7% to 7.5% in 2020, by a good margin.' : sum >= 7.5 ? ' That is a little better than the 7% to 7.5% he expected from the whole market in 2020.' : ' An index fund may do as well. He expected 7% to 7.5% from the whole market in 2020.'),
-      table(['Where it comes from', 'A year'], [['Paid to you', pc(a)], ['Growth by itself', pc(g)], ['Profit kept and invested', pc(c)], ['Edge wearing off', pc(-fade)]]), pay > 1 ? para('It pays out more than it earns, so the third line is the cost of borrowing the difference.') : null]);
+    var y = ni / mv * 100, a = y * pay, left = 1 - pay - use, c = y * left * (left > 0 ? v : 1), fade = 72 / h, first = a + g + c - fade;
+    var part = g > 0 ? Math.min(1, Math.max(0, first / k)) : 1, g1 = g * part, sum = first - g + g1; // growth lifts the value of the company, not the price paid for it
+    put(out, [para(strong('About ' + pc(sum) + ' a year.'), sum >= k + 2 ? ' That beats the ' + pc(k, k % 1 ? 1 : 0) + ' you ask for, with room for error.' : sum >= k ? ' That is what you ask for, with no room for error.' : ' That is less than the ' + pc(k, k % 1 ? 1 : 0) + ' you ask for.'),
+      table(['Where it comes from', 'A year'], [['Paid to you', pc(a)], ['Growth by itself', pc(g1)], ['Rest of the profit, invested', pc(c)], ['Edge wearing off', pc(-fade)]]),
+      part < 0.995 ? para('You typed ' + pc(g) + ' growth. At this price it brings you only ' + pc(g1) + ', because the company grows from what it is worth, and that is less than what you pay.') : null,
+      left < 0 ? para('Payments and growth together cost more than the profit, so the third line is what it has to borrow.') : null]);
+  });
+  tool('trace', function (f, out) { // where did the profit go?
+    var p = val(f, 'p', 0), d = val(f, 'd', 0), c = val(f, 'c', 0), s = val(f, 's', 0), rest = p - d - c, m = function (x) { return (x < 0 ? '−' : '') + usd(Math.abs(x), 0) + 'M'; };
+    if (!(p > 0)) { put(out, [para('Type a profit.')]); return; }
+    var r = s > 0 ? rest / s : null, head, tail;
+    if (rest <= 0) { head = 'All of the profit can be seen.'; tail = ' It was paid out or is in the bank.'; }
+    else if (r === null) { head = m(rest) + ' went into a business that did not grow.'; tail = ' Find out what it bought. It may be takeovers, new plants that are not open yet, or profit that was never there.'; }
+    else { head = usd(r) + ' for each new dollar of sales.'; tail = r <= 0.75 ? ' The growth in sales explains it.' : r <= 1.5 ? ' That is a lot for most companies. See whether plants or takeovers explain it.' : ' Growth in sales does not explain this. Look for takeovers and large projects, and if you find neither, stay away.'; }
+    put(out, [para(strong(head), tail), table(['Where the profit went', ''], [['Profit', m(p)], ['Paid to owners', m(d)], ['Added to cash', m(c)], ['Must have been invested', m(rest)]])]);
   });
   tool('width', function (f, out) {
     var a = val(f, 'need', 0), b = val(f, 'move', 0);
