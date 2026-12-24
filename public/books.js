@@ -615,7 +615,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'range', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'range', 'line', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
@@ -738,6 +738,14 @@
     put(out, [para(strong(head), tail), table(['Your values', 'Per share', 'Price is below by'], V.map(function (x) { return [x[0], usd(x[1]), x[1] > px ? pc((1 - px / x[1]) * 100, 0) : 'No']; })),
       drop > 0 && m > 0 ? para(after >= px ? 'If the lowest value then fell by ' + pc(drop * 100, 0) + ', it would be ' + usd(after) + ', still no less than you paid.' : 'If the lowest value then fell by ' + pc(drop * 100, 0) + ', it would be ' + usd(after) + ', less than you paid.') : null,
       V.length > 1 && lo > 0 && hi / lo > 2 ? para('Your highest value is ' + (hi / lo).toFixed(1) + ' times the lowest. That shows how much nobody knows here, so trust the low one.') : null]);
+  });
+  tool('line', function (f, out) { // who is paid first: senior debt, junior debt, then the owners
+    var v = val(f, 'v', 0), s = val(f, 's', 0), j = val(f, 'j', 0), p = val(f, 'p', 0), m = function (x) { return usd(x, 0) + ' million'; }, n = function (x) { return Math.round(x).toLocaleString('en-US'); };
+    if (!(v >= 0) || !(s + j > 0)) { put(out, [para('Type a value and the debts.')]); return; }
+    var a = Math.min(v, s), b = Math.min(v - a, j), c = v - a - b, cj = j ? b / j * 100 : 0, part = function (x, y) { return y ? Math.round(x / y * 100) + ' cents' : '—'; };
+    put(out, [para(strong(c > 0 ? 'Everybody is paid, and the owners keep ' + m(c) + '.' : b > 0 ? 'The junior bonds decide this case. They get ' + Math.round(cj) + ' cents on the dollar.' : 'The money runs out before the junior bonds.'), c > 0 ? '' : ' The stock gets nothing.'),
+      table(['$ million', 'Owed', 'Paid', 'Per dollar'], [['Senior debt', n(s), n(a), part(a, s)], ['Junior debt', n(j), n(b), part(b, j)], ['Shareholders', '', n(c), '']]),
+      j && p > 0 ? para('At ' + p + ' cents the junior bonds ' + (cj > p ? 'would return ' + (cj / p).toFixed(1) + ' times your money. They break even if the business is worth ' + m(s + j * p / 100) + '.' : 'cost more than they would get. The business would have to be worth ' + m(s + j * p / 100) + ' for you to break even.') + ' The process often takes two or three years, and its lawyers are paid first.') : null]);
   });
   tool('steady', function (f, out) {
     var r = val(f, 'r', 0) / 100, q = val(f, 'q', 0) / 100, n = Math.round(Math.min(60, Math.max(2, val(f, 'n', 10)))), z = Math.min(100, Math.max(0, val(f, 'z', 0))) / 100;
