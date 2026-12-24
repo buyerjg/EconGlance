@@ -532,6 +532,15 @@
       para(b < 6 ? 'Under six months is thin. Build cash first. It is the one thing that keeps you from selling at the bottom.' : 'Crises often cost people their job and half the value of their stocks at the same time, so the last line is the one to watch.', owe > 0 ? ' For comparison, the US government owes ' + f.dataset.us + '% of its yearly revenue.' : '')]);
   });
 
+  tool('sure', function (f, out) {
+    var g = val(f, 'gain', 0), l = val(f, 'loss', 0), p = Math.min(100, Math.max(0, val(f, 'p', 0))), all = val(f, 'all', 0);
+    if (!(g > 0) || !(l > 0)) { put(out, [para('Type what you can win and what you can lose.')]); return; }
+    var need = 100 * l / (g + l), q = p * 0.75, avg = function (x) { return x / 100 * g - (1 - x / 100) * l; }, part = all > 0 ? l / all * 100 : 0;
+    put(out, [para(strong(p <= need ? 'The odds are against you.' : q <= need ? 'It only works if you are as sure as you think.' : 'The odds are on your side, even if your chance is a quarter too high.'), ' You have to be right more than ' + pc(need, 0) + ' of the time just to break even.'),
+      table(['', 'As you see it', 'If that is a quarter too high'], [['Chance of being right', pc(p, 0), pc(q, 0)], ['Average result', usd(avg(p), 0), usd(avg(q), 0)]]),
+      part > 0 ? para(part >= 100 ? 'Being wrong once would take all your savings. No odds are good enough for that.' : part >= 20 ? 'Being wrong once would cost you ' + pc(part, 0) + ' of your savings, and ' + pc((1 - Math.pow(1 - part / 100, 3)) * 100, 0) + ' if it happened three times in a row. Make it smaller, whatever the odds say.' : 'Being wrong once would cost you ' + pc(part, part < 1 ? 1 : 0) + ' of your savings.') : null]);
+  });
+
   // ---------- Bengen ----------
   tool('retire', function (f) {
     var out = outside('retire'), H = JSON.parse(document.getElementById('retire-data').textContent), save = val(f, 'save', 0), take = val(f, 'take', 0);
@@ -630,7 +639,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });
