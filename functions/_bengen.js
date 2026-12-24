@@ -48,6 +48,19 @@ export function cushion(i, o, cash) {
   }
   return true;
 }
+// Highest first-year rate over 30 years when the share in stocks changes: s(k) is the % in stocks in year k+1.
+// Also the cut in year 11 (in %) if the first ten years pay out e more than that rate.
+export function glide(i, s, e = 0) {
+  let a = 1, b = 0, c = 0, p = 1;
+  for (let k = 0; k < 30; k++) {
+    const h = HIST[i + k], x = s(k), r = 1 + (x * h[1] + (100 - x) * h[2]) / 1e4, early = k < 10;
+    if (early) b += p / 2; else c += p / 2;
+    b *= r; c *= r; a *= r; p *= 1 + h[4] / 100;
+    if (early) b += p / 2; else c += p / 2;
+  }
+  const later = (b + c - b * (1 + e)) / c;
+  return { w: 100 * a / (b + c), cut: 100 * (1 - later / (1 + e)) };
+}
 const starts = (n) => HIST.length - n + 1;
 export const all = (o) => Array.from({ length: starts(o.n) }, (_, i) => ({ y: HIST[i][0], w: best(i, o) }));
 const mid = (xs) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -68,7 +81,10 @@ export function retireChart(R, w) {
 
 const p1 = (v) => `${v.toFixed(1)}%`, usd = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 
+const PATHS = [['60% all the way', () => 60], ['From 60% up to 89%', (k) => 60 + k], ['75% all the way', () => 75], ['From 45% up to 74%', (k) => 45 + k], ['From 75% down to 46%', (k) => 75 - k]];
+const EARLY = [5, 10, 15, 20];
 export async function bengenRule(env, url) {
+  const G = Array.from({ length: starts(30) }, (_, i) => i), beat = G.filter((i) => glide(i, PATHS[1][1]).w > glide(i, PATHS[0][1]).w).length;
   const o = { w: 4, n: 30, s: 60, c: 0, fee: 0 }, R = all(o), N = R.length, first = HIST[0][0], last = HIST[HIST.length - 1][0];
   let tips = null;
   try { const x = await rpc(env, 'tt_obs', { p_ids: ['DFII10'], p_start: new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10), p_monthly: false }); const q = (x.DFII10 || []).slice(-1)[0]; if (q) tips = { d: q[0], v: +q[1] }; } catch (err) { tips = null; }
@@ -140,6 +156,13 @@ ${grid}
 <p>The same for 30 years, with fees:</p>
 <div class="table-wrap"><table><thead><tr><th>Fees a year</th>${fees.map((f) => `<th class="num">${f}%</th>`).join('')}</tr></thead><tbody>${line('Never failed', fees.map((fee) => p1(low({ fee }).w)))}</tbody></table></div>
 <p>If an adviser and funds take 1% a year between them, that comes out of your spending: see the <a href="/playbooks/bogle-cost-calculator">cost calculator</a>.</p>
+<h2 id="path">Should the plan change as you get older?</h2>
+<p>Two ideas come up often. The first is to change how much you hold in stocks. Bengen likes adding one point of stocks every year, and calls the higher rate it allows a free lunch. In our data, going from 60% to 89% did beat staying at 60% in ${beat} of ${G.length} retirements. But that retiree also owned more stocks. Compare plans with the same average, and the lunch is gone.</p>
+<div class="table-wrap"><table class="playbook tw-4 tw-3"><thead><tr><th>In stocks</th><th>Never failed</th><th>Middle retiree</th></tr></thead><tbody>${PATHS.map(([n, f]) => { const r = G.map((i) => glide(i, f).w); return `<tr><th scope="row">${n}</th><td data-l="Never failed">${p1(Math.min(...r))}</td><td data-l="Middle retiree">${p1(mid(r))}</td></tr>`; }).join('')}</tbody></table></div>
+<p>So pick a share you can live with and do not worry about the path. The one real case for starting low and going up is your own nerves: a crash in the first years does the most harm, and fewer stocks make it easier to sit through.</p>
+<p>The second idea is to spend more while you are young enough to travel, and less later. It works, and it has a price. This is how much a typical retiree has to cut in year 11 after ten years of spending more than the plan allows:</p>
+<div class="table-wrap"><table class="narrow-table"><thead><tr><th>Extra in years 1–10</th>${EARLY.map((x) => `<th class="num">${x}%</th>`).join('')}</tr></thead><tbody><tr><th scope="row">Cut in year 11</th>${EARLY.map((x) => `<td class="num">${Math.round(mid(G.map((i) => glide(i, () => 60, x / 100).cut)))}%</td>`).join('')}</tr></tbody></table></div>
+<p>Bengen’s own figures are almost the same: 15% extra now means a cut of 27% or more later. A cut that size is fine if it was only ever travel money. Decide which spending it is before you begin.</p>
 <h2 id="cushion">Does a cash cushion help?</h2>
 <p>Many retirees keep two or three years of spending in cash and live on it after a market fall, so that they never sell stocks at the bottom. We tested it on all ${N} retirements. In a year that the 60/40 mix was worth less than on day one, the money came from Treasury bills until they were gone.</p>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Cash held aside</th><th class="num">Never failed</th><th class="num">Take 5%</th></tr></thead><tbody>${[[0, 'None'], [2, 'Two years'], [3, 'Three years']].map(([y, t]) => `<tr><th scope="row">${t}</th><td class="num"><strong>${p1(safest(y))}</strong></td><td class="num">${R.filter((r) => cushion(r.y - first, { ...o, w: 5 }, y * 5)).length} of ${N}</td></tr>`).join('')}</tbody></table></div>

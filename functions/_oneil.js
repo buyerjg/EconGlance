@@ -41,6 +41,14 @@ export async function oneilShort(env, url) {
 <p>When a leader does break, it can fall further than anybody expects. These were among the most admired stocks of their day:</p>
 <div class="table-wrap"><table><thead><tr><th>Stock</th><th class="num">Years</th><th class="num">Fell by</th></tr></thead><tbody>${FALLS.map(([a, b, c]) => `<tr><th scope="row">${a}</th>${num(b)}${num(c)}</tr>`).join('')}</tbody></table></div>
 <p>The list is useful even if you never sell short. It is what a former favorite can do to you if you keep it because it is “already down a lot”. Shares that had halved fell by another 80%.</p>
+<h2 id="charts">What his model charts show</h2>
+<p>More than half of the book is charts: about 120 famous declines from 1966 to 2004, with his notes on them. They are hand-picked, so they say nothing about your odds. But three things keep coming back, and they help owners as much as sellers.</p>
+<ul>
+<li><strong>The last rise is a quiet one.</strong> The stock reaches a new high, or climbs back toward it, while fewer shares trade than usual. The busiest weeks are the ones in which it falls. Large funds are using the good days to sell.</li>
+<li><strong>The obvious moment is a trap.</strong> On more than a dozen charts he marks the first drop below an earlier low as too early. Everybody was watching that line. The price dipped under it, jumped back and scared off the new short sellers. The long slide began weeks later.</li>
+<li><strong>He takes his money at an old low.</strong> EMC fell to about $25 in the spring of 2001, just under a low from 1999. Then it rose to about $45 before it fell again.</li>
+</ul>
+<p>Look at the names, too. Home Depot and Nike are there for 1984, Adobe for 1987, Oracle for 1990 and Netflix for 2004. All five later rose far above the price they had fallen from. JDS Uniphase, CMGI and Krispy Kreme never got back to theirs. A chart like this is about the next few months. Whether a company is worth keeping is another question, and only its business can answer it.</p>
 <h2 id="owner">If you own the stock instead</h2>
 <ul><li><strong>Sell at a small loss.</strong> He cuts every loser at 7% to 8% below the price he paid. That rule fits people who buy on price moves. If you buy on value, read what <a href="/playbooks/klarman-margin-of-safety#faq">Klarman says about it</a> first.</li><li><strong>Do not buy more because it fell.</strong> The question is whether you would buy it today for the first time.</li><li><strong>Look at the whole market.</strong> Our <a href="/playbooks/marks-market-temperature">market temperature</a> page asks the questions that matter near a top.</li></ul>
 ${faqHtml(faq)}

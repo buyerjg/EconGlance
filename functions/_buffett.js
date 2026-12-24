@@ -324,6 +324,8 @@ const CASES = [
   ['Wells Fargo, 1990', '$290 million for 10% of the bank, less than five times its yearly profit.', 'He worked out a bad case first: a tenth of all loans go wrong and lose 30%. The bank would about break even that year. He could live with that.'],
   ['USAir, 1989', '$358 million in preferred stock. Five years later he had written off 75% of it.', 'He had trusted a good history and missed that its costs were too high. The money came back in the end, and he still called it a mistake.'],
 ];
+// Berkshire's stocks at year-end: largest one and five largest, % of all its stocks (annual reports 1977-2021)
+const CONC = [['1977', 'GEICO', 24, 65], ['1982', 'GEICO', 33, 78], ['1987', 'Capital Cities/ABC', 49, 100], ['1991', 'Coca-Cola', 42, 90], ['1996', 'Coca-Cola', 43, 85], ['2001', 'Coca-Cola', 33, 74], ['2006', 'Coca-Cola', 16, 59], ['2011', 'Coca-Cola', 18, 63], ['2016', 'Wells Fargo', 22, 62], ['2021', 'Apple', 46, 76]];
 export function berkshireStudy(d) {
   const by = new Map();
   for (const h of (d.holdings || [])) if (!h.put_call) { const k = companyName(h.issuer); by.set(k, (by.get(k) || 0) + (+h.pct || 0)); }
@@ -338,6 +340,11 @@ export function berkshireStudy(d) {
 <li><strong>The list tells you what, not why.</strong> It is up to 45 days old when it comes out, and it does not say who chose each stock or what would make them sell. If you cannot write down your own reason, you will not know what to do when the price drops.</li>
 <li><strong>He told most people not to try.</strong> For anyone who does not enjoy studying companies, his advice was a low-cost index fund, bought a little at a time.</li>
 </ul>
+<h2 id="concentration">Was it always this concentrated?</h2>
+<p>Often even more. At the end of 1980 the list had 18 names, among them ordinary metal and food companies. The list for the end of 1987 showed three. At every year-end from 1981 through 2003 the largest stock was 29% or more of the total.</p>
+<div class="table-wrap"><table class="playbook tw-4 tw-3"><thead><tr><th>Year-end</th><th>Largest stock</th><th>Five largest</th></tr></thead><tbody>${CONC.map(([y, n, a1, a5]) => `<tr><th scope="row">${y}</th><td data-l="Largest stock">${n}, ${a1}%</td><td data-l="Five largest">${a5}%</td></tr>`).join('')}${top.length ? `<tr><th scope="row">Latest</th><td data-l="Largest stock">${e(top[0][0].replace(/,? (Inc|Corp|Co|Ltd|PLC)\.?$/i, ''))}, ${top[0][1].toFixed(0)}%</td><td data-l="Five largest">${five.toFixed(0)}%</td></tr>` : ''}</tbody></table></div>
+<p>Most of that came from holding, not from betting big again and again. American Express and Coca-Cola cost Berkshire $1.3 billion each, almost all of it spent by 1995. By the end of 2021 they were worth $24.8 billion and $23.7 billion. The other side of holding on is Wells Fargo. It was the largest stock from 2012 through 2017, and by the end of 2020 it was no longer on the list of main holdings.</p>
+<p class="note">Shares of Berkshire’s stocks alone, at year-end prices, worked out from its annual reports for 1977 to 2021. The last line uses the latest 13F filing, which leaves out foreign stocks such as the Japanese trading companies.</p>
 <h2 id="cases">Seven purchases that show how Buffett thought</h2>
 <div class="table-wrap"><table class="cases"><thead><tr><th>Purchase</th><th>What he paid</th><th>What to learn from it</th></tr></thead><tbody>${CASES.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>
 <h2 id="record">How he kept score, and how you can</h2>

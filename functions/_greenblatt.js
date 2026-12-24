@@ -59,6 +59,9 @@ ${table(M.top.slice(0, 30))}
 <p>Expect to dislike the list. These companies rank high because investors are worried about them, and some of the worries are right. In his tests only 50% to 60% of the stocks beat the market. The profit came from the average of many. “Unusual year?” marks an operating profit that jumped by more than 50% in one year, or a price under five times earnings. Look there first for a one-time gain.</p>
 <h2 id="big">The top 20 above $10 billion</h2>
 ${table(M.big.slice(0, 20))}
+<h2 id="why">Why these two numbers</h2>
+<p>Greenblatt explains it to his son with two shops. Each costs $400,000 to open. The gum shop earns $200,000 a year and the broccoli shop earns $10,000. That is a 50% return on capital against 2.5%. Every new gum shop makes the owner richer. Every new broccoli shop loses to a government bond, so the owner would do better to stop building. That is the first number, and it tells you whether growth is worth having.</p>
+<p>The second number is about you, not the shop. If a share of the gum business earns $1.20 and costs $12, you earn 10% on your price. At $6 you earn 20% from exactly the same shops. Prices offer you such chances more often than you might think. Greenblatt opens his course by asking students to name any large company, then reads out its highest and lowest price of the past year. The gap is nearly always huge, and no large business doubles or halves in value every year.</p>
 <h2 id="run">How to run it</h2>
 <ol>
 <li><strong>Own 20 to 30 of them.</strong> Last year’s profit is a poor guide to one company and a decent guide to thirty.</li>
