@@ -133,6 +133,10 @@ export function returnFor(p, mv, n = 10) {
   for (let i = 0; i < 60; i++) { const q = (lo + hi) / 2; if (at(q) > mv) lo = q; else hi = q; }
   return lo;
 }
+// Operating margin that makes the business worth mv with growth p.g for n years (value rises in a straight line with the margin).
+export function marginFor(p, mv, n = 10) { const a = worth({ ...p, m: 0 }, n), b = worth({ ...p, m: 10 }, n); return b > a ? (10 * (mv - a)) / (b - a) : null; }
+// Margin new sales must earn before growth adds any value: their threshold margin, for the added sales alone.
+export const breakEven = (p) => (Math.max(0, p.fix + p.wc) * (p.k - p.inf)) / 100 / (1 - p.t / 100) / (1 + p.k / 100);
 // Years of growth at p.g that the price needs: their market-implied forecast period.
 export function yearsFor(p, mv, max = 40) { for (let n = 1; n <= max; n++) if (worth(p, n) >= mv) return n; return null; }
 export const pace = (v, k) => { const a = last(v, k + 1), b = last(v); return a > 0 && b > 0 ? 100 * ((b / a) ** (1 / k) - 1) : null; };

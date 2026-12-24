@@ -610,10 +610,20 @@
     var W = C.reduce(function (a, c) { return a + c.w; }, 0), avg = W ? C.reduce(function (a, c) { return a + c.w * c.v; }, 0) / W : null, mid = C[1], need = null, yrs = null, i;
     if (mid.m > 0 && worthOf(p, 20, mid.m, n) > worthOf(p, 0, mid.m, n) && worthOf(p, 60, mid.m, n) > px && worthOf(p, -30, mid.m, n) < px) { var lo = -30, hi = 60; for (i = 0; i < 60; i++) { var q = (lo + hi) / 2; if (worthOf(p, q, mid.m, n) < px) lo = q; else hi = q; } need = hi; }
     for (i = 1; i <= 40; i++) if (worthOf(p, mid.g, mid.m, i) >= px) { yrs = i; break; }
-    var d = avg === null ? 0 : avg / px - 1;
+    var d = avg === null ? 0 : avg / px - 1, wait = Math.min(10, Math.max(1, val(f, 'wait', 2))), pays = avg > 0 ? 100 * ((1 + p.k / 100) * Math.pow(avg / px, 1 / wait) - 1) : null;
     put(out, [avg === null ? null : para(strong('Your three cases average ' + usd(avg) + ' a share. '), Math.abs(d) < 0.1 ? 'That is about the price, so there is nothing here for you.' : d > 0 ? 'That is ' + pc(d * 100, 0) + ' above the price of ' + usd(px) + '.' : 'That is ' + pc(-d * 100, 0) + ' below the price of ' + usd(px) + '.', Math.abs(W - 100) > 0.5 && W ? ' (Your chances add up to ' + pc(W, 0) + ', so we scaled them to 100%.)' : ''),
       table(['Case', 'Growth', 'Margin', 'Chance', 'Worth'], C.map(function (c) { return [c.name, pc(c.g), pc(c.m), W ? pc(c.w / W * 100, 0) : '—', usd(c.v)]; })),
-      para(strong('What the price needs: '), need !== null ? 'growth of ' + pc(need) + ' a year for ' + n + ' year' + (n === 1 ? '' : 's') + ' at your middle margin. ' : 'no growth rate fits it at your middle margin. ', yrs ? 'At your middle growth it takes ' + yrs + ' year' + (yrs === 1 ? '' : 's') + '.' : 'At your middle growth even 40 years are not enough.')]);
+      para(strong('What the price needs: '), need !== null ? 'growth of ' + pc(need) + ' a year for ' + n + ' year' + (n === 1 ? '' : 's') + ' at your middle margin. ' : 'no growth rate fits it at your middle margin. ', yrs ? 'At your middle growth it takes ' + yrs + ' year' + (yrs === 1 ? '' : 's') + '.' : 'At your middle growth even 40 years are not enough.'),
+      pays !== null && Math.abs(d) >= 0.1 ? para(strong('If the price moves to your average within ' + wait + ' year' + (wait === 1 ? '' : 's') + ', '), pays >= 0 ? 'you earn about ' + pc(pays) + ' a year. The longer it takes, the closer you get to the ' + pc(p.k) + ' that everybody asks for.' : 'you lose about ' + pc(-pays) + ' a year.') : null]);
+  });
+
+  tool('dealcheck', function (f, out) { // value of the savings against the premium, and the share of the buyer's value at stake if they never come
+    var pr = Math.max(0, val(f, 'prem', 0)), k = Math.max(1, val(f, 'k', 8)), syn = Math.max(0, val(f, 'syn', 0)) * (1 - val(f, 't', 0) / 100) / (k / 100), mv = val(f, 'mv', 0), paid = val(f, 'paid', 0), stock = f.elements.how.value === 'stock';
+    if (!(mv > 0) || !(paid > 0)) { put(out, [para('Type the value of the buyer and the price paid.')]); return; }
+    var big = function (x) { return Math.abs(x) >= 1000 ? usd(x / 1000, 2) + ' billion' : usd(x, 0) + ' million'; }, risk = 100 * pr / (stock ? mv + paid : mv), gain = syn - pr, own = mv / (mv + paid);
+    put(out, [para(strong(gain >= 0 ? 'The savings are worth ' + big(gain) + ' more than the extra price.' : 'The savings are worth ' + big(-gain) + ' less than the extra price.'), gain >= 0 ? ' The deal makes sense, if they arrive in full.' : ' Even if they all arrive, the buyer pays too much.'),
+      table(['', ''], [['Savings after tax, for ever', big(syn)], ['Extra price paid', big(pr)], ['At stake for the buyer’s owners', pc(risk)]]),
+      para(stock ? 'If no savings come, a share of the buyer loses about ' + pc(risk) + '. The owners of the other company carry ' + pc(100 * (1 - own), 0) + ' of the risk, because they now own that part of the whole.' : 'If no savings come, a share of the buyer loses about ' + pc(risk) + '. With cash its owners carry all of the risk and keep all of the gain.')]);
   });
 
   // ---------- Peters ----------
