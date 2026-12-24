@@ -94,7 +94,7 @@ def scf(year):
     print('scf', z.namelist())
     rd = csv.DictReader(io.StringIO(z.read(z.namelist()[0]).decode('latin-1')))
     cols = {c.upper(): c for c in rd.fieldnames}
-    want = ['AGE', 'WGT', 'NETWORTH', 'RETQLIQ', 'INCOME', 'ASSET', 'DEBT', 'HOMEEQ', 'FIN', 'LIQ']
+    want = ['AGE', 'WGT', 'NETWORTH', 'RETQLIQ', 'INCOME', 'ASSET', 'DEBT', 'HOMEEQ', 'FIN', 'LIQ', 'OCCAT1', 'EDCL', 'SAVED', 'VEHIC', 'HOUSES', 'MRTHEL', 'EQUITY']
     print('missing', [w for w in want if w not in cols])
     recs = [{w: float(r[cols[w]]) for w in want if w in cols} for r in rd]
     print(len(recs), 'records')
@@ -129,7 +129,41 @@ def scf(year):
     for a in range(22, 81, 1):
         g = [r for r in recs if a - 2 <= r['AGE'] <= a + 2]
         res['byAge'][a] = {'nw': wpct([(r['NETWORTH'], r['WGT']) for r in g], [25, 50, 75, 90]), 'ret': wpct([(r['RETQLIQ'], r['WGT']) for r in g], [25, 50, 75, 90])}
+    res['rule'] = scf_rule(recs, wpct)
     return res
+
+
+def scf_rule(recs, wpct):
+    """The Millionaire Next Door (1996) checked against today's families: age x income / 10, and what
+    millionaires look like. $50,000 and $1 million of 1996 are about $102,500 and $2.05 million of 2025 (CPI)."""
+    def share(g, f):
+        tw = sum(r['WGT'] for r in g)
+        return round(sum(r['WGT'] for r in g if f(r)) / tw * 100, 1) if tw else None
+
+    def med(g, f):
+        x = sorted((f(r), r['WGT']) for r in g)
+        half, acc = sum(w for _, w in x) / 2, 0
+        for v, w in x:
+            acc += w
+            if acc >= half: return round(v, 3)
+
+    ratio = lambda r: r['NETWORTH'] / (r['AGE'] * r['INCOME'] / 10)
+    out = {'fit': {}, 'rich': {}}
+    base = [r for r in recs if 25 <= r['AGE'] <= 65 and r['INCOME'] >= 102500]
+    mid = [r for r in recs if 25 <= r['AGE'] <= 65 and 50000 <= r['INCOME'] < 102500]
+    cuts = {'all': base, 'mid': mid, '25-34': [r for r in base if r['AGE'] < 35], '35-44': [r for r in base if 35 <= r['AGE'] < 45], '45-54': [r for r in base if 45 <= r['AGE'] < 55], '55-65': [r for r in base if r['AGE'] >= 55],
+            'employee': [r for r in base if r['OCCAT1'] == 1], 'self': [r for r in base if r['OCCAT1'] == 2],
+            'college': [r for r in base if r['EDCL'] == 4], 'nocollege': [r for r in base if r['EDCL'] < 4],
+            'saved': [r for r in base if r['SAVED'] == 1], 'notsaved': [r for r in base if r['SAVED'] == 0],
+            'mort2': [r for r in base if r['MRTHEL'] > 2 * r['INCOME']], 'mortok': [r for r in base if 0 < r['MRTHEL'] <= 2 * r['INCOME']]}
+    for k, g in cuts.items():
+        out['fit'][k] = {'n': len(g) // 5, 'share': share(recs, lambda r: False) if not g else round(sum(r['WGT'] for r in g) / sum(r['WGT'] for r in recs) * 100, 1), 'med': med(g, ratio), 'top': share(g, lambda r: ratio(r) >= 2), 'ok': share(g, lambda r: ratio(r) >= 1), 'low': share(g, lambda r: ratio(r) <= 0.5)}
+        print('rule', k, out['fit'][k])
+    for k, lo, hi in (('rich', 2.05e6, 1e18), ('mil', 1e6, 1e18), ('mid', 1e5, 1e6)):
+        g = [r for r in recs if lo <= r['NETWORTH'] < hi]; w = [r for r in g if r['OCCAT1'] in (1, 2)]
+        out['rich'][k] = {'n': len(g) // 5, 'share': round(sum(r['WGT'] for r in g) / sum(r['WGT'] for r in recs) * 100, 1), 'age': med(g, lambda r: r['AGE']), 'self': share(w, lambda r: r['OCCAT1'] == 2), 'notworking': share(g, lambda r: r['OCCAT1'] not in (1, 2)), 'college': share(g, lambda r: r['EDCL'] == 4), 'income': med(g, lambda r: r['INCOME']), 'incshare': med(g, lambda r: r['INCOME'] / r['NETWORTH'] * 100), 'cars': med(g, lambda r: r['VEHIC']), 'carshare': med(g, lambda r: r['VEHIC'] / r['NETWORTH'] * 100), 'home': med(g, lambda r: r['HOUSES']), 'homeshare': med(g, lambda r: r['HOMEEQ'] / r['NETWORTH'] * 100), 'mort': share(g, lambda r: r['MRTHEL'] > 0), 'saved': share(g, lambda r: r['SAVED'] == 1), 'stocks': share(g, lambda r: r['EQUITY'] > 0)}
+        print('rich', k, out['rich'][k])
+    return out
 
 
 def fmr(fy):
