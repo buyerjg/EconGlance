@@ -537,6 +537,30 @@
       table(['Choice', 'Return a year', 'Clears the hurdle?'], rows.map(function (r) { return [r[0], pc(r[1]), r[1] >= h ? 'Yes' : 'No']; }))]);
   });
 
+  // ---------- Munger ----------
+  function irr(cost, flows) { // yearly return that makes the later payments worth the cost, percent
+    var worth = function (y) { return flows.reduce(function (a, c, i) { return a + c / Math.pow(1 + y, i + 1); }, 0); }, lo = -0.99, hi = 20;
+    for (var i = 0; i < 100; i++) { var m = (lo + hi) / 2; if (worth(m) > cost) lo = m; else hi = m; }
+    return lo * 100;
+  }
+  tool('loom', function (f, out) {
+    var c = val(f, 'c', 0), s = val(f, 's', 0), n = Math.min(60, Math.max(1, Math.round(val(f, 'n', 20)))), k = Math.max(0, Math.round(val(f, 'k', 2))), q = Math.min(100, Math.max(0, val(f, 'q', 0))) / 100;
+    if (!(c > 0) || !(s > 0)) { put(out, [para('Fill in the cost and the yearly saving.')]); return; }
+    var all = [], mine = [], sum = 0;
+    for (var i = 1; i <= n; i++) { all.push(s); mine.push(i <= k ? s : s * q); sum += mine[i - 1]; }
+    var a = irr(c, all), b = irr(c, mine), d0 = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); }, show = function (v) { return v < -95 ? 'Almost everything lost' : (v < 0 ? '−' : '') + pc(Math.abs(v)); };
+    put(out, [para(strong(sum < c ? 'You never get the money back.' : b < 6 ? 'It works, and you hardly earn anything.' : b < a - 3 ? 'You keep part of it.' : 'You keep the savings.'), ' The sales pitch says it pays for itself in ' + (c / s).toFixed(1) + ' years. ' + (s * n - sum < 1 ? 'All ' + d0(sum) + ' saved over ' + n + ' years stays with you.' : 'Of the ' + d0(s * n) + ' saved over ' + n + ' years, you keep ' + d0(sum) + ' and your customers get ' + d0(s * n - sum) + '.')),
+      table(['', 'Return a year'], [['If you kept all of it', show(a)], ['After rivals have it too', show(b)]])]);
+  });
+  tool('earns', function (f, out) {
+    var g = val(f, 'r', 0) / 100, keep = Math.min(100, Math.max(0, val(f, 'keep', 100))) / 100, p = val(f, 'p', 0), q = val(f, 'q', 0), n = Math.min(60, Math.max(1, Math.round(val(f, 'n', 20)))), b = 1, flows = [];
+    if (!(p > 0) || !(q >= 0)) { put(out, [para('Fill in both prices.')]); return; }
+    for (var i = 1; i <= n; i++) { flows.push(b * g * (1 - keep)); b *= 1 + g * keep; }
+    flows[n - 1] += b * q;
+    var y = irr(p, flows), sum = flows.reduce(function (a, x) { return a + x; }, 0);
+    put(out, [para(strong('You earn about ' + (y < 0 ? '−' : '') + pc(Math.abs(y)) + ' a year.'), ' The business earns ' + pc(g * 100, 0) + ' on its capital. Each dollar you put in turns into $' + (sum / p).toFixed(2) + ' over ' + n + ' years' + (keep < 1 ? ', dividends included.' : '.'), g * 100 - y > 3 ? ' The price you paid, or profits it could not put back to work, took the rest.' : y - g * 100 > 3 ? ' The low price did more for you than the business did. Wait longer and that fades.' : '')]);
+  });
+
   // ---------- Dalio ----------
   tool('debt', function (f, out) {
     var o = { d: +f.dataset.d, p: +f.dataset.p, s: Math.max(-60, val(f, 's', 0)), t: Math.max(-60, val(f, 't', 0)), i: val(f, 'i', 0), g: val(f, 'infl', 0) + val(f, 'real', 0), n: 20 };
@@ -666,7 +690,7 @@
       table(['$ million', 'Bad year', 'Now', 'Good year'], [row('Sales', function (c) { return mil(c.s); }), row('Moves with volume', function (c) { return mil(c.v); }), row('Fixed', function () { return mil(x); }), row('Operating profit', function (c) { return mil(c.op); })]),
       each ? para('After 21% tax, the good year at ' + m + ' times profit comes to about ' + usd(each) + ' a share.') : null]);
   });
-  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure', 'strip', 'uses'].forEach(function (k) { // example buttons: values in the order of the form fields
+  ['merger', 'parts', 'leaps', 'short', 'owner', 'width', 'fret', 'trace', 'range', 'line', 'junk', 'premium', 'sure', 'strip', 'uses', 'loom', 'earns'].forEach(function (k) { // example buttons: values in the order of the form fields
     document.querySelectorAll('[data-' + k + ']').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = b.form || document.querySelector('[data-tool="' + k + '"]'), a = b.dataset[k].split('|'), els = [].filter.call(f.elements, function (x) { return x.name; });

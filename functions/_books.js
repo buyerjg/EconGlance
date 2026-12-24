@@ -54,6 +54,7 @@ export const unavailable = (title) => html(page({ title: `${title} | ${SITE_NAME
 export const netCashPerShare = (r) => (r.fin || !has(r.ltd) || !(has(r.cash) || has(r.secs)) || !r.sh ? null : ((r.cash || 0) + (r.secs || 0) - r.ltd) / r.sh);
 export const years = (r) => `${r.n} fiscal year${r.n === 1 ? '' : 's'}`;
 
+export const BOOKS_JS = '<script src="/books.js?v=27" defer></script>';
 export function bookPage(url, { slug, who, name, title, description, body, faq, js = true }) {
   const path = `/playbooks/${slug}`;
   return html(page({
@@ -61,7 +62,7 @@ export function bookPage(url, { slug, who, name, title, description, body, faq, 
     body: `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · ${e(who)}</p>\n${body}`,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], [name, path]],
-    scripts: js ? '<script src="/books.js?v=26" defer></script>' : '',
+    scripts: js ? BOOKS_JS : '',
   }), { maxAge: 3600 });
 }
 // A number box for a calculator form.

@@ -5,6 +5,7 @@ import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
 import { TICKER, companyName, companyLink } from './_fin.js';
 import { SRC, twins } from './_modern.js';
+import { BOOKS_JS, field, mil } from './_books.js';
 
 const has = (v) => v !== null && v !== undefined;
 const p0 = (v) => (has(v) ? `${v.toFixed(0)}%` : '—');
@@ -118,6 +119,9 @@ ${x.cps ? `<h3>What would you have to believe at today’s price?</h3>
     ['What is return on capital here?', 'Net income divided by shareholders’ equity plus long-term debt, at the balance-sheet date nearest the fiscal year-end. Heavy buybacks shrink equity and push the figure up, so treat very high numbers with care.'],
     ['Is a company that passes a good buy?', 'Only at the right price. Munger warned that great companies become bad investments when everyone agrees they are great, as happened in the early 1970s. Use the growth columns: if the price needs far more growth than the company has managed, someone is likely to be disappointed.'],
   ];
+  // Coca-Cola since his 1996 talk: $125 billion then, by his figure; the share price of $52.63 at the end of 1996 is before the 2-for-1 split of 2012.
+  const ko = rows.find((r) => r.ticker === 'KO'), koV = ko && ko.px && ko.shares ? (ko.px * ko.shares) / 1e6 : null, koY = period ? (new Date(period) - new Date('1996-07-20')) / 31557600000 : null;
+  const cagr = (a, b, n) => 100 * (Math.pow(b / a, 1 / n) - 1), koG = koV && koY ? cagr(125000, koV, koY) : null, koS = ko && ko.px && koY ? cagr(26.315, ko.px, koY - 0.45) : null, koLeft = period ? 2034.5 - +period.slice(0, 4) - (+period.slice(5, 7)) / 12 : null;
   const body = `<p class="crumbs"><a href="/playbooks">Investor playbooks</a> · Charlie Munger</p>
 <h1>The Munger stock screen: ${pass.length} US companies pass six tests of a great business</h1>
 <p class="lede">Charlie Munger, Warren Buffett’s partner, wanted to own a few excellent businesses and then leave them alone. We turned his description of an excellent business into six tests and ran them on ten years of SEC filings from ${n.toLocaleString('en-US')} companies.</p>
@@ -133,7 +137,22 @@ ${check}
 <p>The ideas behind the six tests are not tied to any decade. Company accounts are. Two adjustments make them fit companies that invest in research and pay in shares.</p>
 ${twins(changes, 'Test above', 'Adjusted for today')}
 <p>${strict.length} companies pass all six after these changes, against ${pass.length} before.${out.length ? ` ${out.length === 1 ? 'One drops' : `${out.length} drop`} out: ${link(out.slice(0, 30))}${out.length > 30 ? ` and ${out.length - 30} more` : ''}.` : ''}${come.length ? ` ${come.length === 1 ? 'One comes in, because its cash covers much of its debt:' : `${come.length} come in, mostly because their cash covers much of their debt:`} ${link(come.slice(0, 30))}${come.length > 30 ? ` and ${come.length - 30} more` : ''}.` : ''}</p>
-<h2 id="near">One test short</h2>
+<h2 id="earns">The business or the price: which one pays you?</h2>
+<p>A company that earns 6% on its capital will earn you about 6% if you hold it for forty years, he said, even if you bought it cheap. One that earns 18% can make you rich even if the price looked high. Try it, including the part that people leave out: whether the company can put its profits back to work.</p>
+<form data-tool="earns"><p class="mq-actions"><button type="button" class="link-btn" data-earns="6|100|0.5|1|40">Weak business at half price</button> <button type="button" class="link-btn" data-earns="18|100|4|2|20">Good business at a high price</button> <button type="button" class="link-btn" data-earns="18|20|4|2|20">Good business that can’t grow</button></p>
+<div class="controls">${field('Return on capital, %', 'r', 18, 1, 'min="0" max="100"')}${field('Profit kept in the business, %', 'keep', 100, 10, 'min="0" max="100"')}${field('Price you pay, times book value', 'p', 4, 0.5, 'min="0"')}${field('Price at the end, times book value', 'q', 2, 0.5, 'min="0"')}${field('Years', 'n', 20, 1, 'min="1" max="60"')}</div><div class="panel" data-out aria-live="polite"></div></form>
+<p class="note">Profit that is not kept is paid out as dividends, which you spend. Taxes are left out.</p>
+${koG && koLeft > 1 ? `<h2 id="coke">His own example, thirty years later</h2>
+<p>In 1996 Munger explained in a talk how a soft drink could become worth $2 trillion by 2034. Coca-Cola was worth $125 billion at the time. To get there it had to grow by only 8% a year, and to sell 6% more drinks every year.</p>
+<div class="table-wrap"><table class="playbook fit"><thead><tr><th>Coca-Cola</th><th>What he counted on</th><th>What happened</th></tr></thead><tbody>
+<tr><th scope="row">Market value</th><td>8% a year</td><td>${p1(koG)} a year, to ${mil(koV)}</td></tr>
+<tr><th scope="row">Drinks sold a day</th><td>8 billion by 2034</td><td>1 billion in 1998, 2.2 billion in 2025</td></tr>
+<tr><th scope="row">Growth in drinks</th><td>6% a year</td><td>3% a year</td></tr>
+</tbody></table></div>
+<p>He was right about the business. It still earns ${ko.x.med ? p0(ko.x.med) : 'a lot'} on its capital in a typical year. The price was the trouble. At the end of 1996 the stock cost 38 times its yearly profit, so most of the good news was already paid for. Since then the share price has risen ${p1(koS)} a year, plus dividends. To reach $2 trillion on time, the company would now have to grow by ${p0(cagr(koV, 2e6, koLeft))} a year.</p>
+<p>So use both halves of the page: the six tests for the business, and the growth columns for the price.</p>
+<p class="note">Sources: his figures are from the book. Price and profit in 1996 and drinks sold are from the company’s <a href="https://investors.coca-colacompany.com/_assets/_5bddbc09b8e289df1a4ff4ecf5d44d89/cocacolacompany/db/880/10130/annual_report/1996.pdf" rel="noopener">1996</a> and <a href="https://investors.coca-colacompany.com/_assets/_0569507137879c67e42bf418e0a50d8a/cocacolacompany/db/880/10134/annual_report/1997.pdf" rel="noopener">1997</a> annual reports and its <a href="https://www.sec.gov/Archives/edgar/data/21344/000162828026010047/R10.htm" rel="noopener">2025 filing</a>. Market value now is at ${e(pday)}.</p>
+` : ''}<h2 id="near">One test short</h2>
 <p>The largest companies that pass five of the six. Some are fine businesses that miss on a technicality, which is one reason he told people not to let a formula do their thinking.</p>
 <div class="table-wrap"><table><thead><tr><th>Company</th><th class="num">Return on capital, typical year</th><th class="num">Cash yield</th><th>Missed on</th></tr></thead><tbody>${near.slice(0, 40).map((r) => { const k = Object.keys(r.x.t).find((q) => r.x.t[q] !== true); return row(r, `${num(p0(r.x.med))}${num(p1(r.x.yld))}<td>${e(TEST_NAMES[k])}${r.x.t[k] === null ? ' <span class="muted">(no data)</span>' : ''}</td>`); }).join('')}</tbody></table></div>
 <h2 id="use">How to use the list</h2>
@@ -154,7 +173,7 @@ ${twins(changes, 'Test above', 'Adjusted for today')}
     canonical: `${url.origin}/playbooks/munger-stock-screen`, body,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], ['Munger stock screen', '/playbooks/munger-stock-screen']],
-    scripts: '<script src="/munger.js?v=1" defer></script>',
+    scripts: '<script src="/munger.js?v=1" defer></script>' + BOOKS_JS,
   }), { maxAge: 3600 });
 }
 
@@ -170,6 +189,7 @@ const GROUPS = [
     ['b1', 'Does something keep rivals out, and is it getting stronger?', 'A brand, low costs, a network, a location, a habit. Name it in one sentence.'],
     ['b2', 'Could it raise prices a little without losing customers?', 'A price that is too low for what customers get is one of the rare easy wins he looked for.'],
     ['b3', 'When it becomes more efficient, do the owners keep the savings?', 'Berkshire once owned textile mills. Better looms made cloth cheaper for its customers and did nothing for its shareholders.'],
+    ['b5', 'Do its rivals leave everybody room to make money?', 'In breakfast cereal, he noted, almost all the big companies did well. In airlines, shareholders as a group had lost money since the Wright brothers. One rival who wants market share at any price is enough to ruin it.'],
     ['b4', 'Does the profit show up as cash it can spend anywhere?', 'The <a href="/playbooks/munger-stock-screen">stock screen</a> shows cash per dollar of profit for any US company.'],
   ]],
   ['people', 'Do I trust the people?', 'However smart you are, someone smarter can fool you if they want to.', [
@@ -191,6 +211,8 @@ const SIGNS = [
   ['w5', 'It looks cheap mainly because it used to cost more', 'Forget the old price. Compare today’s price with the cash the business produces.'],
   ['w6', 'My main reason is one vivid story, or the one number that was easy to find', 'What matters most is often hard to count. Write down what you have not been able to measure.'],
   ['w7', 'I like it because the last one like this worked, or because I love the product', 'List what is different this time, and how much of the last win was luck.'],
+  ['w9', 'The seller did me a favor first, or came down on the price', 'A cup of coffee from a car dealer can cost you $500, he reckoned. We feel we owe something back. Decide as if you had asked for nothing and been given nothing.'],
+  ['w10', 'It looks good mainly beside something worse that I was just shown', 'Agents show three awful houses before the one they want to sell. Compare it with everything you could buy, not with the last thing you saw.'],
   ['w8', 'A famous investor or expert owns it, and that is most of my case', 'You will not get a call when they sell. Make the case again without their name in it.'],
 ];
 
@@ -220,6 +242,24 @@ ${SIGNS.map(([id, t, fix]) => `<div class="mq-sign"><label><input type="checkbox
 </form>
 <p class="note">Your answers stay in this browser. We never see them.</p>
 
+<h2 id="no">Six things he turned down without a checklist</h2>
+<ul>
+<li><strong>New stock offerings.</strong> There are a few good ones among many, and the average buyer gets hurt.</li>
+<li><strong>Anything with a big commission and a 200-page brochure.</strong> You will miss something good now and then. Over a lifetime you come out far ahead.</li>
+<li><strong>Tax shelters.</strong> He saw trying too hard to avoid tax as one of the usual reasons for really bad investments.</li>
+<li><strong>Auctions.</strong> When people shout out bids, the crowd pulls you along. When bids are sealed, the winner is often the one who got the sums wrong.</li>
+<li><strong>Bets where the house has the edge.</strong> He would not put $100 on one for the rest of his life.</li>
+<li><strong>Card debt carried over to next month.</strong> Nobody gets ahead while paying 18%.</li>
+</ul>
+<h2 id="loom">Who keeps the savings?</h2>
+<p>This is the sum he said nobody ever showed him. A salesman proves that a new machine pays for itself in three years, and it does. But your rivals buy it too, prices fall, and the savings go to your customers. Textile mills bought such machines for twenty years and earned about 4% a year. The only newspaper in a town would have kept every cent. Use it to judge a company’s big new project, or your own.</p>
+<form data-tool="loom"><p class="mq-actions"><button type="button" class="link-btn" data-loom="300000|100000|20|2|10">Textile mill</button> <button type="button" class="link-btn" data-loom="300000|100000|20|20|100">The only paper in town</button> <button type="button" class="link-btn" data-loom="100000|50000|6|1|15">Software any rival can buy</button></p>
+<div class="controls">${field('It costs $', 'c', 300000, 'any', 'min="0"')}${field('It saves a year $', 's', 100000, 'any', 'min="0"')}${field('Years it lasts', 'n', 20, 1, 'min="1" max="60"')}${field('Years until rivals have it', 'k', 2, 1, 'min="0"')}${field('Part you keep after that, %', 'q', 10, 5, 'min="0" max="100"')}</div><div class="panel" data-out aria-live="polite"></div></form>
+<p class="note">The part you keep after rivals catch up is a guess. Ask what happened to prices the last time the whole industry bought something new.</p>
+<h2 id="missed">His most expensive mistakes were things he did not do</h2>
+<p>A broker once offered him 300 shares of Belridge Oil at $115, and he bought them. The next day he was offered 1,500 more at the same price. He said no, mostly because he would have had to sell something or borrow. Less than two years later Shell bought the company for about $3,700 a share. Saying no had cost him $5.4 million. Berkshire passed on Walmart because the price had gone up a little. The book puts the cost of that at $10 billion.</p>
+<p>No account ever shows a mistake like this. So write down what you turned down too, and why. It is the only way to find out whether you say no for good reasons.</p>
+
 <h2 id="sit">What sitting still is worth</h2>
 <p>His favorite way to own a great company was to buy it and leave it alone. You pay less in fees, and tax waits until you sell. This shows how much that alone is worth when the investments themselves do equally well.</p>
 <form class="controls" data-munger-sit>
@@ -231,6 +271,7 @@ ${SIGNS.map(([id, t, fix]) => `<div class="mq-sign"><label><input type="checkbox
 </form>
 <div class="table-wrap"><table><thead><tr><th>What you do</th><th class="num">After tax</th><th class="num">A year</th></tr></thead><tbody data-munger-sit-out></tbody></table></div>
 <p class="note">Assumes steady growth, no dividends, the same tax rate in every row, and a taxable account. In an IRA or 401(k) set the tax to 0. Selling within a year is taxed at higher ordinary rates, which would widen the gap. With the example from his 1994 talk (15% growth, 35% tax, 30 years) we get 13.4% a year for holding against 9.75% for paying tax annually; he gave 13.3% and 9.75%.</p>
+<p>He did a harder sum for charities, and it fits retirees too. If stocks grow 5% a year after inflation, and you lose 3% to costs and spend 5%, your money shrinks by 3% every year. The costs are the only part of that you can do something about.</p>
 
 <h2 id="limits">Where his advice may not fit you</h2>
 <ul>
@@ -248,6 +289,6 @@ ${SIGNS.map(([id, t, fix]) => `<div class="mq-sign"><label><input type="checkbox
     canonical: `${url.origin}/playbooks/munger-decision-checklist`, body,
     jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([a, b]) => ({ '@type': 'Question', name: a, acceptedAnswer: { '@type': 'Answer', text: b } })) },
     crumbs: [['Home', '/'], ['Investor playbooks', '/playbooks'], ['Munger decision checklist', '/playbooks/munger-decision-checklist']],
-    scripts: '<script src="/munger.js?v=1" defer></script>',
+    scripts: '<script src="/munger.js?v=1" defer></script>' + BOOKS_JS,
   }), { maxAge: 3600 });
 }
