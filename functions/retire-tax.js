@@ -119,9 +119,22 @@ export function rmd({ request }) {
 </script>
 <h2 id="table">Uniform Lifetime Table (selected ages)</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Age</th><th class="num">Factor</th><th class="num">Share of balance</th><th class="num">RMD on $500,000</th></tr></thead><tbody>${rows}</tbody></table></div>
+<h2 id="before">The cheap years before RMDs start</h2>
+<p>Between your last paycheck and your first required withdrawal, your taxable income may be the lowest it will ever be. Many people live on bank and brokerage money in those years, pay almost no tax and feel clever. But the IRA keeps growing, and at 73 or 75 the government sets the size of the withdrawals. Together with Social Security they can push you into a higher bracket than you were ever in before.</p>
+<p>The alternative is to fill the low brackets on purpose: spend some IRA money each year, or move it to a Roth IRA and pay the tax now. A Roth has no required withdrawals and its money does not make Social Security taxable. In 2027 a single person under 65 can have about ${usd(TAX[2027].std.single + TAX[2027].single[1])} of income before the 22% bracket starts, and a couple about ${usd(TAX[2027].std.mfj + TAX[2027].mfj[1])}.</p>
+<p>How much can it matter? The researcher Wade Pfau followed a single 60-year-old with $2 million, most of it in an IRA, who spends $95,000 a year. Same savings, same spending, different order:</p>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>Plan</th><th class="num">Money lasts</th></tr></thead><tbody>${[['Social Security at 62; spend the brokerage account, then the IRA, then the Roth', '29.0 years'], ['The same order, Social Security at 70', '30.9 years'], ['Also take just enough from the IRA each year to keep income at $60,000', '32.8 years'], ['Also move IRA money to the Roth up to that same $60,000', '33.5 years'], ['Move much more before 70, up to $111,000 of income, then keep income at $25,000', '34.6 years']].map(([a, b]) => `<tr><th scope="row">${a}</th><td class="num"><strong>${b}</strong></td></tr>`).join('')}</tbody></table></div>
+<p>The best plan had less money left than the usual one for the first 17 years, because it paid tax early. It pulled ahead at 77. His numbers use the 2021 tax tables and assume rates would rise in 2026, which did not happen, so treat the years as a direction and not a forecast. With 2% returns and no inflation they are cautious in another way.</p>
+<p>Watch these limits when you add income:</p>
+<ul>
+<li><strong>Before 65:</strong> a marketplace health plan. More income shrinks the subsidy and past a limit ends it: <a href="/aca-subsidy-calculator">ACA subsidy calculator</a>.</li>
+<li><strong>From 63:</strong> <a href="/medicare-costs#cliff">Medicare surcharges</a>, which look back two years and jump at each step.</li>
+<li><strong>Once you draw Social Security:</strong> extra income can <a href="/social-security-benefits#tax">make more of your benefit taxable</a>.</li>
+<li><strong>Couples:</strong> after one of you dies, the other files as single, with brackets half as wide and nearly the same required withdrawals. That is a reason to do more of this while you are both alive.</li>
+</ul>
 ${faqBlock(faq)}
 <p><a href="/year-end-tax-checklist">Year-end tax checklist</a> · <a href="/charitable-deduction-calculator">Charitable deduction calculator</a> · <a href="/medicare-costs">Medicare IRMAA</a> · <a href="/retirement-calculator">Retirement calculator</a></p>
-<p class="note">Sources: IRS Publication 590-B (Uniform Lifetime Table, effective 2022); SECURE 2.0 Act sections 107 (starting ages) and 302 (penalty). For IRAs you can total the RMDs and take them from any IRA; 401(k) RMDs must come from each plan. Not tax advice.</p>`;
+<p class="note">Sources: IRS Publication 590-B (Uniform Lifetime Table, effective 2022); SECURE 2.0 Act sections 107 (starting ages) and 302 (penalty). For IRAs you can total the RMDs and take them from any IRA; 401(k) RMDs must come from each plan. The example of the five plans is from Retirement Planning Guidebook by Wade D. Pfau (Retirement Researcher Media, 2021), pages 340 to 357. Not tax advice.</p>`;
   return html(page({ title: `RMD Calculator 2026 and 2027: Required Minimum Distributions by Age | ${SITE_NAME}`, description: 'Calculate your required minimum distribution from an IRA or 401(k) with the IRS Uniform Lifetime Table: start age 73 or 75, deadlines, the 25% penalty and a 10-year projection.', canonical: `${url.origin}/rmd-calculator`, path: '/retirement-calculator', body, jsonld: ld(faq) }), { maxAge: 86400 });
 }
 

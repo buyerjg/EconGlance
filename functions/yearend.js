@@ -9,7 +9,7 @@ const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
 const faqBlock = (faq) => `<h2 id="faq">Questions</h2><div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>`;
 const ld = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 const T = Object.fromEntries(Object.entries(TAX).map(([y, t]) => [y, { r: t.rates, b: { single: t.single, mfj: t.mfj, hoh: t.hoh }, s: t.std }]));
-const AGE65 = { 2026: { single: 2050, hoh: 2050, mfj: 1650 }, 2027: { single: 2100, hoh: 2100, mfj: 1700 } };
+export const AGE65 = { 2026: { single: 2050, hoh: 2050, mfj: 1650 }, 2027: { single: 2100, hoh: 2100, mfj: 1700 } };
 // Shared client-side tax engine (2026+ rules): brackets, SALT cap, 0.5% charity floor, $1,000/$2,000 non-itemizer
 // charity deduction, 7.5% medical floor, and the 2/37 limit on itemized deductions for the 37% bracket.
 const ENGINE = `var T = ${JSON.stringify(T)}, S = ${JSON.stringify(SALT)}, A65 = ${JSON.stringify(AGE65)};

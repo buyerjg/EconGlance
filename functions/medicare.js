@@ -1,5 +1,6 @@
 import { escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
+import { PD } from './y2027.js';
 
 const usd = (v, d = 2) => '$' + (+v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const usd0 = (v) => '$' + Math.round(v).toLocaleString('en-US');
@@ -60,10 +61,32 @@ export async function onRequestGet({ request }) {
 <h2 id="irmaa">${M.year} IRMAA brackets (based on ${M.incomeYear} income)</h2>
 <div class="table-wrap"><table><thead><tr><th>Single, head of household</th><th>Married filing jointly</th><th class="num">Part B premium / month</th><th class="num">Part B IRMAA</th><th class="num">Part D IRMAA</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="note">Married filing separately, if you lived with your spouse during the year: ${usd(M.mfs[0][1])} up to ${usd0(M.mfs[0][0])}; ${usd(M.mfs[1][1])} (Part D +${usd(M.mfs[1][2])}) above ${usd0(M.mfs[0][0])} and under ${usd0(388000)}; ${usd(M.mfs[2][1])} (Part D +${usd(M.mfs[2][2])}) at ${usd0(388000)} or more.</p>
+<h2 id="cliff">One dollar over the line</h2>
+<p>These brackets are steps, not slopes. A single person with ${usd0(M.tiers[0][0])} of income in ${M.incomeYear} pays no surcharge in ${M.year}. With one dollar more, it is ${usd((M.tiers[1][2] - M.b + M.tiers[1][3]) * 12)} for the year, and double that for a couple who are both on Medicare. Most people meet the line by accident:</p>
+<ul>
+<li><strong>It looks two years back.</strong> If you start Medicare at 65, your income at 63 sets the first premium.</li>
+<li><strong>A one-time gain counts.</strong> So does a large IRA withdrawal, a move to a Roth IRA, the taxable part of a home sale and even tax-free bond interest. Money taken out of a Roth IRA does not.</li>
+<li><strong>Retiring is a reason to appeal. A Roth conversion is not.</strong> The surcharge lasts one year, so a planned step over the line can still be worth it. Just do not cross by $1. Leave some room for income you did not expect in December.</li>
+</ul>
+<h2 id="signup">Signing up: five rules people learn too late</h2>
+<ol>
+<li><strong>Medicare may not start by itself.</strong> It does if you already draw Social Security at 65. If you are waiting to claim, you have to sign up yourself. The window is seven months: the month you turn 65, three before and three after. Do it before your birthday month and coverage starts that month.</li>
+<li><strong>Only a current job lets you wait.</strong> The insurance has to come from work that you or your spouse still do, at an employer with 20 or more people. COBRA, a retiree plan and a marketplace plan do not count, even when they are good. After that job or its insurance ends, you have eight months for Part B and 63 days for drug coverage.</li>
+<li><strong>Miss it and you pay more for as long as you have it.</strong> You can then sign up only from January through March. Part B costs 10% more for each full year you were late. Part D adds 1% of the base premium, ${usd(PD.bbp)} in ${PD.year}, for each month.</li>
+<li><strong>You get one open door to Medigap.</strong> For six months after you are 65 and on Part B, no insurer can turn you down for a supplement policy or charge more because of your health. In most states they can after that.</li>
+<li><strong>Stop paying into an HSA six months before you sign up.</strong> Part A can reach back up to six months, and money added in that time is taxed as an excess contribution.</li>
+</ol>
+<h2 id="choose">Original Medicare or Medicare Advantage?</h2>
+<div class="table-wrap"><table class="playbook tw-4"><thead><tr><th></th><th>Original Medicare with Medigap</th><th>Medicare Advantage</th></tr></thead><tbody>${[['Doctors', 'Almost any in the country', 'Those in the plan’s network, mostly near home'], ['Monthly cost', 'Higher: Part B, a supplement and a drug plan', 'Lower: Part B and often nothing more'], ['When you are sick', 'Little left to pay with a full supplement. Without one, 20% of the bill and no limit', 'Copays up to a yearly limit, then nothing for covered care'], ['Extras', 'None', 'Often some dental, vision and hearing'], ['Changing your mind', 'You can move to Advantage any fall', 'You can go back, but a Medigap insurer may turn you down']].map(([a, b, c]) => `<tr><th scope="row">${a}</th><td data-l="Original with Medigap">${b}</td><td data-l="Advantage">${c}</td></tr>`).join('')}</tbody></table></div>
+<p>The last line is the one to think about. Starting with a supplement keeps both doors open. Starting with Advantage is cheaper while you are healthy, but the way back may be closed by the time you want it.</p>
+<p>For drug plans, compare the year’s total, premiums plus what you pay at the pharmacy, for the drugs you take. When the researcher Wade Pfau priced one list of prescriptions across 30 plans, the plan with the lowest premium cost about twice as much in all as the cheapest one. The yearly cap on drug costs, ${usd0(PD.cap)} in ${PD.year}, has made the gap smaller since then. Plans change every year, so check again each fall between October 15 and December 7. See <a href="/medicare-part-d-costs">Part D in ${PD.year}</a>.</p>
+<p>Medicare does not pay for long-term care: help with bathing, dressing or eating, at home or in a nursing home. It covers at most 100 days of skilled nursing after a hospital stay.</p>
 <h2 id="parts">Other Medicare costs in ${M.year}</h2>
 <div class="table-wrap"><table class="narrow-table wide"><thead><tr><th></th><th class="num">${M.year}</th><th class="num">${M.year - 1}</th></tr></thead><tbody>
 <tr><td>Part B standard premium (monthly)</td><td class="num">${usd(M.b)}</td><td class="num">${usd(M.bPrev)}</td></tr>
 <tr><td>Part B deductible (yearly)</td><td class="num">${usd0(M.bDed)}</td><td class="num">${usd0(M.bDedPrev)}</td></tr>
+<tr><td>Part D deductible, at most (yearly)</td><td class="num">${usd0(PD.ded)}</td><td class="num">${usd0(PD.dedPrev)}</td></tr>
+<tr><td>Part D limit on what you pay for drugs (yearly)</td><td class="num">${usd0(PD.cap)}</td><td class="num">${usd0(PD.capPrev)}</td></tr>
 <tr><td>Part A hospital deductible (per benefit period)</td><td class="num">${usd0(M.aDed)}</td><td class="num">${usd0(M.aDedPrev)}</td></tr>
 <tr><td>Part A coinsurance, hospital days 61–90</td><td class="num">${usd0(M.aCoins61)}/day</td><td class="num"></td></tr>
 <tr><td>Lifetime reserve days</td><td class="num">${usd0(M.aLifetime)}/day</td><td class="num"></td></tr>
@@ -74,7 +97,7 @@ export async function onRequestGet({ request }) {
 <h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>
 <p>Related: <a href="/social-security-cola">Social Security COLA</a> · <a href="/retirement-calculator">retirement calculator</a> · <a href="/health-insurance">ACA health insurance costs</a></p>
-<p class="note">Source: Centers for Medicare &amp; Medicaid Services, “${M.year} Medicare Parts A &amp; B Premiums and Deductibles” fact sheet and Federal Register notices, November 17, 2026. Most people with Social Security have the Part B premium deducted from their benefit; a hold-harmless rule can limit increases for some low-income beneficiaries.</p>`;
+<p class="note">Source: Centers for Medicare &amp; Medicaid Services, “${M.year} Medicare Parts A &amp; B Premiums and Deductibles” fact sheet and Federal Register notices, November 17, 2026. Most people with Social Security have the Part B premium deducted from their benefit; a hold-harmless rule can limit increases for some low-income beneficiaries. Sign-up rules: <a href="https://www.medicare.gov/basics/get-started-with-medicare/sign-up/when-does-medicare-coverage-start" rel="noopener">Medicare.gov</a>. The five rules and the comparison draw on Retirement Planning Guidebook by Wade D. Pfau (Retirement Researcher Media, 2021), chapter 7, updated to today’s rules.</p>`;
   return html(page({
     title: `Medicare Costs ${M.year}: Part B Premium ${usd(M.b)}, Deductible and IRMAA Brackets | ${SITE_NAME}`,
     description: `${M.year} Medicare Part B premium (${usd(M.b)}), deductible (${usd0(M.bDed)}), Part A costs and IRMAA brackets, with a calculator for your premium based on ${M.incomeYear} income.`,

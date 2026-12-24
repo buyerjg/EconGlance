@@ -35,6 +35,19 @@ export function replay(i, o, way = 'real') {
   }
   return { years: Infinity, end: v / p, inc, n: inc.length };
 }
+// The same retirement with part of the savings kept in T-bills next to the 60/40 mix. In a year that the mix is worth less
+// than on day one, the money comes from the bills until they are gone. True if it lasted.
+export function cushion(i, o, cash) {
+  const start = 100 - cash; let v = start, b = cash, p = 1;
+  const take = (x) => { const c = v < start ? Math.min(b, x) : 0, m = Math.min(v, x - c), d = x - c - m; if (d > b - c + 1e-9) return false; b -= c + d; v -= m; return true; };
+  for (let k = 0; k < o.n; k++) {
+    const h = HIST[i + k];
+    if (!take(o.w * p / 2)) return false;
+    v *= 1 + ret(h, o); b *= 1 + h[3] / 100; p *= 1 + h[4] / 100;
+    if (!take(o.w * p / 2)) return false;
+  }
+  return true;
+}
 const starts = (n) => HIST.length - n + 1;
 export const all = (o) => Array.from({ length: starts(o.n) }, (_, i) => ({ y: HIST[i][0], w: best(i, o) }));
 const mid = (xs) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -76,13 +89,14 @@ export async function bengenRule(env, url) {
     return `<tr><th scope="row">${t}</th><td class="num">${done} of ${N}</td><td class="num">${round(mid(X.map((x) => Math.min(...x.inc))))}</td><td class="num">${done === N ? round(Math.min(...X.map((x) => Math.min(...x.inc)))) : '$0'}</td></tr>`;
   }).join('');
 
+  const safest = (y) => { let lo = 2, hi = 8; for (let k = 0; k < 20; k++) { const w = (lo + hi) / 2; if (R.every((r) => cushion(r.y - first, { ...o, w }, y * w))) lo = w; else hi = w; } return lo; };
   const line = (l, xs) => `<tr><th scope="row">${l}</th>${xs.map((x) => `<td class="num">${x}</td>`).join('')}</tr>`;
-  const spans = [20, 25, 30, 35, 40], fees = [0, 0.5, 1, 1.5];
+  const spans = [10, 15, 20, 25, 30, 35, 40], fees = [0, 0.5, 1, 1.5];
   const faq = [
     ['Is the 4% rule 4% a year?', 'No, and this is the most common mistake. You take 4% of your savings in the first year only. After that you give yourself the same dollar amount plus inflation, whatever the market does. After ten good years that can be 2% of the balance, and after ten bad ones more than 8%.'],
     ['Why does Bengen now say 4.7%?', 'His first study had two investments, large US stocks and government bonds, and the worst retiree since 1926 could take 4.15%. Adding small, mid-size and foreign stocks and some cash raised the worst case to about 4.7%. The rule did not get braver. The portfolio got wider.'],
     [`Why does this page find ${p1(worst[0].w)} instead?`, 'We use yearly returns of two investments, the S&P 500 and the 10-year Treasury bond, because those records are free to check. He uses quarterly figures and seven kinds of investments. The worst years are the same: people who retired in the second half of the 1960s.'],
-    ['Does it include Social Security?', 'No. The rule covers savings only. Add Social Security, a pension or rent on top, and subtract taxes, which come out of the withdrawal if the money is in a traditional 401(k) or IRA.'],
+    ['Does it include Social Security?', 'No. The rule covers savings only. Add Social Security, a pension or rent on top, and subtract taxes, which come out of the withdrawal if the money is in a traditional 401(k) or IRA. The more of your basic bills those checks cover, the less harm it does if savings run low, and the more risk you can take with the rate.'],
     ['Is it still safe today?', 'Nobody knows, because the answer depends on the next ten years. Bengen says new retirees could start a little above 4.7% unless inflation returns. Morningstar, which works from forecasts instead of history, says 4.1% for people retiring in 2027. Both assume you never adjust, and you can.'],
   ];
   const T = (v) => v.toFixed(1);
@@ -98,6 +112,7 @@ export async function bengenRule(env, url) {
 <p>The first number is how much of your savings you take in the first year. Thirty years, no fees, the rest in 10-year Treasuries. The last row is the highest rate that never failed.</p>
 ${grid}
 <p>Two things stand out. Between about half and three quarters in stocks, the mix hardly matters in the worst case. Bengen found the same with his wider portfolio. And too few stocks did more damage than too many, because a portfolio that was mostly bonds lost the race with inflation.</p>
+<p>Jeremy Siegel got a similar answer in a different way, by drawing thousands of random 30-year retirements from the years since 1926. At 4%, half in stocks failed least often, in 3.6% of them. At 5%, it took 65% in stocks, and still 13.6% failed. When he assumed lower returns than in the past, more stocks were better at both rates: 80% and more. See his <a href="/playbooks/siegel-holding-period">holding-period test</a>.</p>
 <h2 id="start">Your first ten years decide</h2>
 <p>Inflation and the return of a 60/40 mix are yearly averages for the ten years after someone retired in January of that year. The best rate is the highest one that lasted 30 years.</p>
 <div class="table-wrap"><table><thead><tr><th>Retired in</th><th class="num">Inflation</th><th class="num">Return</th><th class="num">Best rate</th></tr></thead><tbody>${story}</tbody></table></div>
@@ -118,22 +133,28 @@ ${grid}
 <p>Here is how they did over 30 years, starting with $50,000 from $1,000,000 in a 60/40 mix. The last two columns show the leanest year in a typical retirement and in the worst one, in first-year dollars.</p>
 <div class="table-wrap"><table><thead><tr><th>Method</th><th class="num">Lasted</th><th class="num">Typical low</th><th class="num">Worst low</th></tr></thead><tbody>${ways}</tbody></table></div>
 <p>There is no free choice here. You can have a steady income or a balance that cannot run out, and flexibility buys you a higher start. Bengen himself prefers the steady income with a yearly checkup.</p>
-<h2 id="levers">What longer retirements and fees cost</h2>
-<p>The highest first-year rate that never failed, and the rate the middle retiree could have taken, in the same 60/40 mix.</p>
-<div class="table-wrap"><table><thead><tr><th>Years</th>${spans.map((n) => `<th class="num">${n}</th>`).join('')}</tr></thead><tbody>${line('Never failed', spans.map((n) => p1(low({ n }).w)))}${line('Middle retiree', spans.map((n) => p1(mid(all({ ...o, n }).map((r) => r.w)))))}</tbody></table></div>
+<h2 id="levers">How long does it have to last?</h2>
+<p>Thirty years takes a 65-year-old to 95. That used to be cautious. Of non-smokers who reach 65 in average health, one man in ten now lives to 96 and one woman in ten to 98. For couples it is longer still: there is a one in four chance that one of you reaches 96, and one in ten that one of you reaches 100. If you are healthy, or retire before 65, plan for 35 or 40 years. If you are 80, you can take much more than 4%.</p>
+<p>This is the highest first-year rate that never failed, and the rate the middle retiree could have taken, in the same 60/40 mix.</p>
+<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Years</th><th class="num">Never failed</th><th class="num">Middle retiree</th></tr></thead><tbody>${spans.map((n) => `<tr><th scope="row">${n}</th><td class="num"><strong>${p1(low({ n }).w)}</strong></td><td class="num">${p1(mid(all({ ...o, n }).map((r) => r.w)))}</td></tr>`).join('')}</tbody></table></div>
 <p>The same for 30 years, with fees:</p>
 <div class="table-wrap"><table><thead><tr><th>Fees a year</th>${fees.map((f) => `<th class="num">${f}%</th>`).join('')}</tr></thead><tbody>${line('Never failed', fees.map((fee) => p1(low({ fee }).w)))}</tbody></table></div>
-<p>If you retire at 55, plan for 40 years or more. If an adviser and funds take 1% a year between them, that comes out of your spending: see the <a href="/playbooks/bogle-cost-calculator">cost calculator</a>.</p>
+<p>If an adviser and funds take 1% a year between them, that comes out of your spending: see the <a href="/playbooks/bogle-cost-calculator">cost calculator</a>.</p>
+<h2 id="cushion">Does a cash cushion help?</h2>
+<p>Many retirees keep two or three years of spending in cash and live on it after a market fall, so that they never sell stocks at the bottom. We tested it on all ${N} retirements. In a year that the 60/40 mix was worth less than on day one, the money came from Treasury bills until they were gone.</p>
+<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Cash held aside</th><th class="num">Never failed</th><th class="num">Take 5%</th></tr></thead><tbody>${[[0, 'None'], [2, 'Two years'], [3, 'Three years']].map(([y, t]) => `<tr><th scope="row">${t}</th><td class="num"><strong>${p1(safest(y))}</strong></td><td class="num">${R.filter((r) => cushion(r.y - first, { ...o, w: 5 }, y * 5)).length} of ${N}</td></tr>`).join('')}</tbody></table></div>
+<p>Cash carved out of your own savings hardly changes the result. What it saves in bad years, it costs in good ones, when it earns little. Wade Pfau, who studies this for a living, found the same for “buckets” of short, middle and long money: they do not let you spend more. They do help you sit still, and that is worth something. A cushion pays off when it is extra money, such as a paid-up life insurance policy or a home credit line you can draw on in bad years. A bank can freeze an ordinary credit line, though, and many did in 2008 and 2020.</p>
 <h2 id="today">What to use if you retire now</h2>
 <ul>
 <li><strong>Bengen, 2025: 4.7%, or a bit more.</strong> The worst case with seven kinds of investments, 55% in stocks, 40% in bonds and 5% in cash. For new retirees he has suggested 5.25% to 5.5%, and 4.7% if you expect inflation to become a serious problem. He adjusts the number for how expensive stocks are and how high inflation is. Stocks today cost more than almost any past retiree paid, so history has little to say about this case. He says so himself.</li>
 <li><strong>Morningstar, December 2026: 4.1%.</strong> For people retiring in 2027, with 40% in stocks and a 90% chance of lasting 30 years, based on forecasts. <a href="https://www.morningstar.com/business/insights/research/the-state-of-retirement-income" rel="noopener">Its yearly report</a> also finds that people who are willing to cut back in bad years can start higher.</li>
 ${ladder ? `<li><strong>Inflation-protected Treasuries: about ${p1(ladder)}.</strong> The 10-year TIPS paid ${tips.v.toFixed(2)}% above inflation on ${e(day(tips.d))}. Spread your savings over TIPS that come due year by year at that yield, and you could take about ${p1(ladder)} a year, raised with inflation, for 30 years. The Treasury stands behind it, but nothing is left at the end, and nothing covers year 31.</li>` : ''}
 </ul>
+${ladder ? `<p>That last number is also a test. Take your yearly spending, subtract Social Security and any pension, and divide by your savings. If the result is below ${p1(ladder)}, you could cover 30 years without owning a single stock. Then the risk you take is a choice and not a need. If you retire before you claim, <a href="/social-security-benefits#bridge">the bridge test</a> shows what waiting does to this number.</p>` : ''}
 <p>The gap between these numbers is smaller than it looks. On $1,000,000, half a point is $5,000 a year. If you are in doubt, start at the low end. A raise later is easy. A cut is not.</p>
 <h2 id="case">Is 4% right for you?</h2>
 <p>The rule was built for one kind of retiree: 30 years, half in large US stocks and half in government bonds, no fees, no taxes, the same buying power every year and nothing left at the end. The retirement researcher Wade Pfau worked out what happens when your case is different. These are the highest first-year rates that never failed in US history by his count.</p>
-<div class="table-wrap"><table class="playbook"><thead><tr><th>Your case</th><th class="num">Rate</th></tr></thead><tbody>${[['The standard case', '4.0%', ''], ['You lose 1% a year to fees or bad timing', '3.6%', 'Less than a full point, because the withdrawals themselves shrink the balance the fee is charged on'], ['A fifth of each withdrawal goes to taxes', '3.7%', 'Bengen’s estimate from 2006, against 4.15% without taxes'], ['It has to last 40 years', '3.7%', ''], ['You want to leave as many dollars as you started with', '3.8%', 'Dollars, not buying power'], ['You want to keep your full buying power for your heirs', '2.7%', ''], ['Your spending falls as you age, as surveys say it usually does', '4.7%', 'After inflation it drops by up to a quarter until age 84, then rises with medical costs']].map(([a, b, c]) => `<tr><th scope="row">${a}${c ? `<div class="muted small">${c}</div>` : ''}</th><td class="num"><strong>${b}</strong></td></tr>`).join('')}</tbody></table></div>
+<div class="table-wrap"><table class="playbook"><thead><tr><th>Your case</th><th class="num">Rate</th></tr></thead><tbody>${[['The standard case', '4.0%', ''], ['You lose 1% a year to fees or bad timing', '3.6%', 'Less than a full point, because the withdrawals themselves shrink the balance the fee is charged on'], ['Your money is in a taxable account and a fifth of your income goes to tax', '3.7%', 'Bengen’s estimate from 2006, against 4.15% without tax. In a 401(k) or IRA, the tax comes out of the withdrawal instead: 4% is 3% to spend at a 25% tax rate'], ['It has to last 40 years', '3.7%', ''], ['You want to leave as many dollars as you started with', '3.8%', 'Dollars, not buying power'], ['You want to keep your full buying power for your heirs', '2.7%', ''], ['Your spending falls as you age, as surveys say it usually does', '4.7%', 'After inflation it drops by up to a quarter until age 84, then rises with medical costs']].map(([a, b, c]) => `<tr><th scope="row">${a}${c ? `<div class="muted small">${c}</div>` : ''}</th><td class="num"><strong>${b}</strong></td></tr>`).join('')}</tbody></table></div>
 <p>Do not add these up. Use the line that worries you most as a check on your number.</p>
 <ul>
 <li><strong>It is an American rule.</strong> With their own stocks and bonds, retirees in only two of 20 countries could always take 4%: the United States and Canada. In half of them the worst case was below 3%.</li>
@@ -149,7 +170,7 @@ ${ladder ? `<li><strong>Inflation-protected Treasuries: about ${p1(ladder)}.</st
 </ol>
 ${faqHtml(faq)}
 <h2>Source and limits of this page</h2>
-<p class="note">Based on <a href="https://www.wiley.com/en-us/A+Richer+Retirement%3A+Supercharging+the+4%25+Rule+to+Spend+More+and+Enjoy+More-p-9781394343171" rel="noopener">A Richer Retirement</a> by William P. Bengen (Wiley, 2025), in our own words. The table of cases is from Retirement Planning Guidebook by Wade D. Pfau (Retirement Researcher Media, 2021), pages 87 to 99. The back-tests are ours, not theirs. Yearly returns of the S&amp;P 500 with dividends, the 10-year Treasury bond and 3-month Treasury bills are from <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" rel="noopener">Aswath Damodaran, NYU Stern</a>, ${first} to ${last}; inflation is the Consumer Price Index from the Bureau of Labor Statistics, December to December. The ${N} retirements overlap, so they are far from ${N} independent tests. Index funds did not exist in the first half of the period, and trading costs and taxes are left out. We are not affiliated with or endorsed by the authors, the publishers or Morningstar. A page like this is a place to start, not a recommendation. Not investment advice.</p>`;
+<p class="note">Based on <a href="https://www.wiley.com/en-us/A+Richer+Retirement%3A+Supercharging+the+4%25+Rule+to+Spend+More+and+Enjoy+More-p-9781394343171" rel="noopener">A Richer Retirement</a> by William P. Bengen (Wiley, 2025), in our own words. The table of cases is from Retirement Planning Guidebook by Wade D. Pfau (Retirement Researcher Media, 2021), pages 26 to 28, 87 to 110. The simulations by Siegel are from Stocks for the Long Run (6th edition, 2022). The back-tests are ours, not theirs. Yearly returns of the S&amp;P 500 with dividends, the 10-year Treasury bond and 3-month Treasury bills are from <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" rel="noopener">Aswath Damodaran, NYU Stern</a>, ${first} to ${last}; inflation is the Consumer Price Index from the Bureau of Labor Statistics, December to December. The ${N} retirements overlap, so they are far from ${N} independent tests. Index funds did not exist in the first half of the period, and trading costs and taxes are left out. We are not affiliated with or endorsed by the authors, the publishers or Morningstar. A page like this is a place to start, not a recommendation. Not investment advice.</p>`;
   return bookPage(url, {
     slug: 'bengen-4-percent-rule', who: 'William Bengen', name: 'The 4% rule calculator', title: 'The 4% Rule Calculator: Test Your Withdrawals Since 1928 (Now 4.7%)',
     description: `Will your retirement savings last? Test your own withdrawal rate, mix and fees on ${N} real 30-year retirements since 1928, run Bengen’s yearly checkup, and see why his 4% rule is now 4.7%.`,
