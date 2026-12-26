@@ -2,9 +2,10 @@
 // Figures come from the official series shown on the linked pages; links point to the live data.
 import { GRAHAM_ARTICLES } from './_articles_graham.js';
 import { BOOK_ARTICLES } from './_articles_books.js';
+import { OUTLOOK_ARTICLES } from './_articles_outlook.js';
 
 export const ARTICLES = [
-  ...BOOK_ARTICLES,
+  ...OUTLOOK_ARTICLES, ...BOOK_ARTICLES,
   ...GRAHAM_ARTICLES,
   {
     slug: 'how-jamie-dimon-thinks-about-risk',
