@@ -3,7 +3,7 @@
 -- appear once the date is official. 13F deadlines are not here: they follow from the 45-day rule (functions/econ-calendar.js).
 create table if not exists briefing.market_events (
   id text primary key, d date not null, d2 date, label text, name text not null, place text, why text not null,
-  url text not null, pat text not null, expected boolean not null default false, ok_at timestamptz, bad_at timestamptz
+  url text not null, pat text not null, expected boolean not null default false, check_url text, ok_at timestamptz, bad_at timestamptz
 );
 alter table briefing.market_events enable row level security;
 
@@ -18,7 +18,7 @@ insert into briefing.market_events (id, d, d2, label, name, place, why, url, pat
 on conflict (id) do update set d = excluded.d, d2 = excluded.d2, label = excluded.label, name = excluded.name, place = excluded.place, why = excluded.why, url = excluded.url, pat = excluded.pat, expected = excluded.expected;
 
 create or replace function public.tt_market_dates() returns jsonb language sql stable security definer set search_path = briefing, public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('d', d, 'd2', d2, 'label', label, 'name', name, 'place', place, 'why', why, 'url', url) order by d), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('d', d, 'd2', d2, 'label', label, 'name', name, 'place', place, 'why', why, 'url', url, 'tba', expected) order by d), '[]'::jsonb)
   from market_events where coalesce(d2, d) >= (now() at time zone 'America/New_York')::date;
 $$;
 revoke all on function public.tt_market_dates() from public, anon, authenticated;
@@ -30,7 +30,7 @@ create or replace function watch.market_dates() returns void language plpgsql se
 declare e record; r record; t text; hit boolean; bad text; n int;
 begin
   for e in select * from briefing.market_events where coalesce(d2, d) >= current_date loop
-    select * into r from watch.grab(e.url);
+    select * into r from watch.grab(coalesce(e.check_url, e.url));
     if r.status = 200 then
       t := regexp_replace(regexp_replace(r.body, '<[^>]+>', ' ', 'g'), '(\s|&nbsp;)+', ' ', 'g');
       hit := t ~ e.pat;
@@ -54,3 +54,15 @@ begin
     execute s;
   end if;
 end $do$;
+
+-- Later the same day: summits, elections and party congresses. Dates and what is at stake for markets only, no opinions.
+-- "check_url" is a second page to watch when the linked page will not carry the final date.
+alter table briefing.market_events add column if not exists check_url text;
+insert into briefing.market_events (id, d, d2, label, name, place, why, url, check_url, pat, expected) values
+('two-sessions-2027', '2027-03-04', '2027-03-12', 'Early March', 'China’s Two Sessions', 'Beijing', 'The government sets its growth target and budget for the year. Commodity prices and companies that sell a lot in China react to both.', 'https://en.wikipedia.org/wiki/Two_Sessions', 'https://zh.wikipedia.org/wiki/%E7%AC%AC%E5%8D%81%E5%9B%9B%E5%B1%8A%E5%85%A8%E5%9B%BD%E4%BA%BA%E6%B0%91%E4%BB%A3%E8%A1%A8%E5%A4%A7%E4%BC%9A', '2027年3月\d+日', true),
+('france-2027', '2027-04-11', '2027-04-25', 'Apr 11 and 25', 'French presidential election', null, 'Two rounds, two weeks apart. Investors compare the candidates’ budget plans, because those move French bond yields and the euro.', 'https://www.elysee.fr/emmanuel-macron/2026/12/23/communique-de-presse-1', null, '11 avril 2027.{0,250}25 avril 2027', false),
+('g7-2027', '2027-06-15', '2027-07-31', 'Mid-2027', 'G7 summit', 'United States', 'Leaders of seven large economies meet, usually in June. Tariffs and supplies of key minerals have come up at recent summits.', 'https://en.wikipedia.org/wiki/G7', null, '53rd \( ?(?!TBA)[A-Z]', true),
+('china-congress-2027', '2027-10-15', '2027-12-31', 'Second half', 'China’s Communist Party congress', 'Beijing', 'Held every five years. It chooses the party’s leaders and sets priorities, including for chip making and private companies.', 'https://www.chinadailyhk.com/hk/article/641958', 'https://en.wikipedia.org/wiki/21st_National_Congress_of_the_Chinese_Communist_Party', 'Begins ([A-Z][a-z]+ \d{1,2}, 2027|\d{1,2} [A-Z][a-z]+ 2027)', true),
+('g20-2027', '2027-11-27', '2027-11-28', null, 'G20 summit', 'Manchester', 'Leaders of the largest economies, the US and China among them. Talks on the sidelines can move companies that depend on trade.', 'https://www.gov.uk/government/news/manchester-to-host-world-leaders-at-the-2027-g20-summit', null, '27 and 28 November 2027', false)
+on conflict (id) do nothing;
+-- public.tt_market_dates() also returns 'tba' (expected); watch.market_dates() reads coalesce(check_url, url).

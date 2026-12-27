@@ -110,7 +110,8 @@ const GUIDE = [
 ];
 
 // ---------- dates that are not data releases ----------
-// Conferences come from the database, where every date is checked weekly against the organizer's page (scripts/sql/2026-12-27-market-dates.sql).
+// Conferences, summits and elections come from the database: dates and what is at stake for markets, no opinions. They are kept there,
+// and every date is checked weekly against the organizer's page (scripts/sql/2026-12-27-market-dates.sql).
 // 13F reports are due 45 days after the quarter ends. A weekend or Presidents' Day (third Monday of February) moves the deadline to the next business day.
 export function deadline13f(end) {
   const t = new Date(`${end}T00:00:00Z`);
@@ -129,9 +130,10 @@ function marketDates(list, today) {
   let year = '';
   return all.map((x) => {
     const yr = x.d.slice(0, 4), head = yr !== year && yr !== today.slice(0, 4) ? `, ${yr}` : ''; year = yr;
-    return `<tr><th scope="row" style="width:9em">${e(when(x))}${head}</th><td><a href="${e(x.url)}"${isExt(x.url) ? ' rel="noopener"' : ''}><strong>${e(x.name)}</strong></a>${x.place ? `, ${e(x.place)}` : ''}${x.label ? ' (date not announced yet)' : ''}. ${e(x.why)}</td></tr>`;
-  }).join('');
+    return `<tr><th scope="row" style="width:9em">${e(when(x))}${head}</th><td><a href="${e(x.url)}"${isExt(x.url) ? ' rel="noopener"' : ''}><strong>${e(x.name)}</strong></a>${x.place ? `, ${e(x.place)}` : ''}${x.tba ? ' (date not announced yet)' : ''}. ${e(x.why)}</td></tr>`;
+  });
 }
+const marketTable = (rows) => `<div class="table-wrap"><table class="playbook"><thead><tr><th>When</th><th>What and why it matters</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 
 // GET /economic-calendar
 export async function onRequestGet({ env, request }) {
@@ -142,6 +144,7 @@ export async function onRequestGet({ env, request }) {
   // The database is unreachable: show the dates we keep in the code, without results.
   if (!evs.length) { live = false; evs = events().map((x) => { const ms = eastern(x.d, x.tm); return { id: `${x.d}|${x.name}`, k: '', ms, day: x.d, time: nyTime(ms), c: x.kind, imp: 3, link: x.link, name: x.name, note: '', rows: [], past: ms <= now, done: true }; }); }
 
+  const other = marketDates(await market, today);
   const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
   const start = addDays(today, dow === 0 ? 1 : dow === 6 ? 2 : 1 - dow), next = addDays(start, 7), after = addDays(start, 14), far = addDays(start, 42);
   const week = evs.filter((x) => x.day >= start && x.day < next), week2 = evs.filter((x) => x.day >= next && x.day < after), weeks = evs.filter((x) => x.day >= after && x.day < far);
@@ -160,7 +163,7 @@ ${up.note ? `<p class="ec-prev">${e(up.note)}</p>` : ''}${same.length ? `<p clas
 <h1>US economic calendar</h1>
 <p class="lede">${e(lede)}</p>
 ${hero}
-<div class="ec-bar" data-bar><nav class="ec-jump" aria-label="Jump to">${week.some((x) => x.day === today) ? '<a href="#today">Today</a>' : ''}<a href="#this-week">${dow === 0 || dow === 6 ? 'Coming week' : 'This week'}</a><a href="#next-week">Next week</a><a href="#later">Later</a><a href="#past">Past results</a><a href="#market">Conferences</a></nav>
+<div class="ec-bar" data-bar><nav class="ec-jump" aria-label="Jump to">${week.some((x) => x.day === today) ? '<a href="#today">Today</a>' : ''}<a href="#this-week">${dow === 0 || dow === 6 ? 'Coming week' : 'This week'}</a><a href="#next-week">Next week</a><a href="#later">Later</a><a href="#past">Past results</a><a href="#market">Other dates</a></nav>
 <div class="ec-filters" data-filters hidden>${chips('imp', 'Importance', [['1', 'All'], ['2', 'Medium and high'], ['3', 'High only']])}${chips('tz', 'Times', [['ny', 'New York'], ['me', 'My time']])}
 <label class="ec-f ec-sel">Topic <select name="topic"><option value="">All topics</option>${TOPICS.map((t) => `<option>${t}</option>`).join('')}</select></label></div></div>
 ${live ? '' : '<p class="note">Results are temporarily unavailable. The dates below are correct.</p>'}
@@ -180,10 +183,11 @@ ${days(weeks, today)}
 ${teaser()}
 <h2 id="past">Past results</h2>
 ${days(past, today)}
-<h2 id="market">Conferences and other dates that move stocks</h2>
-<p>These are not data releases, but shares often move on them.</p>
-<div class="table-wrap"><table class="playbook"><thead><tr><th>When</th><th>What and why it matters</th></tr></thead><tbody>${marketDates(await market, today)}</tbody></table></div>
-<p class="note">Conference dates come from the organizers and are checked against their websites every week. The 13F dates follow from the SEC’s 45-day rule.</p>
+<h2 id="market">Conferences, summits and elections that move markets</h2>
+<p>These are not data releases, but stocks, bonds and currencies can move on them. We list the date and what is at stake for investors, and take no side.</p>
+${marketTable(other.slice(0, 8))}
+${other.length > 8 ? `<details class="ec-mo"><summary>Later dates <span class="muted">${other.length - 8} more</span></summary>${marketTable(other.slice(8))}</details>` : ''}
+<p class="note">Dates come from the organizers and governments, and we check them every week. The 13F dates follow from the SEC’s 45-day rule.</p>
 <h2 id="schedule">Dates through ${monthName(evs[evs.length - 1].day.slice(0, 7)).replace(/^\w+ /, '')}</h2>
 ${Object.entries(later).map(([m, xs]) => `<details class="ec-mo"><summary>${monthName(m)} <span class="muted">${xs.length} releases</span></summary><ul>${xs.map((x) => `<li><span class="ec-ld">${brief(x.day)}, ${x.time}</span> ${nameLink(x)}</li>`).join('')}</ul></details>`).join('')}
 <h2 id="move">What to look at when a number comes out</h2>
