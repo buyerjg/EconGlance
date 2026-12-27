@@ -1,0 +1,56 @@
+-- Conferences and meetings that markets watch, shown on /economic-calendar. One row per event, checked against the organizer's
+-- own page every Monday (watch.market_dates). "pat" must match that page's text. For an expected date it is the text that will
+-- appear once the date is official. 13F deadlines are not here: they follow from the 45-day rule (functions/econ-calendar.js).
+create table if not exists briefing.market_events (
+  id text primary key, d date not null, d2 date, label text, name text not null, place text, why text not null,
+  url text not null, pat text not null, expected boolean not null default false, ok_at timestamptz, bad_at timestamptz
+);
+alter table briefing.market_events enable row level security;
+
+insert into briefing.market_events (id, d, d2, label, name, place, why, url, pat, expected) values
+('ces-2027', '2027-01-06', '2027-01-09', null, 'CES', 'Las Vegas', 'The year’s first big technology show. Chip, car and robot makers use it to say what they will sell and when.', 'https://www.ces.tech/About-CES.aspx', 'CES 2027:\s*Jan\. 6-9, 2027', false),
+('jpm-health-2027', '2027-01-11', '2027-01-14', null, 'J.P. Morgan Healthcare Conference', 'San Francisco', 'Drug makers update their forecasts and trial dates here. Takeovers are often announced on the first morning.', 'https://www.jpmorgan.com/about-us/events-conferences/health-care-conference', 'January 11-14, 2027', false),
+('mwc-2027', '2027-03-01', '2027-03-04', null, 'MWC', 'Barcelona', 'The main show for phone companies and the firms that build their networks.', 'https://www.mwcbarcelona.com/', '1 . 4 March 2027', false),
+('gtc-2027', '2027-03-15', '2027-03-18', null, 'Nvidia GTC', 'San Jose', 'Nvidia usually presents its next chips here, and its suppliers’ shares move with it. The Fed decides on interest rates in the same week, on March 17.', 'https://www.nvidia.com/gtc/', '"startDate":\s*"2027-03-15"', false),
+('computex-2027', '2027-06-01', '2027-06-04', null, 'Computex', 'Taipei', 'The companies that build AI servers show what they can deliver and how soon.', 'https://www.computextaipei.com.tw/en/index.html', 'June 1 . 4, 2027', false),
+('jackson-hole-2027', '2027-08-26', null, 'Late August', 'Jackson Hole symposium', 'Wyoming', 'Central bankers meet, and the Fed chair usually speaks. Past chairs have used the speech to signal a change in policy.', 'https://www.kansascityfed.org/research/jackson-hole-economic-symposium/jackson-hole-faqs/', 'The 2027 [A-Za-z ]*Symposium will take place', true),
+('ifa-2027', '2027-09-03', '2027-09-07', null, 'IFA', 'Berlin', 'Europe’s biggest show for consumer electronics, just before the holiday season.', 'https://www.ifa-berlin.com/', '"startDate":\s*"2027-09-03"', false)
+on conflict (id) do update set d = excluded.d, d2 = excluded.d2, label = excluded.label, name = excluded.name, place = excluded.place, why = excluded.why, url = excluded.url, pat = excluded.pat, expected = excluded.expected;
+
+create or replace function public.tt_market_dates() returns jsonb language sql stable security definer set search_path = briefing, public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('d', d, 'd2', d2, 'label', label, 'name', name, 'place', place, 'why', why, 'url', url) order by d), '[]'::jsonb)
+  from market_events where coalesce(d2, d) >= (now() at time zone 'America/New_York')::date;
+$$;
+revoke all on function public.tt_market_dates() from public, anon, authenticated;
+grant execute on function public.tt_market_dates() to service_role;
+
+-- Reads every organizer's page again. Reports a date that is gone from the page, a page that has not loaded for 15 days,
+-- an expected date that has become official, and a list that is running out.
+create or replace function watch.market_dates() returns void language plpgsql security definer set search_path = watch, briefing, extensions, public as $$
+declare e record; r record; t text; hit boolean; bad text; n int;
+begin
+  for e in select * from briefing.market_events where coalesce(d2, d) >= current_date loop
+    select * into r from watch.grab(e.url);
+    if r.status = 200 then
+      t := regexp_replace(regexp_replace(r.body, '<[^>]+>', ' ', 'g'), '(\s|&nbsp;)+', ' ', 'g');
+      hit := t ~ e.pat;
+      update briefing.market_events set ok_at = case when hit <> e.expected then now() else ok_at end, bad_at = case when hit = e.expected then now() end where id = e.id;
+    end if;
+  end loop;
+  select string_agg(name || case when bad_at is null then ' (주최 측 페이지를 15일 넘게 확인하지 못함)' when expected then ' (날짜가 발표된 것 같음)' else ' (주최 측 페이지에서 날짜가 안 보임)' end, ', '), count(*) into bad, n
+    from briefing.market_events where coalesce(d2, d) >= current_date and (bad_at is not null or coalesce(ok_at, '-infinity') < now() - interval '15 days');
+  if (select count(*) from briefing.market_events where d >= current_date) < 2 then n := n + 1; bad := concat_ws(', ', bad, '남은 행사가 거의 없음, 다음 해 날짜를 넣을 때'); end if;
+  perform watch.put('econglance', 'market-dates', case when n > 0 then 1 else 0 end, coalesce('캘린더 시장 행사: ' || bad, 'ok'));
+end $$;
+revoke all on function watch.market_dates() from public, anon, authenticated;
+
+-- Mondays, inside the daily check that already runs and reports by email.
+do $do$
+declare s text := pg_get_functiondef('watch.daily_db()'::regprocedure);
+begin
+  if s not like '%market_dates%' then
+    s := replace(s, '  -- scheduled GitHub runs (public repository)', E'  -- conference dates on the economic calendar, once a week\n  if extract(isodow from now()) = 1 then perform watch.market_dates(); end if;\n  -- scheduled GitHub runs (public repository)');
+    if s not like '%market_dates%' then raise exception 'daily_db: place not found'; end if;
+    execute s;
+  end if;
+end $do$;
