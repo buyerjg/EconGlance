@@ -140,11 +140,11 @@ ${(b.econ || []).length ? `<section id="econ">
   <div class="cat-grid">${officialCards}</div>
 </section>
 
-<section id="trends">
+${(b.trends || []).length ? `<section id="trends">
   <h2>What America searched</h2>
   <p class="note">Top Google Trends searches in the US${b.trend_time ? `, captured ${e(b.trend_time)}` : ''}.</p>
-  <ol class="trends">${(b.trends || []).map((t) => `<li><span class="rk">${e(t.rank)}</span><span class="kw">${e(t.keyword)}${t.context ? `<small>${e(t.context)}</small>` : ''}</span>${t.traffic ? `<span class="tr">${e(t.traffic)} searches</span>` : ''}</li>`).join('')}</ol>
-</section>
+  <ol class="trends">${b.trends.map((t) => `<li><span class="rk">${e(t.rank)}</span><span class="kw">${e(t.keyword)}${t.context ? `<small>${e(t.context)}</small>` : t.url ? `<small>In the news: ${sourceLink(t.url, t.src)}</small>` : ''}</span>${t.traffic ? `<span class="tr">${e(t.traffic)} searches</span>` : ''}</li>`).join('')}</ol>
+</section>` : ''}
 <details class="hub-wrap"><summary>All tools and data by topic</summary>${hubHtml(e)}</details>`;
 
   return html(page({
