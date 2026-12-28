@@ -84,3 +84,31 @@ export async function kitSendWeekly(env) {
   await broadcast(env, { ...c, tags: ['weekly-brief'] });
   return { sent: 1 };
 }
+
+// Cron, once a day: does the email service really send? Sign-ups were accepted in December 2026 while no confirmation mail arrived.
+// Reads only. Keeps counts and the state of the account, never subscribers' addresses.
+const CHECK = 'ops/kit.json';
+export async function kitCheck(env, now = Date.now()) {
+  if (!kitReady(env) || !env.FIN) return null;
+  const old = await env.FIN.get(CHECK).then((o) => (o ? o.json() : {})).catch(() => ({}));
+  if (now - (old.at || 0) < 20 * 3600e3) return null;
+  await env.FIN.put(CHECK, JSON.stringify({ at: now }));
+  const get = (path) => kit(env, 'GET', path).catch((err) => ({ error: String(err.message).slice(0, 160) }));
+  const count = async (state) => { const r = await get(`/forms/${env.KIT_FORM_ID}/subscribers?status=${state}&per_page=1&include_total_count=true`); return r.error || (r.pagination && r.pagination.total_count); };
+  const [acc, forms, casts, active, inactive, bounced, all] = await Promise.all([
+    get('/account'), get('/forms?per_page=100'), get('/broadcasts?slim=true&per_page=8'), count('active'), count('inactive'), count('bounced'), count('all')]);
+  const a = acc.account || {};
+  const form = (forms.forms || []).find((f) => String(f.id) === String(env.KIT_FORM_ID));
+  const mails = [];
+  for (const b of (casts.broadcasts || []).slice(0, 5)) {
+    const s = await get(`/broadcasts/${b.id}/stats`);
+    const x = (s.broadcast && s.broadcast.stats) || {};
+    mails.push({ subject: b.subject, status: b.status || x.status, send_at: b.send_at, recipients: x.recipients, opened: x.emails_opened });
+  }
+  const data = {
+    account: acc.error || { plan: a.plan_type, created: a.created_at, senders: (a.sending_addresses || []).map((s) => ({ from: s.email_address, status: s.status, main: s.is_default, verified: s.is_verified, dmarc: s.is_dmarc_configured })) },
+    form: forms.error || (form ? { name: form.name, type: form.type, archived: form.archived } : 'not found'), on_form: { active, inactive, bounced, all }, mails: casts.error || mails,
+  };
+  await rpc(env, 'tt_watch_kit', { p: data });
+  return { checked: 1 };
+}

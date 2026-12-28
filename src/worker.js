@@ -117,7 +117,7 @@ import * as briefs from '../functions/briefs.js';
 import * as etfCompare from '../functions/etf-compare.js';
 import * as inflationRate from '../functions/inflation-rate.js';
 import { processOutbox } from '../functions/_email.js';
-import { kitReady, kitSend13f, kitSendWeekly } from '../functions/_kit.js';
+import { kitReady, kitSend13f, kitCheck, kitSendWeekly } from '../functions/_kit.js';
 import { opsTick } from '../functions/_ops.js';
 import { gscTick } from '../functions/_gsc.js';
 
@@ -274,6 +274,8 @@ export default {
       if (kitReady(env)) {
         if (event.cron === '7 11 * * 1') console.log('kit weekly', JSON.stringify(await kitSendWeekly(env)));
         console.log('kit 13f', JSON.stringify(await kitSend13f(env)));
+        const c = await kitCheck(env).catch((err) => ({ error: err && err.message }));
+        if (c) console.log('kit check', JSON.stringify(c));
         return;
       }
       if (event.cron === '7 11 * * 1') console.log('weekly queued', await rpc(env, 'tt_queue_weekly'));
