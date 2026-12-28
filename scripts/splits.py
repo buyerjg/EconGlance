@@ -371,7 +371,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
     save()
 
     # Apply
-    changed, notes, left, years, refused = [], {}, [], {}, []
+    changed, notes, left, years, refused, mixed = [], {}, [], {}, [], []
     for cik, rows in data.items():
         got = cache.get(str(cik)) if jumps(rows) else None
         if got and got['events']:
@@ -379,21 +379,35 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
             for (p, m), acc in accn[cik].items():
                 k_of[(p, m)] = f.get(acc, 1.0)            # None: inside a window, settled below by the next year's count
             when = lambda p: int(p[2:6]) + (int(p[7]) / 4 if len(p) == 8 else 1)  # noqa: E731
-            count = lambda p: rows[p].get('diluted_shares') or (  # noqa: E731
-                rows[p]['net_income'] / rows[p]['eps_diluted'] if rows[p].get('net_income') and abs(rows[p].get('eps_diluted') or 0) >= 0.05 else None)
+            def said(p, m):                               # the share count that this one figure stands for
+                q = rows[p]
+                if m == 'eps_diluted':
+                    n, e = q.get('net_income'), q[m]
+                    return n / e if n and abs(e) >= 0.05 and n * e > 0 else None
+                return q[m] if m in SHARES and q[m] > 0 else None
             opts = {1.0}
             for ev in got['events']:
                 opts |= {o * ev[0] for o in opts}
-            size = {p: count(p) * k_of[(p, m)] for p in rows for m in ('diluted_shares', 'eps_diluted') if (p, m) in k_of and k_of[(p, m)] is not None and count(p)}
-            for p in sorted(rows, key=when, reverse=True):
-                for m in SHARES + PER_SHARE:
-                    if k_of.get((p, m), 1.0) is not None:
-                        continue
-                    near = min((q for q in size if when(q) >= when(p) and q != p), key=when, default=None)
-                    own = count(p)
-                    k_of[(p, m)] = min(opts, key=lambda o: max(own * o / size[near], size[near] / (own * o))) if own and near and own > 0 and size[near] > 0 else 1.0
-                    if own:
-                        size[p] = own * k_of[(p, m)]
+            size, open_ = {}, {}
+            for (p, m), k in sorted(k_of.items(), key=lambda x: x[0][1] not in SHARES):
+                if k is None:
+                    open_.setdefault(accn[cik][(p, m)], []).append((p, m))
+                elif said(p, m):
+                    size.setdefault(p, said(p, m) * k)
+            # A filing prints everything on one basis: pick the one that fits the counts of the years it is next to
+            for acc, facts_ in sorted(open_.items(), key=lambda x: max(when(p) for p, _ in x[1]), reverse=True):
+                off = dict.fromkeys(opts, 0.0)
+                for p, m in facts_:
+                    near = p if p in size else min((q for q in size if when(q) > when(p)), key=when, default=None) or max(size, key=when, default=None)
+                    ref, own = size[near] if near else got.get('now'), said(p, m)
+                    if own and ref:
+                        for o in off:
+                            off[o] += abs(math.log(own * o / ref))
+                k = min(sorted(off, key=lambda o: abs(math.log(o))), key=off.get)
+                for p, m in facts_:
+                    k_of[(p, m)] = k
+                    if said(p, m):
+                        size.setdefault(p, said(p, m) * k)
             hit, before, mark = False, rough(rows), len(changed)
             raw = {p: dict(q) for p, q in rows.items()}
             for (p, m), k in k_of.items():
@@ -426,6 +440,10 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
             elif hit:
                 notes[cik] = [[ev[0], ev[1], ev[2], ev[4]] for ev in got['events']]
         t, rev = who.get(cik, ('?', 0))
+        for p, q in rows.items() if cik in notes else ():  # shares and earnings per share of one year on two different bases
+            n, e, c = q.get('net_income'), q.get('eps_diluted'), q.get('diluted_shares')
+            if len(p) == 6 and n and e and c and abs(e) >= 0.1 and n * e > 0 and any(abs(n / e / c / r - 1) < 0.06 for ev in got['events'] for r in (ev[0], 1 / ev[0])):
+                mixed.append((rev, t, p, round(n / e / c, 2)))
         for k, d in (cache.get(str(cik)) or {}).get('open', []) if jumps(rows) else []:
             for (a, b), r in steps(rows).items():         # named by the company, not placed, and the years around it still step like it
                 if int(a[2:]) <= int(d[:4]) <= int(b[2:]) + 1 and min(abs(r / k - 1), abs(r * k - 1)) < 0.12:
@@ -444,7 +462,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         cur.execute('update dividend_stats s set dps = d.adj_dps from dividend_years d where d.cik = s.cik and d.year = s.last_year and d.adj_dps is not null')
     conn.commit()
     left.sort(key=lambda x: -x[0])
-    return {'asked': asked, 'companies': len(notes), 'figures': len(changed), 'latest_eps': latest, 'notes': notes, 'left': left, 'years': years, 'refused': sorted(refused, key=lambda x: -x[0])}
+    return {'asked': asked, 'companies': len(notes), 'figures': len(changed), 'latest_eps': latest, 'notes': notes, 'left': left, 'years': years, 'refused': sorted(refused, key=lambda x: -x[0]), 'mixed': sorted(mixed, key=lambda x: -x[0])}
 
 
 # Splits everyone knows. The share count of these companies must not step between the two years; if it does, nothing is published.

@@ -38,4 +38,34 @@ assert S.rough({'CY2020': {'diluted_shares': 1.0}, 'CY2021': {'diluted_shares': 
 crwd = [('2025-08-01', '2025-10-31', 251e6, '2025-12-03'), ('2025-02-01', '2026-01-31', 251e6, '2026-03-05'), ('2026-02-01', '2026-04-30', 258e6, '2026-06-04'),
         ('2026-05-01', '2026-07-31', 1044e6, '2026-08-27'), ('2025-08-01', '2025-10-31', 1005e6, '2026-11-23'), ('2026-08-01', '2026-10-31', 1052e6, '2026-11-23')]
 assert S.tighten(S.merge(S.restatements(crwd, [])), crwd)[0][:3] == [4, '2026-06-04', '2026-08-27']
+
+
+# The whole step for HDFC Bank, whose shares and earnings per share of one year come from filings on two bases
+class Fake:
+    def __init__(self, facts):
+        self.facts, self.out, self.rowcount = facts, {}, 0
+    cursor = copy = lambda self, *_: self
+    __enter__ = lambda self: self
+    __exit__ = lambda self, *_: None
+    commit = lambda self: None
+    def execute(self, q, *_):
+        self.rows = self.facts if 'from fv f join companies' in q else [(1144967, 'HDB', 3e10)] if 'from company_latest' in q else []
+    def __iter__(self):
+        return iter(self.rows)
+    def write_row(self, r):
+        self.out[(r[2], r[3])] = r[0]
+
+
+class NotFound:
+    status_code = 404
+
+
+facts = []
+for y, sh_, e, ni, a, b in ((2016, 2575e6, .84, 2167e6, '19-1', '19-1'), (2017, 5228e6, 1.05, 2742e6, '20-1', '20-1'), (2018, 5414e6, 1.18, 3182e6, '21-1', '21-1'), (2021, 5563e6, .91, 5088e6, '24-1', '24-1'),
+                            (2022, 5587e6, 1.07, 6028e6, '25-1', '25-1'), (2023, 14215e6, 1.05, 7471e6, '26-1', '25-1'), (2024, 15319e6, 1.04, 7884e6, '26-1', '25-1'), (2025, 15406e6, .48, 7511e6, '26-1', '26-1')):
+    facts += [(1144967, f'CY{y}', m, v, f'0001193125-{x}', m) for m, v, x in (('diluted_shares', sh_, a), ('eps_diluted', e, b), ('net_income', ni, a))]
+fake = Fake(facts)
+got = S.apply(fake, lambda u: NotFound, {}, {}, print)
+assert round(fake.out[('CY2016', 'diluted_shares')] / 1e6) == 10300 and round(fake.out[('CY2022', 'diluted_shares')] / 1e6) == 11174 and ('CY2023', 'diluted_shares') not in fake.out
+assert all(abs(fake.out[(y, 'eps_diluted')] - .5225) < .004 for y in ('CY2023', 'CY2024')) and not got['mixed'] and not got['refused']
 print('splits: ok')

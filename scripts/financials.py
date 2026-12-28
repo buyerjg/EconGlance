@@ -1153,7 +1153,7 @@ def main():
     # What was looked up is saved on dry runs too, and also when a run stops half way
     sp = splits.apply(conn, sec, known, MOVED, log, save=lambda: R and r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json'))
     report['splits'] = {k: sp[k] for k in ('asked', 'companies', 'figures', 'latest_eps')} | {'unexplained': len(sp['left'])}
-    log('splits', report['splits'], 'not placed:', [f'{t} {k} on {d} {st}' for _, t, d, k, st in sp['left'][:60]], 'refused:', [x[1:] for x in sp['refused'][:60]])
+    log('splits', report['splits'], 'not placed:', [f'{t} {k} on {d} {st}' for _, t, d, k, st in sp['left'][:60]], 'refused:', [x[1:] for x in sp['refused'][:60]], 'two bases in one year:', [x[1:] for x in sp['mixed'][:60]])
     wrong = splits.self_check(conn)
     if wrong:
         sys.exit('Stock splits are not applied to companies we know, nothing published: ' + '; '.join(wrong))
@@ -1282,7 +1282,7 @@ def main():
             rpc('tt_fin_import', {'p_what': k, 'p_rows': rows[i:i + 500], 'p_replace': i == 0})
         log('Supabase', k, len(rows))
     # A split we could not place, in a company people look up: the site watch mails it
-    odd = [f'{t} {k}' for r, t, _, k, _ in sp['left'] if r > 1e9] + [t for r, t, *_ in sp['refused'] if r > 1e9]
+    odd = [f'{t} {k}' for r, t, _, k, _ in sp['left'] if r > 1e9] + [t for r, t, *_ in sp['refused'] + sp['mixed'] if r > 1e9]
     rpc('tt_watch_note', {'p_key': 'splits', 'p_level': 1 if odd else 0, 'p_msg': f"주식 분할을 반영하지 못한 회사: {', '.join(odd[:8])}" if odd else 'ok'})
     log('published', json.dumps(report, default=str))
 
