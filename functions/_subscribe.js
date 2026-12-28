@@ -33,8 +33,21 @@ export async function humanCheck(env, token) {
   }
 }
 
-// Returns { ok, message }.
+// Returns { ok, message }. A sign-up that fails on our side goes to the site watch, which mails the owner; the next one that works clears it.
 export async function subscribe(env, input) {
+  const tell = (level, msg) => rpc(env, 'tt_watch_note', { p_key: 'subscribe', p_level: level, p_msg: msg }).catch(() => {});
+  try {
+    const r = await signUp(env, input);
+    if (r.done) await tell(0, 'ok');
+    return { ok: r.ok, message: r.message };
+  } catch (err) {
+    if (/^Kit POST \/subscribers 422/.test(String(err && err.message))) return { ok: false, message: 'Enter a valid email address.' };
+    await tell(2, `이메일 구독 가입이 실패했어요 (${String((err && err.message) || err).replace(/[^\s@]+@[^\s@]+/g, '(주소)').slice(0, 160)})`);
+    throw err;
+  }
+}
+
+async function signUp(env, input) {
   // Bots fill the hidden "website" field; pretend it worked.
   if (input.website) return { ok: true, message: 'Check your inbox to confirm your email.' };
   if (!(await humanCheck(env, input.token))) return { ok: false, message: 'We couldn’t confirm you’re not a bot. Reload the page and try again.' };
@@ -52,7 +65,7 @@ export async function subscribe(env, input) {
     const slugs = (r.follow || []).map((f) => f.slug);
     await kitSubscribe(env, { email: email.toLowerCase(), follow: all13f ? [...slugs, '*'] : slugs, weekly });
   }
-  return { ok: true, message: 'Check your inbox to confirm your email. If you’re already subscribed, your choices have been added.' };
+  return { ok: true, done: true, message: 'Check your inbox to confirm your email. If you’re already subscribed, your choices have been added.' };
 }
 
 export function emailPage(origin, title, bodyHtml, status = 200) {

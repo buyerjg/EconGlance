@@ -61,7 +61,8 @@ export async function rpc(env, fn, args = {}, { fresh = FRESH_S, swr = SWR_MAX_S
     }
   }
   try {
-    return JSON.parse(await load());
+    const text = await load();
+    return text ? JSON.parse(text) : null; // functions that only save something answer 204 with no text
   } catch (err) {
     if (stale) return stale.json();
     throw err;
