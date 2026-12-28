@@ -440,9 +440,9 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
             elif hit:
                 notes[cik] = [[ev[0], ev[1], ev[2], ev[4]] for ev in got['events']]
         t, rev = who.get(cik, ('?', 0))
-        for p, q in rows.items() if cik in notes else ():  # shares and earnings per share of one year on two different bases
+        for p, q in rows.items() if cik in notes else ():  # shares and earnings per share of one year on two bases (years a split came after; preferred dividends also pull the two apart)
             n, e, c = q.get('net_income'), q.get('eps_diluted'), q.get('diluted_shares')
-            if len(p) == 6 and n and e and c and abs(e) >= 0.1 and n * e > 0 and any(abs(n / e / c / r - 1) < 0.06 for ev in got['events'] for r in (ev[0], 1 / ev[0])):
+            if len(p) == 6 and n and e and c and abs(e) >= 0.1 and n * e > 0 and any(abs(n / e / c / r - 1) < 0.06 for ev in got['events'] if int(p[2:]) <= int(ev[2][:4]) <= int(p[2:]) + 4 for r in (ev[0], 1 / ev[0])):
                 mixed.append((rev, t, p, round(n / e / c, 2)))
         for k, d in (cache.get(str(cik)) or {}).get('open', []) if jumps(rows) else []:
             for (a, b), r in steps(rows).items():         # named by the company, not placed, and the years around it still step like it
