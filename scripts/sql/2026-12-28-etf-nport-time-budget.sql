@@ -1,9 +1,9 @@
 -- ETF holdings refresh (pg_cron job "etf-nport", every 30 min) has failed every run since
 -- 2026-12-27 19:00 UTC with "canceling statement due to statement timeout" (2 min).
 --
--- Cause: the run's 15 funds were due for their daily recheck, and several had a new N-PORT
--- filing, so each one downloads and parses a large XML file. Together they take longer than
--- the 2-minute statement timeout. A timeout is not caught by "exception when others", so the
+-- First guess at the cause (later found wrong, see 2026-12-28-etf-nport-size-cap.sql): that
+-- several of the 15 funds had new N-PORT filings and together took longer than the
+-- 2-minute statement timeout. In fact only IUSB had one, and it alone exceeds the timeout. A timeout is not caught by "exception when others", so the
 -- whole run rolls back, checked_at is never saved, and the next run picks the same 15 funds
 -- again. No fund has been updated since 2026-12-26 14:00 UTC.
 --
