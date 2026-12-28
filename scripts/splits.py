@@ -15,7 +15,7 @@ import math
 PER_SHARE = ('eps_diluted', 'dps')
 SHARES = ('diluted_shares',)
 JUMP = 1.3            # a change in the share count from one year to the next that is worth asking the SEC about
-VERSION = 5           # raise it when the rules below change, so that every company is looked up again
+VERSION = 6           # raise it when the rules below change, so that every company is looked up again
 RETRY_DAYS = 45       # ask again about a jump that no filing explained
 ODD = (1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 2.5, 3.5, 7.5, 12.5)
 
@@ -122,6 +122,28 @@ def factor(events, filed):
         elif filed < b and not day:
             return None
     return f
+
+
+def tighten(events, shares):
+    """Place the filings inside each window by the share count they print themselves: near the old count, or near k times it."""
+    own = {}
+    for s, e, v, filed in shares:
+        if v > 0 and (filed not in own or (e, s) > own[filed][0]):
+            own[filed] = ((e, s), v)                      # the newest and shortest period of that filing
+    for ev in events:
+        k, a, b = ev[:3]
+        if a not in own:
+            continue
+        old, last = own[a][1], a
+        for d in sorted(f for f in own if a < f < b):
+            c = own[d][1]
+            if abs(math.log(c / old)) <= abs(math.log(c / (old * k))):
+                last = d
+            else:
+                b = d
+                break
+        ev[1], ev[2] = last, b
+    return events
 
 
 def simple(events):
@@ -247,11 +269,9 @@ def shares_of(q):
 
 
 def rough(rows):
-    """(how much the share count jumps about from year to year and up to the newest quarter, is there such a quarter)"""
-    years = sorted(p for p in rows if len(p) == 6 and shares_of(rows[p]))
-    quarters = sorted(p for p in rows if len(p) == 8 and shares_of(rows[p]) and years and p[:6] > years[-1])
-    line = [abs(shares_of(rows[p])) for p in years + quarters[-1:]]
-    return sum(abs(math.log(b / a)) for a, b in zip(line, line[1:])), bool(quarters)
+    """How much the share count jumps about from year to year."""
+    line = [abs(shares_of(rows[p])) for p in sorted(p for p in rows if len(p) == 6 and shares_of(rows[p]))]
+    return sum(abs(math.log(b / a)) for a, b in zip(line, line[1:]))
 
 
 def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
@@ -308,7 +328,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         asked += 1
         if not ok:
             continue                                      # the SEC did not answer: leave the old result and ask again tomorrow
-        events = dated(simple(merge(restatements(facts['diluted_shares'], facts['eps_diluted']))), told, steps(rows).values())
+        events = dated(tighten(simple(merge(restatements(facts['diluted_shares'], facts['eps_diluted']))), facts['diluted_shares']), told, steps(rows).values())
         events, unplaced = told_only(events, told, facts['diluted_shares'])
         # A split no filing prints twice, but that the company names: the step between two years, with the ratio it gives
         for (a, b), r in steps(rows).items():
@@ -380,8 +400,9 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
             for (p, m), k in k_of.items():
                 if k != 1.0 and m != 'dps':
                     rows[p][m] = next(c[0] for c in reversed(changed) if c[1:] == (cik, p, m))
-            gain = before[0] - rough(rows)[0]
-            if hit and (gain < 0.15 if before[1] else gain < -0.05):
+            gain = before - rough(rows)
+            thin = any(ev[3] < 6 and not ev[4] for ev in got['events'])
+            if hit and thin and gain < 0.05:
                 rows.update(raw)                          # no better than before: leave the figures as filed and say so
                 del changed[mark:]
                 years.pop(cik, None)

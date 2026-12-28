@@ -211,8 +211,13 @@ def repair(conn, tags, limit=200):
     with conn.cursor() as cur:
         cur.execute('select s.cik, s.tag, s.period, r.val, r.end_date from suspects(%s) s join fin_raw r using (cik, tag, period)', (limit,))
         todo = cur.fetchall()
-        cur.execute("select cik, tag, period, val, end_date from fin_raw where accn = any(%s) and period ~ '^CY[0-9]{4}$'", (NOT_OWN,))
-        todo += [x for x in cur if x[:3] not in {t[:3] for t in todo}]
+        # The filer's own year-end that year, counted from its last year of its own
+        cur.execute("""select r.cik, r.tag, r.period, r.val, (o.end_date + make_interval(years => substr(r.period, 3)::int - substr(o.period, 3)::int))::date
+                       from fin_raw r cross join lateral (select period, end_date from fin_raw x where x.cik = r.cik and x.period ~ '^CY[0-9]{4}$' and x.start_date is not null
+                         and x.accn <> all(%s) and x.period < r.period order by x.period desc limit 1) o
+                       where r.accn = any(%s) and r.period ~ '^CY[0-9]{4}$'""", (NOT_OWN, NOT_OWN))
+        own = cur.fetchall()
+        todo = [t for t in todo if t[:3] not in {x[:3] for x in own}] + own
     for cik, tag, period, val, end in todo:
         t = by_tag[tag]
         resp = sec(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/{t['taxonomy']}/{tag}.json")
@@ -268,14 +273,14 @@ def fix_units(conn):
             cur.execute(f"""update fin_raw r set val = r.val * f.k, repaired = 'unit x' || f.k from _fix f
                 where f.{flag} and r.cik = f.cik and r.period = f.period and r.tag = f.{tag}""")
             n.append(cur.rowcount)
-        # No earnings per share to compare with: a year a thousand times smaller than both of its neighbours (ConocoPhillips, 2018)
+        # No earnings per share to compare with: a year a thousand times smaller than its neighbours (ConocoPhillips, 2018)
         cur.execute("""update fin_raw r set val = r.val * x.k, repaired = 'unit x' || x.k from (
               select m.cik, m.period, m.tag, k.k, m.val * k.k / p.val lo, m.val * k.k / n.val hi
               from fin_metrics m cross join (values (1000::numeric), (1000000)) k(k)
-              join fin_metrics p on p.cik = m.cik and p.metric = m.metric and p.period = 'CY' || (substr(m.period, 3)::int - 1)
+              left join fin_metrics p on p.cik = m.cik and p.metric = m.metric and p.period = 'CY' || (substr(m.period, 3)::int - 1)
               join fin_metrics n on n.cik = m.cik and n.metric = m.metric and n.period = 'CY' || (substr(m.period, 3)::int + 1)
-              where m.metric = 'diluted_shares' and m.period ~ '^CY[0-9]{4}$' and m.val > 0 and p.val > 0 and n.val > 0) x
-            where x.lo between 0.7 and 1.4 and x.hi between 0.7 and 1.4 and r.cik = x.cik and r.period = x.period and r.tag = x.tag
+              where m.metric = 'diluted_shares' and m.period ~ '^CY[0-9]{4}$' and m.val > 0 and n.val > 0) x
+            where coalesce(x.lo, 1) between 0.7 and 1.4 and x.hi between 0.7 and 1.4 and r.cik = x.cik and r.period = x.period and r.tag = x.tag
             returning r.cik, r.period""")
         n[1] += cur.rowcount
         log('units fixed by the years around:', cur.fetchall())
@@ -1179,7 +1184,7 @@ def main():
             if prev.get('t') == t and prev['v'] and v and not 0.6 < float(v) / float(prev['v']) < 1.7:
                 log('STEP', t, prev['p'], p, round(float(v) / float(prev['v']), 3))
             prev = {'t': t, 'p': p, 'v': v}
-    for t in ('NVDA', 'AAPL', 'TSLA', 'GOOGL', 'AMZN', 'WMT', 'GE', 'CMG', 'SNEX', 'APH', 'KLAC', 'HON', 'DD', 'MNST', 'RUSHA', 'SF', 'KDP', 'SIRI', 'HDB', 'COP', 'DDS', 'HUBG', 'CPRT', 'AMCR', 'AVGO', 'NFLX', 'LRCX', 'ORLY', 'SMCI', 'MSTR', 'NKE', 'V', 'C', 'AIG', 'BKNG', 'SHW', 'KO'):
+    for t in ('NVDA', 'AAPL', 'TSLA', 'GOOGL', 'AMZN', 'WMT', 'GE', 'CMG', 'SNEX', 'APH', 'KLAC', 'HON', 'DD', 'MNST', 'RUSHA', 'SF', 'KDP', 'SIRI', 'HDB', 'CRWD', 'SVC', 'NOG', 'LFST', 'COP', 'DDS', 'HUBG', 'CPRT', 'AMCR', 'AVGO', 'NFLX', 'LRCX', 'ORLY', 'SMCI', 'MSTR', 'NKE', 'V', 'C', 'AIG', 'BKNG', 'SHW', 'KO'):
         c = next((c for c, k, _ in rank if k == t), None)
         if c:
             with conn.cursor() as cur:
