@@ -1127,7 +1127,10 @@ def main():
     # What was looked up is saved on dry runs too, and also when a run stops half way
     sp = splits.apply(conn, sec, known, MOVED, log, save=lambda: R and r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json'))
     report['splits'] = {k: sp[k] for k in ('asked', 'companies', 'figures', 'latest_eps')} | {'unexplained': len(sp['left'])}
-    log('splits', report['splits'])
+    log('splits', report['splits'], 'still a step:', [f'{t} {x}-{y} {r}' for _, t, x, y, r in sp['left'][:40]])
+    wrong = splits.self_check(conn)
+    if wrong:
+        sys.exit('Stock splits are not applied to companies we know, nothing published: ' + '; '.join(wrong))
     # LAB
     with conn.cursor() as cur:
         cur.execute("select cik, ticker, revenue from company_latest where revenue is not null and kind = 'company' order by revenue desc")

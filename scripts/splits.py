@@ -14,6 +14,7 @@ import datetime as dt
 PER_SHARE = ('eps_diluted', 'dps')
 SHARES = ('diluted_shares',)
 JUMP = 1.3            # a change in the share count from one year to the next that is worth asking the SEC about
+VERSION = 2           # raise it when the rules below change, so that every company is looked up again
 RETRY_DAYS = 45       # ask again about a jump that no filing explained
 ODD = (1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 2.5, 3.5, 7.5, 12.5)
 
@@ -52,9 +53,10 @@ def restatements(shares, eps):
             if not k:
                 continue
             e = ep.get(p, {})
-            if a in e and b in e and not same_eps(e[a], e[b], k):
+            both = a in e and b in e
+            if both and not same_eps(e[a], e[b], k):
                 continue                                  # the count changed but earnings per share did not: a units slip, not a split
-            found.append((k, a, b))
+            found += [(k, a, b)] * (2 if both and max(abs(e[a]), abs(e[b])) >= 0.1 else 1)
     whole = [n for n in range(2, 101)]
     for p, seen in ep.items():                            # some companies tag earnings per share only
         days = sorted(seen)
@@ -111,14 +113,43 @@ def merge(found):
 
 
 def factor(events, filed):
-    """Today's shares for one share in a filing of that day. None if the day falls inside a window (cannot tell)."""
+    """Today's shares for one share in a filing of that day. None if the day falls inside a window without a known date."""
     f = 1.0
-    for k, a, b, *_ in events:
-        if filed <= a:
+    for k, a, b, _, day in events:
+        if filed <= a or (day and filed < b and filed < day):
             f *= k
-        elif filed < b:
+        elif filed < b and not day:
             return None
     return f
+
+
+def dated(events, told):
+    """Add the day of each split where the company gives it, and drop what only one weak sighting supports."""
+    out = []
+    for k, a, b, n in events:
+        same = lambda v: ratio_of(v, 0.02) and (abs(v / k - 1) < 0.02 or abs(v * k - 1) < 0.02)  # noqa: E731
+        days = sorted(d for v, d, _ in told if same(v) and a <= d <= b)
+        if n >= 2 or days or any(same(v) and abs(int(d[:4]) - int(b[:4])) <= 1 for v, d, _ in told):
+            out.append([k, a, b, n, days[-1] if days else None])
+    return out
+
+
+def steps(rows):
+    """{(year, next year): ratio} where both the reported count and the one behind earnings per share step alike."""
+    out = {}
+    for p, q in rows.items():
+        nxt = rows.get(f'CY{int(p[2:]) + 1}') if len(p) == 6 else None
+        if not nxt:
+            continue
+        r = [nxt[m] / q[m] if q.get(m) and nxt.get(m) else None for m in ('diluted_shares',)]
+        own = [x['net_income'] / x['eps_diluted'] if x.get('net_income') and abs(x.get('eps_diluted') or 0) >= 0.05 and x['net_income'] * x['eps_diluted'] > 0 else None for x in (q, nxt)]
+        o = own[1] / own[0] if own[0] and own[1] else None
+        if r[0] and o and abs(r[0] / o - 1) > 0.15:
+            continue
+        v = r[0] or o
+        if v and not 1 / JUMP < v < JUMP:
+            out[(p, f'CY{int(p[2:]) + 1}')] = v
+    return out
 
 
 def jumps(rows):
@@ -167,7 +198,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         have = cache.get(key)
         if not j:
             continue
-        if have and have['sig'] == sig and (have['events'] or (today - dt.date.fromisoformat(have['asked'])).days < RETRY_DAYS):
+        if have and have.get('v') == VERSION and have['sig'] == sig and (have['events'] or (today - dt.date.fromisoformat(have['asked'])).days < RETRY_DAYS):
             continue
         facts = {'eps_diluted': [], 'diluted_shares': []}
         filed, told = {}, []
@@ -195,7 +226,15 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         asked += 1
         if not ok:
             continue                                      # the SEC did not answer: leave the old result and ask again tomorrow
-        events = merge(restatements(facts['diluted_shares'], facts['eps_diluted']))
+        events = dated(merge(restatements(facts['diluted_shares'], facts['eps_diluted'])), told)
+        # A split no filing prints twice, but that the company names: the step between two years, with the ratio it gives
+        for (a, b), r in steps(rows).items():
+            fa, fb = (max((filed[x] for x in [accn[cik].get((q, m)) for m in ('diluted_shares', 'eps_diluted')] if x in filed), default=None) for q in (a, b))
+            for v, d, _ in told:
+                k = next((k for k in (ratio_of(v, 0.02), 1 / ratio_of(v, 0.02) if ratio_of(v, 0.02) else None) if k and abs(r / k - 1) < 0.12), None)
+                if k and fa and fb and fa < d <= fb and not any(abs(ev[0] / k - 1) < 0.02 and max(ev[1], fa) < min(ev[2], fb) for ev in events):
+                    events.append([k, fa, fb, 0, d])
+        events.sort(key=lambda ev: ev[1])
         # What each filing in our table has to be multiplied by
         f = {}
         for (p, m), acc in accn.get(cik, {}).items():
@@ -209,10 +248,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
                 k = factor(events, f'{year}-12-31') if factor(events, f'{year}-01-01') == factor(events, f'{year}-12-31') else None
                 if k != 1.0:
                     f[acc] = k
-        for ev in events:                                 # the day, where the company told it in its data
-            days = sorted(e for k, e, _ in told if ratio_of(k) and (abs(k / ev[0] - 1) < 0.01 or abs(k * ev[0] - 1) < 0.01) and ev[1] <= e <= ev[2])
-            ev.append(days[-1] if days else None)
-        cache[key] = {'sig': sig, 'asked': today.isoformat(), 'events': events, 'f': f, 'told': sorted({(round(k, 4), e) for k, e, _ in told})[-6:]}
+        cache[key] = {'sig': sig, 'asked': today.isoformat(), 'events': events, 'f': f, 'told': sorted({(round(k, 4), e) for k, e, _ in told}, key=lambda x: x[1])[-12:], 'v': VERSION}
         if asked % 200 == 0:
             log('splits: asked the SEC about', asked, 'companies')
             save()
@@ -221,28 +257,27 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
     # Apply
     changed, notes, left, years = [], {}, [], {}
     for cik, rows in data.items():
-        got = cache.get(str(cik))
+        got = cache.get(str(cik)) if jumps(rows) else None
         if got and got['events']:
             f, k_of = got['f'], {}
-            order = sorted(rows, reverse=True)
             for (p, m), acc in accn[cik].items():
                 k_of[(p, m)] = f.get(acc, 1.0)            # None: inside a window, settled below by the next year's count
-            size = {}
-            for p in order:
+            when = lambda p: int(p[2:6]) + (int(p[7]) / 4 if len(p) == 8 else 1)  # noqa: E731
+            count = lambda p: rows[p].get('diluted_shares') or (  # noqa: E731
+                rows[p]['net_income'] / rows[p]['eps_diluted'] if rows[p].get('net_income') and abs(rows[p].get('eps_diluted') or 0) >= 0.05 else None)
+            opts = {1.0}
+            for ev in got['events']:
+                opts |= {o * ev[0] for o in opts}
+            size = {p: count(p) * k_of[(p, m)] for p in rows for m in ('diluted_shares', 'eps_diluted') if (p, m) in k_of and k_of[(p, m)] is not None and count(p)}
+            for p in sorted(rows, key=when, reverse=True):
                 for m in SHARES + PER_SHARE:
-                    if (p, m) not in k_of:
+                    if k_of.get((p, m), 1.0) is not None:
                         continue
-                    k = k_of[(p, m)]
-                    if k is None:
-                        near = next((size[q] for q in order if q > p and q in size and len(q) == len(p)), None)
-                        own = rows[p].get('diluted_shares')
-                        opts = {1.0}
-                        for ev in got['events']:
-                            opts |= {o * ev[0] for o in opts}
-                        k = min(opts, key=lambda o: max(own * o / near, near / (own * o))) if own and near else 1.0
-                    k_of[(p, m)] = k
-                    if m == 'diluted_shares':
-                        size[p] = rows[p][m] * k
+                    near = min((q for q in size if when(q) >= when(p) and q != p), key=when, default=None)
+                    own = count(p)
+                    k_of[(p, m)] = min(opts, key=lambda o: max(own * o / size[near], size[near] / (own * o))) if own and near and own > 0 and size[near] > 0 else 1.0
+                    if own:
+                        size[p] = own * k_of[(p, m)]
             hit = False
             for (p, m), k in k_of.items():
                 if k == 1.0:
@@ -262,13 +297,13 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
                 if k != 1.0 and m != 'dps':
                     rows[p][m] = next(c[0] for c in reversed(changed) if c[1:] == (cik, p, m))
             if hit:
-                notes[cik] = [[ev[0], ev[1], ev[2], ev[4] if len(ev) > 4 else None] for ev in got['events']]
-        for a, b, r in jumps(rows):                       # still a step that looks like a split: nobody restated it
-            big = r if r > 1 else 1 / max(r, 1e-6)
-            r0, r1 = rows[a].get('revenue'), rows[b].get('revenue')
-            grew = r1 / r0 if r0 and r1 and r0 > 0 and len(a) == len(b) else None
-            if len(a) == len(b) == 6 and ratio_of(big, 0.08) and not (grew and grew > 1.35):
-                left.append((who.get(cik, ('?', 0))[1], who.get(cik, ('?', 0))[0], a, b, r))
+                notes[cik] = [[ev[0], ev[1], ev[2], ev[4]] for ev in got['events']]
+        for (a, b), r in steps(rows).items():             # a split the company names, and the step is still there
+            for v, d in (got or {}).get('told', []):
+                k = ratio_of(v, 0.02)
+                if k and int(a[2:]) <= int(d[:4]) <= int(b[2:]) + 1 and min(abs(r / k - 1), abs(r * k - 1)) < 0.12:
+                    left.append((who.get(cik, ('?', 0))[1], who.get(cik, ('?', 0))[0], a, b, round(r, 3)))
+                    break
     with conn.cursor() as cur:
         cur.execute('create temp table _s (val numeric, cik int, period text, metric text) on commit drop')
         with cur.copy('copy _s from stdin') as cp:
@@ -283,3 +318,21 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
     conn.commit()
     left.sort(reverse=True)
     return {'asked': asked, 'companies': len(notes), 'figures': len(changed), 'latest_eps': latest, 'notes': notes, 'left': left, 'years': years}
+
+
+# Splits everyone knows. The share count of these companies must not step between the two years; if it does, nothing is published.
+KNOWN = [('NVDA', 'CY2021', 'CY2022'), ('NVDA', 'CY2018', 'CY2019'), ('AAPL', 'CY2018', 'CY2019'), ('AMZN', 'CY2019', 'CY2020'), ('TSLA', 'CY2021', 'CY2022'),
+         ('WMT', 'CY2020', 'CY2021'), ('AVGO', 'CY2020', 'CY2021'), ('CMG', 'CY2021', 'CY2022'), ('GE', 'CY2018', 'CY2019'), ('NFLX', 'CY2021', 'CY2022')]
+
+
+def self_check(conn):
+    """Known companies whose share count still steps: [] when all is well."""
+    bad = []
+    with conn.cursor() as cur:
+        for t, a, b in KNOWN:
+            cur.execute("""select max(val) filter (where period = %s), max(val) filter (where period = %s) from fv join companies c using (cik)
+                           where c.ticker = %s and metric = 'diluted_shares'""", (a, b, t))
+            x, y = cur.fetchone()
+            if not x or not y or not 0.8 < float(y) / float(x) < 1.25:
+                bad.append(f'{t} {a}-{b}: {x} -> {y}')
+    return bad

@@ -10,9 +10,15 @@ sh = [('2019-01-28', '2020-01-26', 618e6, '2020-02-20'), ('2019-01-28', '2020-01
 ep = [('2019-01-28', '2020-01-26', 4.52, '2021-02-26'), ('2019-01-28', '2020-01-26', 1.13, '2022-03-18'), ('2020-01-27', '2021-01-31', 6.9, '2021-02-26'),
       ('2020-01-27', '2021-01-31', 1.73, '2022-03-18'), ('2022-01-31', '2023-01-29', 1.74, '2024-02-21'), ('2022-01-31', '2023-01-29', 0.17, '2025-02-26'),
       ('2023-01-30', '2024-01-28', 11.93, '2024-02-21'), ('2023-01-30', '2024-01-28', 1.19, '2025-02-26')]
-ev = S.merge(S.restatements(sh, ep))
-assert [(k, a, b) for k, a, b, _ in ev] == [(4, '2021-02-26', '2022-03-18'), (10, '2024-02-21', '2025-02-26')], ev
+ev = S.dated(S.merge(S.restatements(sh, ep)), [])
+assert [(k, a, b) for k, a, b, *_ in ev] == [(4, '2021-02-26', '2022-03-18'), (10, '2024-02-21', '2025-02-26')], ev
 assert S.factor(ev, '2024-02-21') == 10 and S.factor(ev, '2020-02-20') == 40 and S.factor(ev, '2025-02-26') == 1 and S.factor(ev, '2024-08-01') is None
+# With the day known, a filing inside the window can be placed
+day = S.dated(S.merge(S.restatements(sh, ep)), [(10.0, '2024-06-30', '2024-08-28')])
+assert S.factor(day, '2024-05-29') == 10 and S.factor(day, '2024-08-28') == 1
+# One sighting without earnings per share or a word from the company is not enough
+one = [('a', 'b', 1e6, '2020-01-01'), ('a', 'b', 2e6, '2021-01-01')]
+assert S.dated(S.merge(S.restatements(one, [])), []) == [] and len(S.dated(S.merge(S.restatements(one, [])), [(2.0, '2020-06-01', '2020-08-01')])) == 1
 # Earnings per share alone find both splits too
 assert [round(e[0]) for e in S.merge(S.restatements([], ep))] == [4, 10]
 # A units slip (thousands) and a restated count without a change in earnings per share are not splits
