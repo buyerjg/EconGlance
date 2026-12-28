@@ -14,7 +14,7 @@ import datetime as dt
 PER_SHARE = ('eps_diluted', 'dps')
 SHARES = ('diluted_shares',)
 JUMP = 1.3            # a change in the share count from one year to the next that is worth asking the SEC about
-VERSION = 3           # raise it when the rules below change, so that every company is looked up again
+VERSION = 4           # raise it when the rules below change, so that every company is looked up again
 RETRY_DAYS = 45       # ask again about a jump that no filing explained
 ODD = (1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 2.5, 3.5, 7.5, 12.5)
 
@@ -168,7 +168,8 @@ def told_only(events, told, shares):
             else:
                 group.append(d)
         for d in group:
-            if any((abs(ev[0] / k - 1) < 0.02 or abs(ev[0] * k - 1) < 0.02) and (ev[1] <= d <= ev[2] or gap(ev[4] or ev[2], d) <= 120) for ev in events):
+            near = [gap(ev[4] or ev[2], d) for ev in events if abs(ev[0] / k - 1) < 0.02 or abs(ev[0] * k - 1) < 0.02]
+            if near and min(near) <= 30:
                 continue
             before, after = [f for f in filings if f < d], [f for f in filings if f >= d]
             if not before or not after:
@@ -187,7 +188,8 @@ def told_only(events, told, shares):
                     events = sorted([*events, [*add[:3], fits, d]], key=lambda ev: ev[1])
                     break
             else:
-                left.append([k, d])
+                if not near or min(near) > 400:           # many companies repeat the ratio at every quarter-end of the next year
+                    left.append([k, d])
     return events, left
 
 
@@ -357,9 +359,10 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
             if hit:
                 notes[cik] = [[ev[0], ev[1], ev[2], ev[4]] for ev in got['events']]
         t, rev = who.get(cik, ('?', 0))
-        for k, d in (cache.get(str(cik)) or {}).get('open', []):
-            if d >= f'{today.year - 6}':
-                left.append((rev, t, d, k, {p: round(v, 2) for (p, _), v in steps(rows).items()}))
+        for k, d in (cache.get(str(cik)) or {}).get('open', []) if jumps(rows) else []:
+            for (a, b), r in steps(rows).items():         # named by the company, not placed, and the years around it still step like it
+                if int(a[2:]) <= int(d[:4]) <= int(b[2:]) + 1 and min(abs(r / k - 1), abs(r * k - 1)) < 0.12:
+                    left.append((rev, t, d, k, f'{a}-{b}'))
     with conn.cursor() as cur:
         cur.execute('create temp table _s (val numeric, cik int, period text, metric text) on commit drop')
         with cur.copy('copy _s from stdin') as cp:

@@ -29,6 +29,6 @@ assert S.ratio_of(1097 / 8776) == 1 / 8 and S.ratio_of(1.5003) == 1.5 and S.rati
 assert S.jumps({'CY2021': {'diluted_shares': 2535e6}, 'CY2022': {'diluted_shares': 25070e6}}) == [('CY2021', 'CY2022', 9.89)]
 # Two 3-for-2 splits between two printings of the same periods (StoneX, 2026) come out as two
 two = [(p, p, v, f) for p, base in (('1', 30e6), ('2', 32e6), ('3', 33e6)) for v, f in ((base, '2025-11-25'), (base * 2.25, '2026-11-24'))]
-ev, left = S.told_only([], [(1.5, '2026-02-03', ''), (1.5, '2026-03-20', ''), (1.5, '2026-07-17', '')], two)
-assert left and S.told_only([[1.5, '2025-05-07', '2026-05-06', 4, '2026-03-20']], [(1.5, '2026-03-20', ''), (1.5, '2026-07-17', '')], two)[0][-1][0] == 1.5
+ev, left = S.told_only([[1.5, '2025-05-07', '2026-05-06', 4, '2026-03-20']], [(1.5, '2026-02-03', ''), (1.5, '2026-03-20', ''), (1.5, '2026-05-26', ''), (1.5, '2026-07-17', '')], two)
+assert [e[0] for e in ev] == [1.5, 1.5] and ev[1][4] == '2026-07-17' and not left
 print('splits: ok')

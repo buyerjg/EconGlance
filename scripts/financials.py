@@ -1142,6 +1142,10 @@ def main():
         cur.execute("select l.ticker, l.fy_period, l.eps_diluted, r.val, r.accn from company_latest l join fin_metrics r on r.cik = l.cik and r.period = l.fy_period and r.metric = 'eps_diluted' where l.eps_diluted is distinct from r.val")
         for x in cur:
             log('NEWEPS', *x)
+    with conn.cursor() as cur:
+        cur.execute("select c.ticker, m.period, m.tag, m.val, m.accn, f.val, r.repaired from fin_metrics m join company_latest c using (cik) join fv f on f.cik = m.cik and f.period = m.period and f.metric = m.metric join fin_raw r on r.cik = m.cik and r.tag = m.tag and r.period = m.period where m.metric = 'diluted_shares' and m.period ~ '^CY[0-9]{4}$' and c.ticker in ('COP','DDS','FRPT','HUBG','CPRT','AMCR','NEGG','LFST','ELF','HDB') order by 1, 2")
+        for x in cur:
+            log('RAW', *x)
     prev = {}
     with conn.cursor() as cur:
         cur.execute("select c.ticker, f.period, f.val from fv f join company_latest c using (cik) where f.metric = 'diluted_shares' and f.period ~ '^CY[0-9]{4}$' and c.revenue > 1e9 and c.kind = 'company' order by 1, 2")
@@ -1149,7 +1153,7 @@ def main():
             if prev.get('t') == t and prev['v'] and v and not 0.6 < float(v) / float(prev['v']) < 1.7:
                 log('STEP', t, prev['p'], p, round(float(v) / float(prev['v']), 3))
             prev = {'t': t, 'p': p, 'v': v}
-    for t in ('NVDA', 'AAPL', 'TSLA', 'GOOGL', 'AMZN', 'WMT', 'GE', 'CMG', 'SNEX', 'APH', 'KLAC', 'HON', 'DD', 'MNST', 'RUSHA', 'SF', 'KDP', 'SIRI', 'HDB', 'AVGO', 'NFLX', 'LRCX', 'ORLY', 'SMCI', 'MSTR', 'NKE', 'V', 'C', 'AIG', 'BKNG', 'SHW', 'KO'):
+    for t in ('NVDA', 'AAPL', 'TSLA', 'GOOGL', 'AMZN', 'WMT', 'GE', 'CMG', 'SNEX', 'APH', 'KLAC', 'HON', 'DD', 'MNST', 'RUSHA', 'SF', 'KDP', 'SIRI', 'HDB', 'COP', 'DDS', 'HUBG', 'CPRT', 'AMCR', 'AVGO', 'NFLX', 'LRCX', 'ORLY', 'SMCI', 'MSTR', 'NKE', 'V', 'C', 'AIG', 'BKNG', 'SHW', 'KO'):
         c = next((c for c, k, _ in rank if k == t), None)
         if c:
             with conn.cursor() as cur:
