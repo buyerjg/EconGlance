@@ -17,6 +17,8 @@ import argparse, csv, datetime as dt, gzip, hashlib, io, json, os, subprocess, s
 import psycopg
 import requests
 
+import splits
+
 UA = {'User-Agent': 'EconGlance research econglance@outlook.com'}
 OUT = 'out'
 
@@ -337,8 +339,8 @@ SPLITS = (1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50)
 def split_factor(ratio, rev_ratio):
     """Forward (or reverse) split implied by a jump in the diluted share count, else 1.
 
-    Annual per-share figures are kept as last reported, so years before a split are on the old basis. A jump
-    close to a usual split ratio counts only if revenue did not jump too (which would point to a merger)."""
+    Splits that a later filing proves are already taken out of fv (scripts/splits.py). This guess is for the few that none
+    does. A jump close to a usual split ratio counts only if revenue did not jump too (which would point to a merger)."""
     if ratio is None or ratio <= 0:
         return 1.0
     big = ratio if ratio > 1 else 1 / ratio
@@ -805,7 +807,7 @@ def industry_codes(old, ciks):
     return out
 
 
-def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None, sic=None, tape=None):
+def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None, sic=None, tape=None, restated=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -1049,7 +1051,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
         def prices(y):
             q = [t['bb_avg'].get(y)] + [t[v][y] / t[k][y] for v, k in (('bb_v1', 'bb_n1'), ('bb_v2', 'bb_n2'), ('bb_v3', 'bb_n3')) if t[v].get(y) and t[k].get(y)]
             q += [bb[y] / t[k][y] for k in ('bb_n1', 'bb_n2', 'bb_n3') if t[k].get(y)]
-            return [p / f[y] for p in q if p]
+            return [p / f[y] / (restated or {}).get(cik, {}).get(y, 1.0) for p in q if p]  # what filings say about buybacks is still on the old basis
         paid_, up = clean_prices({y: prices(y) for y in ys if bb[y] and y in f}, seen)
         value = lambda y: seen[y] * sh[y] * up if y in seen else None  # whole company, mid-year  # noqa: E731
         y0, v0, v1 = ys[0], value(ys[0]), value(y1)
@@ -1119,6 +1121,31 @@ def main():
         cur.execute('analyze fv')
     conn.commit()
     log('rebuilt', report)
+    # Per-share figures on today's share basis, for every page at once
+    known = r2_get(R, 'fin/splits.json') if R else None
+    known = json.loads(known) if known else {}
+    sp = splits.apply(conn, sec, known, MOVED, log)
+    if R:  # a lookup cache, saved on dry runs too
+        r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json')
+    report['splits'] = {k: sp[k] for k in ('asked', 'companies', 'figures', 'latest_eps')} | {'unexplained': len(sp['left'])}
+    log('splits', report['splits'])
+    # LAB
+    with conn.cursor() as cur:
+        cur.execute("select cik, ticker, revenue from company_latest where revenue is not null and kind = 'company' order by revenue desc")
+        rank = [(c, t, float(r)) for c, t, r in cur]
+    for c, t, r in rank:
+        if c in sp['notes']:
+            log('EV', t, round(r / 1e6), json.dumps(known[str(c)]['events']), 'told', known[str(c)].get('told'))
+    for x in sp['left'][:400]:
+        log('LEFT', x[1], round(x[0] / 1e6), x[2], x[3], x[4])
+    for t in ('NVDA', 'AAPL', 'TSLA', 'GOOGL', 'AMZN', 'WMT', 'GE', 'CMG', 'AVGO', 'NFLX', 'LRCX', 'ORLY', 'SMCI', 'MSTR', 'NKE', 'V', 'C', 'AIG', 'BKNG', 'SHW', 'KO'):
+        c = next((c for c, k, _ in rank if k == t), None)
+        if c:
+            with conn.cursor() as cur:
+                cur.execute("select period, max(val) filter (where metric = 'diluted_shares'), max(val) filter (where metric = 'eps_diluted'), max(val) filter (where metric = 'dps'), max(val) filter (where metric = 'net_income') from fv where cik = %s and period ~ '^CY[0-9]{4}(Q[0-9])?$' group by 1 order by 1", (c,))
+                log('SHOW', t, ' | '.join(f"{p} {'-' if s is None else round(float(s) / 1e6, 1)} {'-' if e is None else float(e)} {'-' if d is None else float(d)} {'-' if n is None else round(float(n) / 1e6)}" for p, s, e, d, n in cur))
+    if not a.publish:
+        return
     with conn.cursor() as cur:  # years in which a larger total replaced a partial revenue tag
         cur.execute("""select count(*), count(distinct cik), string_agg(x, ', ') filter (where rn <= 150) from (
             select m.cik, c.ticker || ' ' || m.period || ' ' || round(p.val / 1e6) || '>' || round(m.val / 1e6) x, row_number() over (order by m.val desc) rn
@@ -1132,6 +1159,8 @@ def main():
     with conn.cursor() as cur:
         cur.execute('select cik, company_history(cik, kind) from company_latest')
         for cik, h in cur:
+            if cik in sp['notes']:
+                h['splits'] = sp['notes'][cik]
             body = json.dumps(h, separators=(',', ':'), default=str).encode()
             hist[cik] = body
             manifest[str(cik)] = hashlib.md5(body).hexdigest()
@@ -1147,7 +1176,7 @@ def main():
         r2_put(R, 'fin/sic.json', json.dumps(sic).encode(), 'application/json')
     paid = rpc('tt_13f_prices', {}) or {}
     prices = {k: float(v) for k, v in (paid.get('px') or {}).items() if v}
-    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern, qual, sic, prices)
+    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern, qual, sic, prices, sp['years'])
     books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms', 'now', 'known']))
     log('book rows', len(book_data['rows']), len(books), 'bytes')
     ltd_of = {row[0]: row[DODD_COLS.index('ltd')] for row in dodd_list}
