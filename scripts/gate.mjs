@@ -50,6 +50,39 @@ for (const p of pages) {
   }
 }
 if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
+
+// Sign-up and 13F alert, from the form to the email service, with stand-ins that answer like the real ones. Until December 29, 2026
+// the first person to follow an investor got an error: a database function that only saves something answers 204 with no text.
+{
+  const kitCalls = [];
+  const tags = {};
+  const pageFetch = globalThis.fetch;
+  const reply = (x, status = 200) => new Response(x === null ? null : JSON.stringify(x), { status });
+  globalThis.fetch = async (u, o = {}) => {
+    const url = String(u), body = o.body ? JSON.parse(o.body) : {};
+    if (url.startsWith('https://api.kit.com/v4')) {
+      kitCalls.push([url.slice(22), body]);
+      return reply(url.endsWith('/tags') ? { tag: { id: 100 + Object.keys(tags).length, name: body.name } } : { ok: true }, 201);
+    }
+    const fn = (/\/rpc\/(\w+)/.exec(url) || [])[1];
+    if (fn === 'tt_subscribe') return reply({ ok: true, follow: body.p_follow.map((slug) => ({ slug })) });
+    if (fn === 'tt_kit_tags') return reply(tags);
+    if (fn === 'tt_kit_tag_save') { tags[body.p_name] = body.p_tag_id; return reply(null, 204); }
+    if (fn === 'tt_events_claim') return reply([{ id: 1, slug: 'test-fund' }]);
+    if (fn === 'tt_investor') return reply({ slug: 'test-fund', name: 'Test Fund', person: 'A. Tester', period: '2026-09-30', filed: '2026-11-16', total_value: 1e9, n_positions: 3, counts: {}, buys: [], sells: [], holdings: [] });
+    return fn ? reply(null, 204) : new Response('', { status: 503 });
+  };
+  const mailEnv = { ...env, KIT_API_KEY: 'x', KIT_FORM_ID: '1' };
+  const r = await worker.fetch(new Request(`${LIVE}/api/subscribe`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-proto': 'https', 'X-TT-Client': 'web', 'Sec-Fetch-Site': 'same-origin', 'User-Agent': 'Mozilla/5.0 (gate)' }, body: JSON.stringify({ email: 'a@example.com', follow: 'test-fund', weekly: '1' }) }), mailEnv, { waitUntil: () => {} });
+  const j = await r.json().catch(() => ({}));
+  if (r.status !== 200 || !j.ok) problems.push(`email sign-up: status ${r.status}, ${j.message || 'no message'}`);
+  for (const name of ['weekly-brief', '13f:test-fund']) if (!kitCalls.some(([p, b]) => p === `/tags/${tags[name]}/subscribers` && b.email_address === 'a@example.com')) problems.push(`email sign-up: not tagged ${name}`);
+  const { kitSend13f } = await import('../functions/_kit.js');
+  const sent = await kitSend13f(mailEnv);
+  const mail = (kitCalls.find(([p]) => p === '/broadcasts') || [])[1];
+  if (sent.sent !== 1 || !mail || !/13F/.test(mail.subject) || !mail.content || mail.subscriber_filter[0].any[0].ids.some((x) => !x)) problems.push(`13F alert email: ${JSON.stringify(sent)}, ${mail ? 'incomplete' : 'no broadcast'}`);
+  globalThis.fetch = pageFetch;
+}
 console.error = log;
 
 console.log(`gate: ${rendered} pages rendered, ${mine.size} pages for search engines from code alone`);
