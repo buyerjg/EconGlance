@@ -31,4 +31,7 @@ assert S.jumps({'CY2021': {'diluted_shares': 2535e6}, 'CY2022': {'diluted_shares
 two = [(p, p, v, f) for p, base in (('1', 30e6), ('2', 32e6), ('3', 33e6)) for v, f in ((base, '2025-11-25'), (base * 2.25, '2026-11-24'))]
 ev, left = S.told_only([[1.5, '2025-05-07', '2026-05-06', 4, '2026-03-20']], [(1.5, '2026-02-03', ''), (1.5, '2026-03-20', ''), (1.5, '2026-05-26', ''), (1.5, '2026-07-17', '')], two)
 assert [e[0] for e in ev] == [1.5, 1.5] and ev[1][4] == '2026-07-17' and not left
+# Copart: 2 for 1 in 2022 and in 2023, and one year that shows only the 4
+assert [e[0] for e in S.simple([[2, '2022-05-25', '2022-11-18', 10], [4, '2022-09-27', '2023-09-28', 4], [2, '2023-05-25', '2023-11-21', 10]])] == [2, 2]
+assert S.rough({'CY2020': {'diluted_shares': 1.0}, 'CY2021': {'diluted_shares': 4.0}})[0] > 1.3 and S.rough({'CY2020': {'diluted_shares': 4.0}, 'CY2021': {'diluted_shares': 4.0}}) == (0.0, False)
 print('splits: ok')

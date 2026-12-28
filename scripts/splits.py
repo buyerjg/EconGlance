@@ -10,11 +10,12 @@ figure last printed before that window is then divided (or, for share counts, mu
 The result per company is kept in R2 (fin/splits.json); the SEC is asked again only when the share count jumps in a new place.
 """
 import datetime as dt
+import math
 
 PER_SHARE = ('eps_diluted', 'dps')
 SHARES = ('diluted_shares',)
 JUMP = 1.3            # a change in the share count from one year to the next that is worth asking the SEC about
-VERSION = 4           # raise it when the rules below change, so that every company is looked up again
+VERSION = 5           # raise it when the rules below change, so that every company is looked up again
 RETRY_DAYS = 45       # ask again about a jump that no filing explained
 ODD = (1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 2.5, 3.5, 7.5, 12.5)
 
@@ -121,6 +122,14 @@ def factor(events, filed):
         elif filed < b and not day:
             return None
     return f
+
+
+def simple(events):
+    """Drop a step that is two others in one: Copart split 2 for 1 in 2022 and again in 2023, and some periods show only the 4."""
+    def double(e):
+        near = [x for x in events if x is not e and max(x[1], e[1]) < min(x[2], e[2])]
+        return any(abs(x[0] * y[0] / e[0] - 1) < 0.01 for i, x in enumerate(near) for y in near[i + 1:])
+    return [e for e in events if not double(e)]
 
 
 USUAL = (1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 50)
@@ -232,6 +241,19 @@ def jumps(rows):
     return out
 
 
+def shares_of(q):
+    n, e = q.get('net_income'), q.get('eps_diluted')
+    return q.get('diluted_shares') or (n / e if n and e and abs(e) >= 0.05 and n * e > 0 else None)
+
+
+def rough(rows):
+    """(how much the share count jumps about from year to year and up to the newest quarter, is there such a quarter)"""
+    years = sorted(p for p in rows if len(p) == 6 and shares_of(rows[p]))
+    quarters = sorted(p for p in rows if len(p) == 8 and shares_of(rows[p]) and years and p[:6] > years[-1])
+    line = [abs(shares_of(rows[p])) for p in years + quarters[-1:]]
+    return sum(abs(math.log(b / a)) for a, b in zip(line, line[1:])), bool(quarters)
+
+
 def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
     """Adjust fv in place. sec(url) -> response. cache: what was found before ({cik: {...}}), updated in place. Returns a report."""
     today = today or dt.date.today()
@@ -271,7 +293,8 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
                 if r.status_code != 200:
                     ok = False
                     continue
-                for unit in r.json().get('units', {}).values():
+                units = r.json().get('units', {})
+                for unit in [units['USD/shares']] if 'USD/shares' in units else units.values():
                     for x in unit:
                         if x.get('start') and x.get('filed'):
                             facts[m].append((x['start'], x['end'], float(x['val']), x['filed']))
@@ -285,7 +308,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         asked += 1
         if not ok:
             continue                                      # the SEC did not answer: leave the old result and ask again tomorrow
-        events = dated(merge(restatements(facts['diluted_shares'], facts['eps_diluted'])), told, steps(rows).values())
+        events = dated(simple(merge(restatements(facts['diluted_shares'], facts['eps_diluted']))), told, steps(rows).values())
         events, unplaced = told_only(events, told, facts['diluted_shares'])
         # A split no filing prints twice, but that the company names: the step between two years, with the ratio it gives
         for (a, b), r in steps(rows).items():
@@ -315,7 +338,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
     save()
 
     # Apply
-    changed, notes, left, years = [], {}, [], {}
+    changed, notes, left, years, refused = [], {}, [], {}, []
     for cik, rows in data.items():
         got = cache.get(str(cik)) if jumps(rows) else None
         if got and got['events']:
@@ -338,7 +361,8 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
                     k_of[(p, m)] = min(opts, key=lambda o: max(own * o / size[near], size[near] / (own * o))) if own and near and own > 0 and size[near] > 0 else 1.0
                     if own:
                         size[p] = own * k_of[(p, m)]
-            hit = False
+            hit, before, mark = False, rough(rows), len(changed)
+            raw = {p: dict(q) for p, q in rows.items()}
             for (p, m), k in k_of.items():
                 if k == 1.0:
                     continue
@@ -356,7 +380,13 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
             for (p, m), k in k_of.items():
                 if k != 1.0 and m != 'dps':
                     rows[p][m] = next(c[0] for c in reversed(changed) if c[1:] == (cik, p, m))
-            if hit:
+            gain = before[0] - rough(rows)[0]
+            if hit and (gain < 0.15 if before[1] else gain < -0.05):
+                rows.update(raw)                          # no better than before: leave the figures as filed and say so
+                del changed[mark:]
+                years.pop(cik, None)
+                refused.append((who.get(cik, ('?', 0))[1], who.get(cik, ('?', 0))[0], round(gain, 2), [[round(ev[0], 3), ev[1], ev[2]] for ev in got['events']]))
+            elif hit:
                 notes[cik] = [[ev[0], ev[1], ev[2], ev[4]] for ev in got['events']]
         t, rev = who.get(cik, ('?', 0))
         for k, d in (cache.get(str(cik)) or {}).get('open', []) if jumps(rows) else []:
@@ -377,7 +407,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         cur.execute('update dividend_stats s set dps = d.adj_dps from dividend_years d where d.cik = s.cik and d.year = s.last_year and d.adj_dps is not null')
     conn.commit()
     left.sort(key=lambda x: -x[0])
-    return {'asked': asked, 'companies': len(notes), 'figures': len(changed), 'latest_eps': latest, 'notes': notes, 'left': left, 'years': years}
+    return {'asked': asked, 'companies': len(notes), 'figures': len(changed), 'latest_eps': latest, 'notes': notes, 'left': left, 'years': years, 'refused': sorted(refused, key=lambda x: -x[0])}
 
 
 # Splits everyone knows. The share count of these companies must not step between the two years; if it does, nothing is published.

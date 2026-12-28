@@ -199,6 +199,11 @@ def fetch_frames(conn, tags, today):
     return n
 
 
+# Filings that print another company's accounts under the filer's name, so that the SEC's latest figure is not its own.
+# Found by the share count: Amcor's 8-K of April 2025 carries the accounts of Berry Global, which it bought.
+NOT_OWN = ['0001104659-25-041417']
+
+
 def repair(conn, tags, limit=200):
     """Python version of briefing.repair_annual() for each suspect from suspects()."""
     by_tag = {t['tag']: t for t in tags}
@@ -206,6 +211,8 @@ def repair(conn, tags, limit=200):
     with conn.cursor() as cur:
         cur.execute('select s.cik, s.tag, s.period, r.val, r.end_date from suspects(%s) s join fin_raw r using (cik, tag, period)', (limit,))
         todo = cur.fetchall()
+        cur.execute("select cik, tag, period, val, end_date from fin_raw where accn = any(%s) and period ~ '^CY[0-9]{4}$'", (NOT_OWN,))
+        todo += [x for x in cur if x[:3] not in {t[:3] for t in todo}]
     for cik, tag, period, val, end in todo:
         t = by_tag[tag]
         resp = sec(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/{t['taxonomy']}/{tag}.json")
@@ -253,13 +260,25 @@ def fix_units(conn):
                   where abs(eps) >= 0.05 and ni * eps > 0)
             select cik, period, k, ni_tag, sh_tag,
               tiny and own * k / med between 0.2 and 5 and (sh is null or own / sh < 1.6) fix_ni,
-              sh > 0 and sh * k / med between 0.2 and 5 and (own / (sh * k) between 0.6 and 1.6 or (tiny and own / sh between 0.6 and 1.6)) fix_sh
+              sh > 0 and (sh * k / med between 0.2 and 5 and (own / (sh * k) between 0.6 and 1.6 or (tiny and own / sh between 0.6 and 1.6))
+                or not tiny and own / (sh * k) between 0.9 and 1.1) fix_sh   -- Dillard's: most years are in thousands, so the usual count is no guide
             from x""")
         n = []
         for tag, flag in (('ni_tag', 'fix_ni'), ('sh_tag', 'fix_sh')):
             cur.execute(f"""update fin_raw r set val = r.val * f.k, repaired = 'unit x' || f.k from _fix f
                 where f.{flag} and r.cik = f.cik and r.period = f.period and r.tag = f.{tag}""")
             n.append(cur.rowcount)
+        # No earnings per share to compare with: a year a thousand times smaller than both of its neighbours (ConocoPhillips, 2018)
+        cur.execute("""update fin_raw r set val = r.val * x.k, repaired = 'unit x' || x.k from (
+              select m.cik, m.period, m.tag, k.k, m.val * k.k / p.val lo, m.val * k.k / n.val hi
+              from fin_metrics m cross join (values (1000::numeric), (1000000)) k(k)
+              join fin_metrics p on p.cik = m.cik and p.metric = m.metric and p.period = 'CY' || (substr(m.period, 3)::int - 1)
+              join fin_metrics n on n.cik = m.cik and n.metric = m.metric and n.period = 'CY' || (substr(m.period, 3)::int + 1)
+              where m.metric = 'diluted_shares' and m.period ~ '^CY[0-9]{4}$' and m.val > 0 and p.val > 0 and n.val > 0) x
+            where x.lo between 0.7 and 1.4 and x.hi between 0.7 and 1.4 and r.cik = x.cik and r.period = x.period and r.tag = x.tag
+            returning r.cik, r.period""")
+        n[1] += cur.rowcount
+        log('units fixed by the years around:', cur.fetchall())
         cur.execute("""select string_agg(c.ticker || ' ' || f.period || case when fix_ni then ' ni' else '' end || case when fix_sh then ' sh' else '' end || ' x' || k, ', ' order by f.period desc, c.ticker)
             from _fix f join companies c using (cik) where fix_ni or fix_sh""")
         log('units fixed:', cur.fetchone()[0])
@@ -1127,11 +1146,18 @@ def main():
     # What was looked up is saved on dry runs too, and also when a run stops half way
     sp = splits.apply(conn, sec, known, MOVED, log, save=lambda: R and r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json'))
     report['splits'] = {k: sp[k] for k in ('asked', 'companies', 'figures', 'latest_eps')} | {'unexplained': len(sp['left'])}
-    log('splits', report['splits'], 'not placed:', [f'{t} {k} on {d} {st}' for _, t, d, k, st in sp['left'][:60]])
+    log('splits', report['splits'], 'not placed:', [f'{t} {k} on {d} {st}' for _, t, d, k, st in sp['left'][:60]], 'refused:', [x[1:] for x in sp['refused'][:60]])
     wrong = splits.self_check(conn)
     if wrong:
         sys.exit('Stock splits are not applied to companies we know, nothing published: ' + '; '.join(wrong))
     # LAB
+    with conn.cursor() as cur:
+        cur.execute("select r.tag, r.period, r.val, r.accn, r.repaired from fin_raw r join companies c using (cik) where c.ticker = 'AMCR' and (r.accn = '0001104659-25-041417' or r.repaired like '%replaced%') order by 1, 2")
+        for x in cur:
+            log('AMCR', *x)
+        cur.execute("select c.ticker, count(*), min(f.period), max(f.period) from fv f join company_latest c using (cik) where f.metric = 'diluted_shares' and f.period ~ '^CY[0-9]{4}$' and f.val < 1e6 and c.revenue > 1e8 and c.kind = 'company' group by 1 order by 1")
+        for x in cur:
+            log('TINY', *x)
     with conn.cursor() as cur:
         cur.execute("select cik, ticker, revenue from company_latest where revenue is not null and kind = 'company' order by revenue desc")
         rank = [(c, t, float(r)) for c, t, r in cur]
@@ -1143,7 +1169,7 @@ def main():
         for x in cur:
             log('NEWEPS', *x)
     with conn.cursor() as cur:
-        cur.execute("select c.ticker, m.period, m.tag, m.val, m.accn, f.val, r.repaired from fin_metrics m join company_latest c using (cik) join fv f on f.cik = m.cik and f.period = m.period and f.metric = m.metric join fin_raw r on r.cik = m.cik and r.tag = m.tag and r.period = m.period where m.metric = 'diluted_shares' and m.period ~ '^CY[0-9]{4}$' and c.ticker in ('COP','DDS','FRPT','HUBG','CPRT','AMCR','NEGG','LFST','ELF','HDB') order by 1, 2")
+        cur.execute("select c.ticker, m.period, m.tag, m.val, m.accn, f.val, r.repaired from fin_metrics m join company_latest c using (cik) join fv f on f.cik = m.cik and f.period = m.period and f.metric = m.metric join fin_raw r on r.cik = m.cik and r.tag = m.tag and r.period = m.period where m.metric = 'diluted_shares' and m.period ~ '^CY[0-9]{4}$' and c.ticker in ('COP','DDS','HUBG','CPRT','AMCR','HDB','WRB') order by 1, 2")
         for x in cur:
             log('RAW', *x)
     prev = {}
