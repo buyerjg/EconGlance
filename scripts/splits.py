@@ -14,7 +14,7 @@ import datetime as dt
 PER_SHARE = ('eps_diluted', 'dps')
 SHARES = ('diluted_shares',)
 JUMP = 1.3            # a change in the share count from one year to the next that is worth asking the SEC about
-VERSION = 2           # raise it when the rules below change, so that every company is looked up again
+VERSION = 3           # raise it when the rules below change, so that every company is looked up again
 RETRY_DAYS = 45       # ask again about a jump that no filing explained
 ODD = (1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 2.5, 3.5, 7.5, 12.5)
 
@@ -123,15 +123,72 @@ def factor(events, filed):
     return f
 
 
-def dated(events, told):
-    """Add the day of each split where the company gives it, and drop what only one weak sighting supports."""
+USUAL = (1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 50)
+
+
+def dated(events, told, stepped=()):
+    """Add the day of each split where the company gives it, and drop what is too thin.
+
+    Seen for one period only (n of 1 or 2), a split needs the company's word, or a usual ratio together with either a matching
+    change in earnings per share (n of 2) or the same step between two years of our table (stepped)."""
     out = []
     for k, a, b, n in events:
         same = lambda v: ratio_of(v, 0.02) and (abs(v / k - 1) < 0.02 or abs(v * k - 1) < 0.02)  # noqa: E731
         days = sorted(d for v, d, _ in told if same(v) and a <= d <= b)
-        if n >= 2 or days or any(same(v) and abs(int(d[:4]) - int(b[:4])) <= 1 for v, d, _ in told):
+        usual = any(abs(max(k, 1 / k) / u - 1) < 0.01 for u in USUAL)
+        if n > 2 or days or (usual and (n == 2 or any(abs(r / k - 1) < 0.08 for r in stepped))) or any(same(v) and abs(int(d[:4]) - int(b[:4])) <= 1 for v, d, _ in told):
             out.append([k, a, b, n, days[-1] if days else None])
     return out
+
+
+def told_only(events, told, shares):
+    """Splits the company names that hide behind another one: two 3-for-2 splits within a year are printed as one step of 2.25.
+
+    Each is added if the restated counts across its day then fit. Returns (events, those that could not be placed)."""
+    pairs, by = [], {}
+    for s, e, v, filed in shares:
+        if v:
+            by.setdefault((s, e), {})[filed] = v
+    for seen in by.values():
+        d = sorted(seen)
+        pairs += [(seen[b] / seen[a], a, b) for a, b in zip(d, d[1:]) if seen[a] != seen[b]]
+    filings = sorted({f for *_, f in shares})
+    days = {}
+    for v, d, _ in told:                                  # the announcement and the day itself are both tagged: keep the last of a cluster
+        k = ratio_of(v, 0.02)
+        if k:
+            days.setdefault(round(k, 3), set()).add(d)
+    left = []
+    gap = lambda x, y: abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(y)).days)  # noqa: E731
+    for k, ds in days.items():
+        group = []
+        for d in sorted(ds):
+            if group and gap(group[-1], d) <= 75:
+                group[-1] = d
+            else:
+                group.append(d)
+        for d in group:
+            if any((abs(ev[0] / k - 1) < 0.02 or abs(ev[0] * k - 1) < 0.02) and (ev[1] <= d <= ev[2] or gap(ev[4] or ev[2], d) <= 120) for ev in events):
+                continue
+            before, after = [f for f in filings if f < d], [f for f in filings if f >= d]
+            if not before or not after:
+                continue
+            for way in (k, 1 / k):
+                add = [way, before[-1], after[0], 0, d]
+                fits = 0
+                for r, a, b in pairs:
+                    if a < d <= b:
+                        want = way
+                        for ev in events:
+                            if a < (ev[4] or ev[2]) <= b:
+                                want *= ev[0]
+                        fits += abs(r / want - 1) < 0.01
+                if fits >= 2:
+                    events = sorted([*events, [*add[:3], fits, d]], key=lambda ev: ev[1])
+                    break
+            else:
+                left.append([k, d])
+    return events, left
 
 
 def steps(rows):
@@ -226,7 +283,8 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         asked += 1
         if not ok:
             continue                                      # the SEC did not answer: leave the old result and ask again tomorrow
-        events = dated(merge(restatements(facts['diluted_shares'], facts['eps_diluted'])), told)
+        events = dated(merge(restatements(facts['diluted_shares'], facts['eps_diluted'])), told, steps(rows).values())
+        events, unplaced = told_only(events, told, facts['diluted_shares'])
         # A split no filing prints twice, but that the company names: the step between two years, with the ratio it gives
         for (a, b), r in steps(rows).items():
             fa, fb = (max((filed[x] for x in [accn[cik].get((q, m)) for m in ('diluted_shares', 'eps_diluted')] if x in filed), default=None) for q in (a, b))
@@ -248,7 +306,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
                 k = factor(events, f'{year}-12-31') if factor(events, f'{year}-01-01') == factor(events, f'{year}-12-31') else None
                 if k != 1.0:
                     f[acc] = k
-        cache[key] = {'sig': sig, 'asked': today.isoformat(), 'events': events, 'f': f, 'told': sorted({(round(k, 4), e) for k, e, _ in told}, key=lambda x: x[1])[-12:], 'v': VERSION}
+        cache[key] = {'sig': sig, 'asked': today.isoformat(), 'events': events, 'f': f, 'told': sorted({(round(k, 4), e) for k, e, _ in told}, key=lambda x: x[1])[-12:], 'open': unplaced, 'v': VERSION}
         if asked % 200 == 0:
             log('splits: asked the SEC about', asked, 'companies')
             save()
@@ -298,12 +356,10 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
                     rows[p][m] = next(c[0] for c in reversed(changed) if c[1:] == (cik, p, m))
             if hit:
                 notes[cik] = [[ev[0], ev[1], ev[2], ev[4]] for ev in got['events']]
-        for (a, b), r in steps(rows).items():             # a split the company names, and the step is still there
-            for v, d in (got or {}).get('told', []):
-                k = ratio_of(v, 0.02)
-                if k and int(a[2:]) <= int(d[:4]) <= int(b[2:]) + 1 and min(abs(r / k - 1), abs(r * k - 1)) < 0.12:
-                    left.append((who.get(cik, ('?', 0))[1], who.get(cik, ('?', 0))[0], a, b, round(r, 3)))
-                    break
+        t, rev = who.get(cik, ('?', 0))
+        for k, d in (cache.get(str(cik)) or {}).get('open', []):
+            if d >= f'{today.year - 6}':
+                left.append((rev, t, d, k, {p: round(v, 2) for (p, _), v in steps(rows).items()}))
     with conn.cursor() as cur:
         cur.execute('create temp table _s (val numeric, cik int, period text, metric text) on commit drop')
         with cur.copy('copy _s from stdin') as cp:
@@ -315,8 +371,9 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         latest = cur.rowcount
         cur.execute("""update dividend_years d set adj_dps = round(f.val, 5) from fv f
                        where f.cik = d.cik and f.metric = 'dps' and f.period = 'CY' || d.year and (f.cik, f.period) in (select cik, period from _s where metric = 'dps')""")
+        cur.execute('update dividend_stats s set dps = d.adj_dps from dividend_years d where d.cik = s.cik and d.year = s.last_year and d.adj_dps is not null')
     conn.commit()
-    left.sort(reverse=True)
+    left.sort(key=lambda x: -x[0])
     return {'asked': asked, 'companies': len(notes), 'figures': len(changed), 'latest_eps': latest, 'notes': notes, 'left': left, 'years': years}
 
 

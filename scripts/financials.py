@@ -1127,7 +1127,7 @@ def main():
     # What was looked up is saved on dry runs too, and also when a run stops half way
     sp = splits.apply(conn, sec, known, MOVED, log, save=lambda: R and r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json'))
     report['splits'] = {k: sp[k] for k in ('asked', 'companies', 'figures', 'latest_eps')} | {'unexplained': len(sp['left'])}
-    log('splits', report['splits'], 'still a step:', [f'{t} {x}-{y} {r}' for _, t, x, y, r in sp['left'][:40]])
+    log('splits', report['splits'], 'not placed:', [f'{t} {k} on {d} {st}' for _, t, d, k, st in sp['left'][:60]])
     wrong = splits.self_check(conn)
     if wrong:
         sys.exit('Stock splits are not applied to companies we know, nothing published: ' + '; '.join(wrong))
@@ -1138,9 +1138,18 @@ def main():
     for c, t, r in rank:
         if c in sp['notes']:
             log('EV', t, round(r / 1e6), json.dumps(known[str(c)]['events']), 'told', known[str(c)].get('told'))
-    for x in sp['left'][:400]:
-        log('LEFT', x[1], round(x[0] / 1e6), x[2], x[3], x[4])
-    for t in ('NVDA', 'AAPL', 'TSLA', 'GOOGL', 'AMZN', 'WMT', 'GE', 'CMG', 'AVGO', 'NFLX', 'LRCX', 'ORLY', 'SMCI', 'MSTR', 'NKE', 'V', 'C', 'AIG', 'BKNG', 'SHW', 'KO'):
+    with conn.cursor() as cur:
+        cur.execute("select l.ticker, l.fy_period, l.eps_diluted, r.val, r.accn from company_latest l join fin_metrics r on r.cik = l.cik and r.period = l.fy_period and r.metric = 'eps_diluted' where l.eps_diluted is distinct from r.val")
+        for x in cur:
+            log('NEWEPS', *x)
+    prev = {}
+    with conn.cursor() as cur:
+        cur.execute("select c.ticker, f.period, f.val from fv f join company_latest c using (cik) where f.metric = 'diluted_shares' and f.period ~ '^CY[0-9]{4}$' and c.revenue > 1e9 and c.kind = 'company' order by 1, 2")
+        for t, p, v in cur:
+            if prev.get('t') == t and prev['v'] and v and not 0.6 < float(v) / float(prev['v']) < 1.7:
+                log('STEP', t, prev['p'], p, round(float(v) / float(prev['v']), 3))
+            prev = {'t': t, 'p': p, 'v': v}
+    for t in ('NVDA', 'AAPL', 'TSLA', 'GOOGL', 'AMZN', 'WMT', 'GE', 'CMG', 'SNEX', 'APH', 'KLAC', 'HON', 'DD', 'MNST', 'RUSHA', 'SF', 'KDP', 'SIRI', 'HDB', 'AVGO', 'NFLX', 'LRCX', 'ORLY', 'SMCI', 'MSTR', 'NKE', 'V', 'C', 'AIG', 'BKNG', 'SHW', 'KO'):
         c = next((c for c, k, _ in rank if k == t), None)
         if c:
             with conn.cursor() as cur:
