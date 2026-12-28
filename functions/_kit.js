@@ -51,6 +51,9 @@ export async function kitSubscribe(env, { email, follow = [], weekly = true }) {
   }
 }
 
+// Trouble goes to the site watch, which mails the owner; the next one that works clears it.
+const tell = (env, key, err) => rpc(env, 'tt_watch_note', { p_key: key, p_level: err ? 2 : 0, p_msg: err ? `${key === 'weekly' ? '주간 메일' : '13F 알림 메일'}을 보내지 못했어요 (${String(err.message || err).slice(0, 220)})` : 'ok' }).catch(() => {});
+
 async function broadcast(env, { subject, preheader, body, tags }) {
   const ids = await tagIds(env, tags);
   const sendAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
@@ -69,9 +72,10 @@ export async function kitSend13f(env) {
   for (const ev of events || []) {
     try {
       const c = await alertContent(env, ev.slug);
-      if (c) { await broadcast(env, { ...c, tags: [`13f:${ev.slug}`, '13f-all'] }); sent++; }
+      if (c) { await broadcast(env, { ...c, tags: [`13f:${ev.slug}`, '13f-all'] }); sent++; await tell(env, 'alert13f'); }
     } catch (err) {
       console.error('kit 13f', ev.slug, err.message);
+      await tell(env, 'alert13f', err);
       await rpc(env, 'tt_event_unclaim', { p_id: ev.id }).catch(() => {});
     }
   }
@@ -80,8 +84,14 @@ export async function kitSend13f(env) {
 
 // Cron (Mondays): the weekly brief to everyone tagged weekly-brief.
 export async function kitSendWeekly(env) {
-  const c = await weeklyContent(env);
-  await broadcast(env, { ...c, tags: ['weekly-brief'] });
+  try {
+    const c = await weeklyContent(env);
+    await broadcast(env, { ...c, tags: ['weekly-brief'] });
+  } catch (err) {
+    await tell(env, 'weekly', err);
+    throw err;
+  }
+  await tell(env, 'weekly');
   return { sent: 1 };
 }
 

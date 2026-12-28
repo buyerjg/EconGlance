@@ -2,7 +2,7 @@
 create or replace function public.tt_watch_note(p_key text, p_level int, p_msg text) returns void
 language plpgsql security definer set search_path to 'watch' as $$
 begin
-  if p_key not in ('subscribe') or p_level not between 0 and 2 then return; end if;
+  if p_key not in ('subscribe', 'alert13f', 'weekly') or p_level not between 0 and 2 then return; end if;
   if p_level = 0 and not exists (select 1 from state where site = 'econglance' and key = p_key and level > 0) then return; end if;
   perform put('econglance', p_key, p_level, left(p_msg, 300));
 end $$;
@@ -25,6 +25,8 @@ begin
     bad := bad || ('가입한 ' || (f->>'inactive') || '명 중 확인을 마친 사람이 없어요 (확인 메일이 안 나갈 수 있음)'); end if;
   if jsonb_typeof(p->'mails') = 'array' and exists (select 1 from jsonb_array_elements(p->'mails') m where m->>'status' = 'aborted' or (m->>'status' in ('scheduled', 'draft') and (m->>'send_at')::timestamptz < now() - interval '3 hours')) then
     bad := bad || '예약한 메일이 나가지 않았어요'::text; end if;
+  if jsonb_typeof(p->'mails') = 'array' and coalesce((f->>'active')::int, 0) > 0 and not exists (select 1 from jsonb_array_elements(p->'mails') m where (m->>'send_at')::timestamptz > now() - interval '8 days') then
+    bad := bad || '8일 넘게 나간 메일이 없어요 (주간 메일은 매주 월요일)'::text; end if;
   perform put('econglance', 'email', case when cardinality(bad) > 0 then 1 else 0 end, case when cardinality(bad) > 0 then '이메일 발송: ' || array_to_string(bad, ' / ') else 'ok' end);
 end $$;
 revoke all on function public.tt_watch_kit(jsonb) from public, anon, authenticated;
