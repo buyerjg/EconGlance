@@ -20,6 +20,8 @@ RETRY_DAYS = 45       # ask again about a jump that no filing explained
 ODD = (1.25, 4 / 3, 1.5, 1.6, 5 / 3, 1.75, 2.5, 3.5, 7.5, 12.5)
 
 
+# Looked at and right as filed: AMC's diluted profit of 2018 leaves out a gain that its net income includes.
+FINE = {('AMC', 'CY2018')}
 # Companies whose share counts the SEC does not serve filing by filing: (new shares per old one, day), checked against the news of the day.
 BY_HAND = {1144967: [(2, '2019-09-19'), (2, '2025-08-26')]}   # HDFC Bank: 2-for-1 split (Business Standard, 25 July 2019), 1:1 bonus (Business Standard, 26 August 2025)
 
@@ -442,7 +444,7 @@ def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
         t, rev = who.get(cik, ('?', 0))
         for p, q in rows.items() if cik in notes else ():  # shares and earnings per share of one year on two bases (years a split came after; preferred dividends also pull the two apart)
             n, e, c = q.get('net_income'), q.get('eps_diluted'), q.get('diluted_shares')
-            if len(p) == 6 and n and e and c and abs(e) >= 0.1 and n * e > 0 and any(abs(n / e / c / r - 1) < 0.06 for ev in got['events'] if int(p[2:]) <= int(ev[2][:4]) <= int(p[2:]) + 4 for r in (ev[0], 1 / ev[0])):
+            if (t, p) not in FINE and len(p) == 6 and n and e and c and abs(e) >= 0.1 and n * e > 0 and any(abs(n / e / c / r - 1) < 0.06 for ev in got['events'] if int(p[2:]) <= int(ev[2][:4]) <= int(p[2:]) + 4 for r in (ev[0], 1 / ev[0])):
                 mixed.append((rev, t, p, round(n / e / c, 2)))
         for k, d in (cache.get(str(cik)) or {}).get('open', []) if jumps(rows) else []:
             for (a, b), r in steps(rows).items():         # named by the company, not placed, and the years around it still step like it
