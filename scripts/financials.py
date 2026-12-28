@@ -277,7 +277,7 @@ def fix_units(conn):
             n.append(cur.rowcount)
         # No earnings per share to compare with: a year a thousand times smaller than its neighbours (ConocoPhillips, 2018)
         cur.execute("""update fin_raw r set val = r.val * x.k, repaired = 'unit x' || x.k from (
-              select m.cik, m.period, m.tag, k.k, m.val * k.k / p.val lo, m.val * k.k / n.val hi, p.val is null first_year
+              select m.cik, m.period, m.tag, k.k, m.val * k.k / nullif(p.val, 0) lo, m.val * k.k / n.val hi, p.val is null first_year
               from fin_metrics m cross join (values (1000::numeric), (1000000)) k(k)
               left join fin_metrics p on p.cik = m.cik and p.metric = m.metric and p.period = 'CY' || (substr(m.period, 3)::int - 1)
               join fin_metrics n on n.cik = m.cik and n.metric = m.metric and n.period = 'CY' || (substr(m.period, 3)::int + 1)
