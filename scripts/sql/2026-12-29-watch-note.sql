@@ -2,7 +2,7 @@
 create or replace function public.tt_watch_note(p_key text, p_level int, p_msg text) returns void
 language plpgsql security definer set search_path to 'watch' as $$
 begin
-  if p_key not in ('subscribe', 'alert13f', 'weekly') or p_level not between 0 and 2 then return; end if;
+  if p_key not in ('subscribe', 'alert13f', 'weekly', 'splits') or p_level not between 0 and 2 then return; end if;
   if p_level = 0 and not exists (select 1 from state where site = 'econglance' and key = p_key and level > 0) then return; end if;
   perform put('econglance', p_key, p_level, left(p_msg, 300));
 end $$;
@@ -32,3 +32,12 @@ end $$;
 revoke all on function public.tt_watch_kit(jsonb) from public, anon, authenticated;
 grant execute on function public.tt_watch_kit(jsonb) to service_role;
 alter table watch.kit enable row level security;
+
+-- Dividends per share on today's share basis (scripts/splits.py fills adj_dps only where a split changed the figure).
+do $do$
+declare s text := pg_get_functiondef('public.tt_dividend_company(text)'::regprocedure);
+begin
+  if s not like '%adj_dps%' then
+    execute replace(s, $a$'dps', y.dps, 'paid'$a$, $b$'dps', coalesce(y.adj_dps, y.dps), 'paid'$b$);
+  end if;
+end $do$;

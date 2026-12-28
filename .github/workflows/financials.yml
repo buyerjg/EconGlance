@@ -60,6 +60,7 @@ jobs:
           [ "${{ inputs.publish }}" = "true" ] || [ "${{ github.event_name }}" = "schedule" ] && ARGS="$ARGS --publish"
           [ "${{ inputs.bootstrap }}" = "true" ] && ARGS="$ARGS --bootstrap"
           [ "${{ inputs.no_fetch }}" = "true" ] && ARGS="$ARGS --no-fetch"
+          python scripts/test_splits.py
           python scripts/financials.py $ARGS
       - name: Save dry-run output
         if: ${{ !inputs.publish }}

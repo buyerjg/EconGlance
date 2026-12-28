@@ -116,6 +116,11 @@ small results (company_latest, dividend tables, fin_bad) to Supabase and the lar
 `fin/raw.csv.gz`, `fin/company/<cik>.json`, `fin/manifest.json`. The site reads history from R2 through the
 `FIN` binding and falls back to the old `tt_company` RPC when the binding is missing.
 
+Stock splits: the SEC keeps a figure as the last filing printed it, so years before a split stay on the old share basis.
+`scripts/splits.py` finds each split from figures that were printed twice and restates every per-share figure once, in the
+`fv` table, before any page or list is built. Never correct splits on a single page. The run publishes nothing when a
+well-known split (NVIDIA, Apple, Tesla …) is missing, and the site watch reports one it could not place.
+
 Cutover:
 1. Cloudflare > R2: create bucket `econglance-data`. Create an R2 API token (Object Read & Write, this bucket).
 2. GitHub > Settings > Secrets > Actions: add `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (= econglance-data).

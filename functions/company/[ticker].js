@@ -91,7 +91,7 @@ ${peers ? `<h2>${F ? 'Other foreign companies' : 'Companies of similar size'}</h
 <section>
   <h2>About this data</h2>
   ${F ? `<p class="note">${e(name)} files annual reports with the SEC as a foreign company (Form 20-F or 40-F). Figures are in ${e(F.words)} under ${e(F.basis)}, so they are left out of our dollar rankings. Earnings per share are per ordinary share; one US-listed share (ADR) can stand for a different number of them.</p>` : ''}
-  <p class="note">Figures are as reported by ${e(name)} in its filings with the U.S. Securities and Exchange Commission (XBRL financial data), not adjusted or “non-GAAP” numbers. Fiscal years are named by the calendar year in which they end. ${F ? '' : 'Banks’ revenue is net interest income plus noninterest income when the company does not report a total. '}<a href="${e(secUrl)}" rel="nofollow noopener" target="_blank">View ${e(d.ticker)} filings on SEC EDGAR</a>. For information only — not investment advice.</p>
+  <p class="note">Figures are as reported by ${e(name)} in its filings with the U.S. Securities and Exchange Commission (XBRL financial data), not adjusted or “non-GAAP” numbers.${d.splits ? ' The one change we make: per-share figures and share counts from before a stock split are restated to today’s shares.' : ''} Fiscal years are named by the calendar year in which they end. ${F ? '' : 'Banks’ revenue is net interest income plus noninterest income when the company does not report a total. '}<a href="${e(secUrl)}" rel="nofollow noopener" target="_blank">View ${e(d.ticker)} filings on SEC EDGAR</a>. For information only — not investment advice.</p>
 </section>`;
 
   const title = `${name} (${d.ticker}) Revenue, Net Income & Financials ${fy ? fy.slice(2) : ''} | ${SITE_NAME}`.replace('  ', ' ');

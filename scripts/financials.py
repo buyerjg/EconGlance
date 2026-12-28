@@ -17,6 +17,8 @@ import argparse, csv, datetime as dt, gzip, hashlib, io, json, os, subprocess, s
 import psycopg
 import requests
 
+import splits
+
 UA = {'User-Agent': 'EconGlance research econglance@outlook.com'}
 OUT = 'out'
 
@@ -52,6 +54,8 @@ def rpc(fn, payload, timeout=300):
             if r.status_code >= 400:
                 log('Supabase error', r.status_code, r.text[:500])
             r.raise_for_status()
+            if not r.content:  # a function that only saves something
+                return None
             try:
                 return r.json()
             except ValueError:  # a cut-off response body; ask again
@@ -197,6 +201,11 @@ def fetch_frames(conn, tags, today):
     return n
 
 
+# Filings that print another company's accounts under the filer's name, so that the SEC's latest figure is not its own.
+# Found by the share count: Amcor's 8-K of April 2025 carries the accounts of Berry Global, which it bought.
+NOT_OWN = ['0001104659-25-041417']
+
+
 def repair(conn, tags, limit=200):
     """Python version of briefing.repair_annual() for each suspect from suspects()."""
     by_tag = {t['tag']: t for t in tags}
@@ -204,6 +213,13 @@ def repair(conn, tags, limit=200):
     with conn.cursor() as cur:
         cur.execute('select s.cik, s.tag, s.period, r.val, r.end_date from suspects(%s) s join fin_raw r using (cik, tag, period)', (limit,))
         todo = cur.fetchall()
+        # The filer's own year-end that year, counted from its last year of its own
+        cur.execute("""select r.cik, r.tag, r.period, r.val, (o.end_date + make_interval(years => substr(r.period, 3)::int - substr(o.period, 3)::int))::date
+                       from fin_raw r cross join lateral (select period, end_date from fin_raw x where x.cik = r.cik and x.period ~ '^CY[0-9]{4}$' and x.start_date is not null
+                         and x.accn <> all(%s) and x.period < r.period order by x.period desc limit 1) o
+                       where r.accn = any(%s) and r.period ~ '^CY[0-9]{4}$'""", (NOT_OWN, NOT_OWN))
+        own = cur.fetchall()
+        todo = [t for t in todo if t[:3] not in {x[:3] for x in own}] + own
     for cik, tag, period, val, end in todo:
         t = by_tag[tag]
         resp = sec(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/{t['taxonomy']}/{tag}.json")
@@ -251,13 +267,25 @@ def fix_units(conn):
                   where abs(eps) >= 0.05 and ni * eps > 0)
             select cik, period, k, ni_tag, sh_tag,
               tiny and own * k / med between 0.2 and 5 and (sh is null or own / sh < 1.6) fix_ni,
-              sh > 0 and sh * k / med between 0.2 and 5 and (own / (sh * k) between 0.6 and 1.6 or (tiny and own / sh between 0.6 and 1.6)) fix_sh
+              sh > 0 and (sh * k / med between 0.2 and 5 and (own / (sh * k) between 0.6 and 1.6 or (tiny and own / sh between 0.6 and 1.6))
+                or not tiny and own / (sh * k) between 0.9 and 1.1) fix_sh   -- Dillard's: most years are in thousands, so the usual count is no guide
             from x""")
         n = []
         for tag, flag in (('ni_tag', 'fix_ni'), ('sh_tag', 'fix_sh')):
             cur.execute(f"""update fin_raw r set val = r.val * f.k, repaired = 'unit x' || f.k from _fix f
                 where f.{flag} and r.cik = f.cik and r.period = f.period and r.tag = f.{tag}""")
             n.append(cur.rowcount)
+        # No earnings per share to compare with: a year a thousand times smaller than its neighbours (ConocoPhillips, 2018)
+        cur.execute("""update fin_raw r set val = r.val * x.k, repaired = 'unit x' || x.k from (
+              select m.cik, m.period, m.tag, k.k, m.val * k.k / p.val lo, m.val * k.k / n.val hi, p.val is null first_year
+              from fin_metrics m cross join (values (1000::numeric), (1000000)) k(k)
+              left join fin_metrics p on p.cik = m.cik and p.metric = m.metric and p.period = 'CY' || (substr(m.period, 3)::int - 1)
+              join fin_metrics n on n.cik = m.cik and n.metric = m.metric and n.period = 'CY' || (substr(m.period, 3)::int + 1)
+              where m.metric = 'diluted_shares' and m.period ~ '^CY[0-9]{4}$' and m.val > 0 and n.val > 0) x
+            where case when first_year then x.k = 1000 and x.hi between 0.85 and 1.15 else x.lo between 0.7 and 1.4 and x.hi between 0.7 and 1.4 end and r.cik = x.cik and r.period = x.period and r.tag = x.tag
+            returning r.cik, r.period""")
+        n[1] += cur.rowcount
+        log('units fixed by the years around:', cur.fetchall())
         cur.execute("""select string_agg(c.ticker || ' ' || f.period || case when fix_ni then ' ni' else '' end || case when fix_sh then ' sh' else '' end || ' x' || k, ', ' order by f.period desc, c.ticker)
             from _fix f join companies c using (cik) where fix_ni or fix_sh""")
         log('units fixed:', cur.fetchone()[0])
@@ -337,8 +365,8 @@ SPLITS = (1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50)
 def split_factor(ratio, rev_ratio):
     """Forward (or reverse) split implied by a jump in the diluted share count, else 1.
 
-    Annual per-share figures are kept as last reported, so years before a split are on the old basis. A jump
-    close to a usual split ratio counts only if revenue did not jump too (which would point to a merger)."""
+    Splits that a later filing proves are already taken out of fv (scripts/splits.py). This guess is for the few that none
+    does. A jump close to a usual split ratio counts only if revenue did not jump too (which would point to a merger)."""
     if ratio is None or ratio <= 0:
         return 1.0
     big = ratio if ratio > 1 else 1 / ratio
@@ -805,7 +833,7 @@ def industry_codes(old, ciks):
     return out
 
 
-def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None, sic=None, tape=None):
+def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern=None, qual=None, sic=None, tape=None, restated=None):
     """Per-company figures for the Lynch, Fisher, Pabrai, Dorsey and Damodaran playbooks (functions/_books.js and the pages set the cut-offs).
 
     Everything per share is on today's split basis. Growth compares three-year averages at both ends of the record
@@ -1049,7 +1077,7 @@ def book_rows(conn, extra, yearly=None, dodd=None, floats=None, cap=None, modern
         def prices(y):
             q = [t['bb_avg'].get(y)] + [t[v][y] / t[k][y] for v, k in (('bb_v1', 'bb_n1'), ('bb_v2', 'bb_n2'), ('bb_v3', 'bb_n3')) if t[v].get(y) and t[k].get(y)]
             q += [bb[y] / t[k][y] for k in ('bb_n1', 'bb_n2', 'bb_n3') if t[k].get(y)]
-            return [p / f[y] for p in q if p]
+            return [p / f[y] / (restated or {}).get(cik, {}).get(y, 1.0) for p in q if p]  # what filings say about buybacks is still on the old basis
         paid_, up = clean_prices({y: prices(y) for y in ys if bb[y] and y in f}, seen)
         value = lambda y: seen[y] * sh[y] * up if y in seen else None  # whole company, mid-year  # noqa: E731
         y0, v0, v1 = ys[0], value(ys[0]), value(y1)
@@ -1119,6 +1147,16 @@ def main():
         cur.execute('analyze fv')
     conn.commit()
     log('rebuilt', report)
+    # Per-share figures on today's share basis, for every page at once
+    known = r2_get(R, 'fin/splits.json') if R else None
+    known = json.loads(known) if known else {}
+    # What was looked up is saved on dry runs too, and also when a run stops half way
+    sp = splits.apply(conn, sec, known, MOVED, log, save=lambda: R and r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json'))
+    report['splits'] = {k: sp[k] for k in ('asked', 'companies', 'figures', 'latest_eps')} | {'unexplained': len(sp['left'])}
+    log('splits', report['splits'], 'not placed:', [f'{t} {k} on {d} {st}' for _, t, d, k, st in sp['left'][:60]], 'refused:', [x[1:] for x in sp['refused'][:60]])
+    wrong = splits.self_check(conn)
+    if wrong:
+        sys.exit('Stock splits are not applied to companies we know, nothing published: ' + '; '.join(wrong))
     with conn.cursor() as cur:  # years in which a larger total replaced a partial revenue tag
         cur.execute("""select count(*), count(distinct cik), string_agg(x, ', ') filter (where rn <= 150) from (
             select m.cik, c.ticker || ' ' || m.period || ' ' || round(p.val / 1e6) || '>' || round(m.val / 1e6) x, row_number() over (order by m.val desc) rn
@@ -1132,6 +1170,8 @@ def main():
     with conn.cursor() as cur:
         cur.execute('select cik, company_history(cik, kind) from company_latest')
         for cik, h in cur:
+            if cik in sp['notes']:
+                h['splits'] = sp['notes'][cik]
             body = json.dumps(h, separators=(',', ':'), default=str).encode()
             hist[cik] = body
             manifest[str(cik)] = hashlib.md5(body).hexdigest()
@@ -1147,7 +1187,7 @@ def main():
         r2_put(R, 'fin/sic.json', json.dumps(sic).encode(), 'application/json')
     paid = rpc('tt_13f_prices', {}) or {}
     prices = {k: float(v) for k, v in (paid.get('px') or {}).items() if v}
-    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern, qual, sic, prices)
+    book_data = book_rows(conn, extra_balances(now), extra_years(now), dodd_list, public_floats(now), cap_list, modern, qual, sic, prices, sp['years'])
     books = pack(add_modern(book_data, modern, ['cov', 'nd', 'fcf3', 'sbc3', 'fms', 'now', 'known']))
     log('book rows', len(book_data['rows']), len(books), 'bytes')
     ltd_of = {row[0]: row[DODD_COLS.index('ltd')] for row in dodd_list}
@@ -1241,6 +1281,9 @@ def main():
         for i in range(0, max(len(rows), 1), 500):
             rpc('tt_fin_import', {'p_what': k, 'p_rows': rows[i:i + 500], 'p_replace': i == 0})
         log('Supabase', k, len(rows))
+    # A split we could not place, in a company people look up: the site watch mails it
+    odd = [f'{t} {k}' for r, t, _, k, _ in sp['left'] if r > 1e9] + [t for r, t, *_ in sp['refused'] if r > 1e9]
+    rpc('tt_watch_note', {'p_key': 'splits', 'p_level': 1 if odd else 0, 'p_msg': f"주식 분할을 반영하지 못한 회사: {', '.join(odd[:8])}" if odd else 'ok'})
     log('published', json.dumps(report, default=str))
 
 

@@ -4,7 +4,7 @@ import { money, companyLink, companyName } from './_fin.js';
 
 const pct = (v, d = 1) => (v == null ? '—' : `${(+v).toFixed(d)}%`);
 const co = (r) => `<a href="/dividend/${encodeURIComponent(r.ticker)}"><strong>${e(r.ticker)}</strong></a> <span class="muted">${e(companyName(r.name || ''))}</span>`;
-const NOTE = 'Source: company annual and quarterly reports filed with the SEC (XBRL data), calendar-year frames. Dividends per share are as reported for each year and are not adjusted for stock splits; total cash paid is not affected by splits. Not investment advice.';
+const NOTE = 'Source: company annual and quarterly reports filed with the SEC (XBRL data), calendar-year frames. Dividends per share are adjusted for later stock splits; total cash paid is not affected by splits. Not investment advice.';
 const unavailable = () => html(page({ title: `Dividends | ${SITE_NAME}`, description: '', body: '<h1>Dividends</h1><p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
 
 // GET /dividends — the largest dividend payers, fastest growers and dividends not covered by earnings.
@@ -66,7 +66,7 @@ export async function company({ env, params, request }) {
 <div class="stat"><div class="stat-label">FCF ÷ dividends</div><div class="stat-value">${s.fcf_cover == null ? '—' : `${(+s.fcf_cover).toFixed(1)}×`}</div></div>
 </div>
 <h2 id="history">Dividends by year</h2>
-<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Year</th><th class="num">Per share (as reported)</th><th class="num">Total cash paid</th><th class="num">Change in total</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div class="table-wrap"><table class="narrow-table wide"><thead><tr><th>Year</th><th class="num">Per share</th><th class="num">Total cash paid</th><th class="num">Change in total</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p><a href="${companyLink(T)}">${e(name)} financials</a> · <a href="/earnings-calendar">Earnings calendar</a></p>
 <h2 id="faq">Questions</h2>
 <div class="faq">${faq.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join('')}</div>

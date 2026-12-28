@@ -12,7 +12,7 @@ export async function companyData(env, ticker, full) {
       const obj = await env.FIN.get(`fin/company/${meta.cik}.json`);
       if (obj) {
         const h = await obj.json();
-        const out = { ...meta, full: !!full, years_available: h.years_available };
+        const out = { ...meta, full: !!full, years_available: h.years_available, splits: h.splits || null };
         for (const k of Object.keys(LIMITS)) out[k] = h[k] == null ? null : full ? h[k] : h[k].slice(0, LIMITS[k]);
         return out;
       }

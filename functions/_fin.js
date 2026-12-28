@@ -91,6 +91,18 @@ export function companyLink(ticker) {
   return `/company/${encodeURIComponent(ticker)}`;
 }
 
+// "10-for-1 (2024)": [[new shares per old share, last filing before, first filing after, day or null], ...] from scripts/splits.py
+const RATIO = { 1.25: '5-for-4', 1.5: '3-for-2', 1.6: '8-for-5', 1.75: '7-for-4', 2.5: '5-for-2', 3.5: '7-for-2', 7.5: '15-for-2', 12.5: '25-for-2' };
+export function splitText(list) {
+  return (list || []).map(([k, a, b, day]) => {
+    const up = k > 1 ? k : 1 / k, near = Object.keys(RATIO).find((x) => Math.abs(x / up - 1) < 0.004);
+    const [n, m] = (near ? RATIO[near] : Math.abs(up * 3 - Math.round(up * 3)) < 0.01 && Math.abs(up - Math.round(up)) > 0.01 ? `${Math.round(up * 3)}-for-3` : `${Math.round(up)}-for-1`).split('-for-');
+    const y = day ? day.slice(0, 4) : a.slice(0, 4) === b.slice(0, 4) ? a.slice(0, 4) : '';
+    return `${k > 1 ? `${n}-for-${m}` : `${m}-for-${n} reverse`}${y ? ` (${y})` : ''}`;
+  });
+}
+const shareCount = (v) => (v == null ? '—' : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.round(v).toLocaleString('en-US'));
+
 // The financial tables + chart data for one company. Used by the page (5 years) and by the API (all years).
 export function renderFinancials(d) {
   const annual = d.annual || [];
@@ -118,7 +130,7 @@ export function renderFinancials(d) {
     row('Net margin', (a) => pct(ratio(v(a, 'net_income'), v(a, 'revenue'))), 'sub'),
     row('Diluted EPS', (a) => eps(v(a, 'eps_diluted'))),
     row('R&D expense', (a) => money(v(a, 'rnd'))),
-    row('Diluted shares', (a) => (v(a, 'diluted_shares') != null ? `${(v(a, 'diluted_shares') / 1e9).toFixed(2)}B` : '—')),
+    row('Diluted shares', (a) => shareCount(v(a, 'diluted_shares'))),
   ].join('');
   const cash = [
     row('Operating cash flow', (a) => money(v(a, 'op_cash_flow'))),
@@ -144,8 +156,12 @@ export function renderFinancials(d) {
 
   const table = (title, id, h, rows, note = '') => (rows ? `<h2 id="${id}">${title}</h2>${note}<div class="table-wrap"><table class="fin"><thead><tr><th></th>${h}</tr></thead><tbody>${rows}</tbody></table></div>` : '');
 
+  // Splits after the first year shown: these changed the per-share figures in the table
+  const shown = (d.splits || []).filter((x) => years[0] && x[2] > String(years[0].end_date || ''));
+  const splitNote = shown.length ? `<p class="note" id="splits">Earnings per share and share counts are adjusted for ${shown.length > 1 ? 'these stock splits' : 'a stock split'}: ${e(splitText(shown).join(', '))}. That way every year can be compared.</p>` : '';
+
   const htmlOut = [
-    table('Income statement', 'income', head, income),
+    table('Income statement', 'income', head, income, splitNote),
     table('Cash flow', 'cash-flow', head, cash),
     table('Balance sheet', 'balance-sheet', bHead, balance, '<p class="note">At the reporting date closest to each calendar year-end.</p>'),
     qRows ? `<h2 id="quarterly">Recent quarters</h2><div class="table-wrap"><table class="fin"><thead><tr><th>Quarter ended</th><th class="num">Revenue</th><th class="num">Net income</th><th class="num">Diluted EPS</th></tr></thead><tbody>${qRows}</tbody></table></div>` : '',
