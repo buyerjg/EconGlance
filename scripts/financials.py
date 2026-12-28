@@ -1124,9 +1124,8 @@ def main():
     # Per-share figures on today's share basis, for every page at once
     known = r2_get(R, 'fin/splits.json') if R else None
     known = json.loads(known) if known else {}
-    sp = splits.apply(conn, sec, known, MOVED, log)
-    if R:  # a lookup cache, saved on dry runs too
-        r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json')
+    # What was looked up is saved on dry runs too, and also when a run stops half way
+    sp = splits.apply(conn, sec, known, MOVED, log, save=lambda: R and r2_put(R, 'fin/splits.json', json.dumps(known, separators=(',', ':')).encode(), 'application/json'))
     report['splits'] = {k: sp[k] for k in ('asked', 'companies', 'figures', 'latest_eps')} | {'unexplained': len(sp['left'])}
     log('splits', report['splits'])
     # LAB

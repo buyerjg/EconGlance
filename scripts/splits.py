@@ -137,12 +137,12 @@ def jumps(rows):
     for a, b in pairs:
         for x, y in zip(count[a], count[b]):
             if x and y and not 1 / JUMP < y / x < JUMP:
-                out.append((a, b, round(y / x, 2)))
+                out.append((a, b, round(y / x, 2) or round(y / x, 6)))
                 break
     return out
 
 
-def apply(conn, sec, cache, moved, log, today=None):
+def apply(conn, sec, cache, moved, log, today=None, save=lambda: None):
     """Adjust fv in place. sec(url) -> response. cache: what was found before ({cik: {...}}), updated in place. Returns a report."""
     today = today or dt.date.today()
     data, tags = {}, {}
@@ -215,6 +215,8 @@ def apply(conn, sec, cache, moved, log, today=None):
         cache[key] = {'sig': sig, 'asked': today.isoformat(), 'events': events, 'f': f, 'told': sorted({(round(k, 4), e) for k, e, _ in told})[-6:]}
         if asked % 200 == 0:
             log('splits: asked the SEC about', asked, 'companies')
+            save()
+    save()
 
     # Apply
     changed, notes, left, years = [], {}, [], {}
@@ -262,7 +264,7 @@ def apply(conn, sec, cache, moved, log, today=None):
             if hit:
                 notes[cik] = [[ev[0], ev[1], ev[2], ev[4] if len(ev) > 4 else None] for ev in got['events']]
         for a, b, r in jumps(rows):                       # still a step that looks like a split: nobody restated it
-            big = r if r > 1 else 1 / r
+            big = r if r > 1 else 1 / max(r, 1e-6)
             r0, r1 = rows[a].get('revenue'), rows[b].get('revenue')
             grew = r1 / r0 if r0 and r1 and r0 > 0 and len(a) == len(b) else None
             if len(a) == len(b) == 6 and ratio_of(big, 0.08) and not (grew and grew > 1.35):
