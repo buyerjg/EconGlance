@@ -69,6 +69,7 @@ if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
     if (fn === 'tt_kit_tags') return reply(tags);
     if (fn === 'tt_kit_tag_save') { tags[body.p_name] = body.p_tag_id; return reply(null, 204); }
     if (fn === 'tt_events_claim') return reply([{ id: 1, slug: 'test-fund' }]);
+    if (fn === 'tt_watch_ask_claim') return reply(true);
     if (fn === 'tt_investor') return reply({ slug: 'test-fund', name: 'Test Fund', person: 'A. Tester', period: '2026-09-30', filed: '2026-11-16', total_value: 1e9, n_positions: 3, counts: {}, buys: [], sells: [], holdings: [] });
     return fn ? reply(null, 204) : new Response('', { status: 503 });
   };
@@ -77,10 +78,15 @@ if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
   const j = await r.json().catch(() => ({}));
   if (r.status !== 200 || !j.ok) problems.push(`email sign-up: status ${r.status}, ${j.message || 'no message'}`);
   for (const name of ['weekly-brief', '13f:test-fund']) if (!kitCalls.some(([p, b]) => p === `/tags/${tags[name]}/subscribers` && b.email_address === 'a@example.com')) problems.push(`email sign-up: not tagged ${name}`);
-  const { kitSend13f } = await import('../functions/_kit.js');
+  const { kitSend13f, kitWeeklyDraft } = await import('../functions/_kit.js');
   const sent = await kitSend13f(mailEnv);
   const mail = (kitCalls.find(([p]) => p === '/broadcasts') || [])[1];
   if (sent.sent !== 1 || !mail || !/13F/.test(mail.subject) || !mail.content || mail.subscriber_filter[0].any[0].ids.some((x) => !x)) problems.push(`13F alert email: ${JSON.stringify(sent)}, ${mail ? 'incomplete' : 'no broadcast'}`);
+  // The owner's test copy of the weekly brief must stay a draft: no send time, no recipients.
+  kitCalls.length = 0;
+  await kitWeeklyDraft(mailEnv).catch((err) => problems.push(`weekly brief draft: ${err.message}`));
+  const draft = (kitCalls.find(([p]) => p === '/broadcasts') || [])[1];
+  if (!draft || draft.send_at !== null || draft.subscriber_filter || !draft.subject || !draft.content) problems.push('weekly brief draft: missing, or it would be sent');
   globalThis.fetch = pageFetch;
 }
 console.error = log;

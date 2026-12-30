@@ -95,6 +95,20 @@ export async function kitSendWeekly(env) {
   return { sent: 1 };
 }
 
+// Owner's look at the weekly brief: `insert into watch.ask values ('weekly-draft')` and the next ten-minute round puts the real
+// brief in Kit as a draft. A draft goes to nobody; the owner mails himself a copy with "Send test email" in Kit.
+export async function kitWeeklyDraft(env) {
+  if (!(await rpc(env, 'tt_watch_ask_claim', { p_name: 'weekly-draft' }))) return null;
+  try {
+    const c = await weeklyContent(env);
+    const r = await kit(env, 'POST', '/broadcasts', { subject: c.subject, preview_text: c.preheader, description: 'Weekly brief, test copy', content: c.body, public: false, send_at: null });
+    return { draft: (r.broadcast || {}).id };
+  } catch (err) {
+    await tell(env, 'weekly', err);
+    throw err;
+  }
+}
+
 // Cron, once a day: does the email service really send? Sign-ups were accepted in December 2026 while no confirmation mail arrived.
 // Reads only. Keeps counts and the state of the account, never subscribers' addresses.
 const CHECK = 'ops/kit.json';
