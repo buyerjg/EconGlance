@@ -70,6 +70,7 @@ if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
     if (fn === 'tt_kit_tag_save') { tags[body.p_name] = body.p_tag_id; return reply(null, 204); }
     if (fn === 'tt_events_claim') return reply([{ id: 1, slug: 'test-fund' }]);
     if (fn === 'tt_watch_ask_claim') return reply(true);
+    if (fn === 'tt_calendar') return reply({ events: [{ k: 'claims', p: '2026-12-26', t: Math.floor(Date.now() / 1000) + 3600 }] });
     if (fn === 'tt_investor') return reply({ slug: 'test-fund', name: 'Test Fund', person: 'A. Tester', period: '2026-09-30', filed: '2026-11-16', total_value: 1e9, n_positions: 3, counts: {}, buys: [], sells: [], holdings: [] });
     return fn ? reply(null, 204) : new Response('', { status: 503 });
   };
@@ -87,6 +88,34 @@ if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
   await kitWeeklyDraft(mailEnv).catch((err) => problems.push(`weekly brief draft: ${err.message}`));
   const draft = (kitCalls.find(([p]) => p === '/broadcasts') || [])[1];
   if (!draft || draft.send_at !== null || draft.subscriber_filter || !draft.subject || !draft.content) problems.push('weekly brief draft: missing, or it would be sent');
+  globalThis.fetch = pageFetch;
+}
+
+// One calendar. A stand-in answer with every kind of release, all in the current week: each kind has to be on the calendar page, and each
+// main one on /this-week, in the weekly email and in the home page's countdown. Until December 30, 2026 those three used an older list of
+// ten kinds, and the weekly email called a week with Fed minutes and jobless claims quiet.
+{
+  const { KINDS, shape, isMain } = await import('../functions/_cal.js');
+  const { weekWindow } = await import('../functions/this-week.js');
+  const { weeklyContent } = await import('../functions/_email.js');
+  const w = weekWindow(), noon = Date.parse(`${w.end}T17:00:00Z`) / 1000 - 2 * 86400;   // Friday of the week the pages show
+  const events = Object.keys(KINDS).map((k, i) => ({ k, p: k === 'auction' ? '10-Year' : k === 'gdp' ? '2026Q4' : ['claims', 'fomc', 'minutes', 'holiday'].includes(k) ? w.start : '2026-12', e: k === 'gdp' ? 'Advance' : k === 'umich' ? 'Final' : k === 'productivity' ? 'P' : undefined, t: noon + i * 60, n: k === 'speech' ? 'Speech - Chair Tester' : k === 'holiday' ? 'Test Day' : undefined }));
+  const pageFetch = globalThis.fetch;
+  globalThis.fetch = async (u) => { const fn = (/\/rpc\/(\w+)/.exec(String(u)) || [])[1]; return new Response(fn === 'tt_calendar' ? JSON.stringify({ events }) : fn === 'tt_today' ? JSON.stringify({ brief: {} }) : 'null', { status: fn ? 200 : 503 }); };
+  const all = shape({ events }), main = all.filter(isMain), text = (s) => s.replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  if (all.length !== events.length || main.length < 20) problems.push(`calendar: ${all.length} of ${events.length} kinds, ${main.length} main ones`);
+  const [cal, week, home] = await Promise.all(['/economic-calendar', '/this-week', '/'].map(open));
+  const mail = await weeklyContent(env).catch((err) => { problems.push(`weekly email: ${err.message}`); return { body: '' }; });
+  for (const x of all) if (!cal.body.includes(`data-id="${x.id}"`)) problems.push(`calendar page: ${x.name} is missing`);
+  for (const x of main) {
+    if (!week.body.includes(`data-id="${x.id}"`)) problems.push(`/this-week: ${x.name} is missing`);
+    if (!text(mail.body).includes(x.name)) problems.push(`weekly email: ${x.name} is missing`);
+  }
+  if (main.some((x) => !x.past) && !home.body.includes('data-clock="next"')) problems.push('home page: no countdown to the next release');
+  // An empty calendar has to stop the email and the page, not turn into "a quiet week".
+  events.length = 0;
+  if (await weeklyContent(env).then(() => true, () => false)) problems.push('weekly email: goes out even when the calendar is empty');
+  if ((await open('/this-week')).status !== 503) problems.push('/this-week: shows an empty calendar as a quiet week');
   globalThis.fetch = pageFetch;
 }
 console.error = log;

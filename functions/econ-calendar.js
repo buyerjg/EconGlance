@@ -1,65 +1,20 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { page, html, SITE_NAME } from './_layout.js';
-import { DECISIONS, outcome } from './fomc.js';
 import { teaser, eastern } from './_forecast.js';
 import { SCHEDULE } from './_schedule.js';
-import { shape, nyDay, nyTime, monthName, TOPICS } from './_cal.js';
+import { loadCalendar, KINDS, periodName, nyDay, nyTime, monthName, TOPICS } from './_cal.js';
 
-// Release dates come from the agencies' own schedules: functions/_schedule.js, written by scripts/calendar_sync.py.
+// Release dates for the report pages: functions/_schedule.js, written every day from the calendar's table by scripts/calendar_sync.py.
 export const CPI_RELEASES = SCHEDULE.cpi, JOBS_RELEASES = SCHEDULE.jobs, GDP_RELEASES = SCHEDULE.gdp, PCE_RELEASES = SCHEDULE.pce,
   RETAIL_RELEASES = SCHEDULE.retail, HOUSING_RELEASES = SCHEDULE.housing, PPI_RELEASES = SCHEDULE.ppi, TRADE_RELEASES = SCHEDULE.trade,
   NEW_HOME_SALES = SCHEDULE.newhome;
 
-const mon = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const qLabel = (q) => `Q${q.slice(5)} ${q.slice(0, 4)}`;
-const qDate = (q) => `${q.slice(0, 4)}-${String((+q.slice(5) - 1) * 3 + 1).padStart(2, '0')}-01`;
-const f1 = (v) => (v == null || !isFinite(v) ? null : `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
-
-export function results(S) {
-  const get = (id, d) => { const p = (S[id] || []).find((x) => x[0] === d); return p ? +p[1] : null; };
-  const back = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() - n); return t.toISOString().slice(0, 10); };
-  return {
-    cpi: (ym) => { const d = `${ym}-01`, v = get('CPIAUCSL', d), y = get('CPIAUCSL', back(d, 12)), c = get('CPILFESL', d), cy = get('CPILFESL', back(d, 12)), m1 = get('CPIAUCSL', back(d, 1)); if (v == null) return null; return y ? `CPI ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}` : `CPI ${f1((v / m1 - 1) * 100)} m/m`; },
-    jobs: (ym) => { const d = `${ym}-01`, p = get('PAYEMS', d), p1 = get('PAYEMS', back(d, 1)), u = get('UNRATE', d); if (p == null) return null; return `${p1 != null ? `${p - p1 >= 0 ? '+' : '−'}${Math.abs(Math.round(p - p1)).toLocaleString('en-US')}K jobs, ` : ''}unemployment ${u != null ? u.toFixed(1) + '%' : '—'}`; },
-    gdp: (q) => { const v = get('A191RL1Q225SBEA', qDate(q)); return v == null ? null : `${f1(v)} annualized (latest estimate)`; },
-    ppi: (ym) => { const d = `${ym}-01`, v = get('PPIFIS', d), y = get('PPIFIS', back(d, 12)), m1 = get('PPIFIS', back(d, 1)), c = get('PPIFES', d), cy = get('PPIFES', back(d, 12)); if (v == null) return null; return y ? `PPI ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}` : `PPI ${f1((v / m1 - 1) * 100)} m/m`; },
-    trade: (ym) => { const v = get('BOPGSTB', `${ym}-01`); return v == null ? null : `${v < 0 ? 'Deficit' : 'Surplus'} $${Math.abs(v / 1000).toFixed(1)} billion`; },
-    retail: (ym) => { const d = `${ym}-01`, v = get('RSAFS', d), m1 = get('RSAFS', back(d, 1)); return v == null || m1 == null ? null : `Retail sales ${f1((v / m1 - 1) * 100)} m/m`; },
-    starts: (ym) => { const d = `${ym}-01`, v = get('HOUST', d), p = get('PERMIT', d); return v == null ? null : `Starts ${Math.round(v).toLocaleString('en-US')}K, permits ${p != null ? Math.round(p).toLocaleString('en-US') + 'K' : '—'} (annual rate)`; },
-    newhome: (ym) => { const d = `${ym}-01`, v = get('HSN1F', d), m1 = get('HSN1F', back(d, 1)); return v == null ? null : `${Math.round(v).toLocaleString('en-US')}K homes (annual rate)${m1 != null ? `, ${f1((v / m1 - 1) * 100)} m/m` : ''}`; },
-    fed: (d) => { const x = S.FOMC && S.FOMC[d], o = outcome(x); return o ? `${o.ch > 0 ? 'Raised' : o.ch < 0 ? 'Cut' : 'Held'} ${o.ch ? 'to' : 'at'} ${(+x.lo_after).toFixed(2)}–${(+x.hi_after).toFixed(2)}%` : null; },
-    pce: (ym) => { const d = `${ym}-01`, v = get('PCEPI', d), y = get('PCEPI', back(d, 12)), c = get('PCEPILFE', d), cy = get('PCEPILFE', back(d, 12)); if (v == null || !y) return null; return `PCE ${f1((v / y - 1) * 100)} y/y, core ${f1((c / cy - 1) * 100)}`; },
-  };
-}
-
-// '10:00' -> '10 a.m.'
-export const timeLabel = (tm) => { const h = +tm.slice(0, 2), m = tm.slice(3); return `${h % 12 || 12}${m === '00' ? '' : `:${m}`} ${h < 12 ? 'a.m.' : 'p.m.'}`; };
-
-// Everything results() needs: recent data, new home sales and what the Fed decided.
-export async function macro(env, months) {
-  const start = new Date(Date.now() - (months + 2) * 31 * 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
-  const [S, H, F] = await Promise.all([
-    rpc(env, 'tt_macro_recent', { p_months: months }).catch(() => ({})),
-    rpc(env, 'tt_obs', { p_ids: ['HSN1F'], p_start: start, p_monthly: false }).catch(() => ({})),
-    rpc(env, 'tt_fomc', { p_dates: DECISIONS.filter((d) => d <= today).slice(-3) }).catch(() => ({})),
-  ]);
-  return { ...(S || {}), ...(H || {}), FOMC: F || {} };
-}
-
-export function events() {
-  return [
-    ...CPI_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `Consumer Price Index (CPI), ${mon(r)}`, link: `/cpi/${r}`, res: (R) => R.cpi(r) })),
-    ...JOBS_RELEASES.map(([r, d]) => ({ d, kind: 'Jobs', name: `Jobs report (Employment Situation), ${mon(r)}`, link: `/jobs-report/${r}`, res: (R) => R.jobs(r) })),
-    ...GDP_RELEASES.map(([q, d, est]) => ({ d, kind: 'Growth', name: `GDP, ${qLabel(q)} (${est.toLowerCase()} estimate)`, link: `/gdp/${q.slice(0, 4)}-q${q.slice(5)}`, res: (R) => R.gdp(q) })),
-    ...PCE_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `PCE prices and personal income, ${mon(r)}`, link: `/pce/${r}`, res: (R) => R.pce(r) })),
-    ...RETAIL_RELEASES.map(([r, d]) => ({ d, kind: 'Spending', name: `Retail sales, ${mon(r)}`, link: `/retail-sales/${r}`, res: (R) => R.retail(r) })),
-    ...PPI_RELEASES.map(([r, d]) => ({ d, kind: 'Inflation', name: `Producer Price Index (PPI), ${mon(r)}`, link: `/ppi/${r}`, res: (R) => R.ppi(r) })),
-    ...TRADE_RELEASES.map(([r, d]) => ({ d, kind: 'Trade', name: `Trade balance (international trade in goods and services), ${mon(r)}`, link: `/trade-deficit/${r}`, res: (R) => R.trade(r) })),
-    ...HOUSING_RELEASES.map(([r, d]) => ({ d, kind: 'Housing', name: `Housing starts and building permits, ${mon(r)}`, link: `/housing-market/${r}`, res: (R) => R.starts(r) })),
-    ...NEW_HOME_SALES.map(([r, d]) => ({ d, tm: '10:00', kind: 'Housing', name: `New home sales, ${mon(r)}`, link: `/housing-market/${r}`, res: (R) => R.newhome(r) })),
-    ...DECISIONS.filter((d) => d >= '2026-11-01').map((d) => ({ d, tm: '14:00', kind: 'Fed', name: 'FOMC interest rate decision', link: `/fomc/${d.slice(0, 7)}`, res: (R) => R.fed(d) })),
-  ].map((x) => ({ tm: '08:30', ...x })).sort((a, b) => a.d.localeCompare(b.d) || a.tm.localeCompare(b.tm));
-}
+// The database and every saved copy of it are out of reach: the dates written into the code that day, without results.
+const AT = { newhome: '10:00', jolts: '10:00', fomc: '14:00', indpro: '09:15' };
+const savedDates = (now) => Object.entries(SCHEDULE).filter(([k]) => KINDS[k]).flatMap(([k, rows]) => rows.map(([p, d]) => {
+  const K = KINDS[k], ms = eastern(d, AT[k] || '08:30'), ref = periodName(k, p);
+  return { id: `${k}|${p}|${d}`, k, ms, day: d, time: nyTime(ms), c: K.c, imp: K.imp, link: K.link(p), name: ref && k !== 'fomc' ? `${K.n}, ${ref}` : K.n, note: '', rows: [], past: ms <= now, done: true };
+})).sort((a, b) => a.ms - b.ms);
 
 // ---------- the page ----------
 const addDays = (iso, n) => { const t = new Date(`${iso}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -78,7 +33,7 @@ function eventRows(x) {
 ${x.rows.map(([l, a, p]) => `<tr class="ec-r"><td>${e(l)}</td><td class="num">${a != null ? `<strong>${e(a)}</strong>` : wait ? '<span class="muted">Updating</span>' : '<span class="muted">–</span>'}</td><td class="num">${p != null ? e(p) : '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody>`;
 }
 
-function days(list, today) {
+export function days(list, today) {
   const by = {};
   for (const x of list) (by[x.day] ||= []).push(x);
   return Object.entries(by).map(([d, xs]) => {
@@ -140,9 +95,7 @@ export async function onRequestGet({ env, request }) {
   const url = new URL(request.url), now = Date.now(), today = nyDay(now);
   let evs = [], live = true;
   const market = rpc(env, 'tt_market_dates', {}, { fresh: 600, swr: 3600 }).catch(() => []);
-  try { evs = shape(await rpc(env, 'tt_calendar', { p_back: 28 }, { fresh: 60, swr: 240 }), now); } catch (err) { /* dates below still work */ }
-  // The database is unreachable: show the dates we keep in the code, without results.
-  if (!evs.length) { live = false; evs = events().map((x) => { const ms = eastern(x.d, x.tm); return { id: `${x.d}|${x.name}`, k: '', ms, day: x.d, time: nyTime(ms), c: x.kind, imp: 3, link: x.link, name: x.name, note: '', rows: [], past: ms <= now, done: true }; }); }
+  try { evs = await loadCalendar(env, now); } catch (err) { live = false; evs = savedDates(now); }
 
   const other = marketDates(await market, today);
   const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
@@ -166,7 +119,7 @@ ${hero}
 <div class="ec-bar" data-bar><nav class="ec-jump" aria-label="Jump to">${week.some((x) => x.day === today) ? '<a href="#today">Today</a>' : ''}<a href="#this-week">${dow === 0 || dow === 6 ? 'Coming week' : 'This week'}</a><a href="#next-week">Next week</a><a href="#later">Later</a><a href="#past">Past results</a><a href="#market">Other dates</a></nav>
 <div class="ec-filters" data-filters hidden>${chips('imp', 'Importance', [['1', 'All'], ['2', 'Medium and high'], ['3', 'High only']])}${chips('tz', 'Times', [['ny', 'New York'], ['me', 'My time']])}
 <label class="ec-f ec-sel">Topic <select name="topic"><option value="">All topics</option>${TOPICS.map((t) => `<option>${t}</option>`).join('')}</select></label></div></div>
-${live ? '' : '<p class="note">Results are temporarily unavailable. The dates below are correct.</p>'}
+${live ? '' : '<p class="note">Results are temporarily unavailable. The dates below are correct, but only the main releases are listed.</p>'}
 <div id="ec" data-at="${now}">
 <h2 id="this-week">${dow === 0 || dow === 6 ? 'The coming week' : 'This week'}</h2>
 ${days(week, today).replace('class="ec-day ec-today"', 'id="today" class="ec-day ec-today"') || '<p>No major releases this week.</p>'}
@@ -200,7 +153,7 @@ ${Object.entries(later).map(([m, xs]) => `<details class="ec-mo"><summary>${mont
 <li><strong>Importance</strong> is our judgment of how closely markets and the Fed watch a release: ${bars(3)} high, ${bars(2)} medium, ${bars(1)} low.</li>
 <li><strong>Dates</strong> are checked against the agencies’ schedules twice a day. If an agency moves a release, for example during a government shutdown, the new date shows here with a note.</li></ul>
 <p>Related: <a href="/this-week">this week in the economy</a>, <a href="/cpi">latest CPI report</a>, <a href="/recession-indicators">recession indicators</a>, <a href="/indicators">all indicators</a>.</p>
-<p class="note">Sources: release schedules of the <a href="https://www.bls.gov/schedule/news_release/cpi.htm" rel="noopener">Bureau of Labor Statistics</a>, <a href="https://www.bea.gov/news/schedule" rel="noopener">Bureau of Economic Analysis</a>, <a href="https://www.census.gov/economic-indicators/calendar-listview.html" rel="noopener">Census Bureau</a>, <a href="https://www.federalreserve.gov/newsevents/calendar.htm" rel="noopener">Federal Reserve</a>, <a href="https://oui.doleta.gov/unemploy/claims_arch.asp" rel="noopener">Department of Labor</a> and <a href="https://www.treasurydirect.gov/auctions/upcoming/" rel="noopener">US Treasury</a>. Figures via FRED, Federal Reserve Bank of St. Louis; auction results from TreasuryDirect; GDPNow from the Federal Reserve Bank of Atlanta via FRED. Consumer sentiment and Case-Shiller figures belong to their publishers, so we list only the dates.</p>`;
+<p class="note">Sources: release schedules of the <a href="https://www.bls.gov/schedule/news_release/cpi.htm" rel="noopener">Bureau of Labor Statistics</a>, <a href="https://www.bea.gov/news/schedule" rel="noopener">Bureau of Economic Analysis</a>, <a href="https://www.census.gov/economic-indicators/calendar-listview.html" rel="noopener">Census Bureau</a>, <a href="https://www.federalreserve.gov/newsevents/calendar.htm" rel="noopener">Federal Reserve</a>, <a href="https://oui.doleta.gov/unemploy/claims_arch.asp" rel="noopener">Department of Labor</a> and <a href="https://www.treasurydirect.gov/auctions/upcoming/" rel="noopener">US Treasury</a>. Figures via FRED, Federal Reserve Bank of St. Louis; auction results from TreasuryDirect; GDPNow from the Federal Reserve Bank of Atlanta via FRED. These figures belong to their publishers, so we list only the dates, taken from the publishers’ schedules: consumer sentiment (University of Michigan), Case-Shiller home prices (S&amp;P Dow Jones Indices), private payrolls (<a href="https://adpemploymentreport.com/" rel="noopener">ADP</a>), the manufacturing and services indexes (<a href="https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/" rel="noopener">Institute for Supply Management</a>), existing and pending home sales (<a href="https://www.nar.realtor/newsroom/nar-statistical-news-release-schedule" rel="noopener">National Association of Realtors</a>), consumer confidence (The Conference Board) and the Chicago PMI (MNI).</p>`;
   return html(page({
     title: `US Economic Calendar: CPI, Jobs Report, GDP and Fed Meeting Dates | ${SITE_NAME}`,
     description: 'This week’s US economic releases with times, results and previous figures: CPI, jobs report, GDP, PCE, retail sales, jobless claims, Fed decisions and Treasury auctions, with dates through 2027.',
@@ -212,7 +165,7 @@ ${Object.entries(later).map(([m, xs]) => `<details class="ec-mo"><summary>${mont
 export const ics = {
   async onRequestGet({ env, request }) {
     const url = new URL(request.url), min = url.searchParams.get('level') === 'high' ? 3 : 1;
-    const evs = shape(await rpc(env, 'tt_calendar', { p_back: 28 }, { fresh: 3600 })).filter((x) => x.imp >= min && x.k !== 'holiday');
+    const evs = (await loadCalendar(env)).filter((x) => x.imp >= min && x.k !== 'holiday');
     const esc = (t) => String(t).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
     const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
     const fold = (l) => { const out = []; let cur = ''; for (const ch of l) { if (new TextEncoder().encode(cur + ch).length > 73) { out.push(cur); cur = ch; } else cur += ch; } out.push(cur); return out.join('\r\n '); };

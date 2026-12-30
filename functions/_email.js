@@ -6,8 +6,7 @@
 import { rpc, escapeHtml as e } from './_lib.js';
 import { money, moneyWords, companyName, quarterName, dateText } from './_fin.js';
 import { playbookSnapshot } from './_playbooks.js';
-import { timeLabel } from './econ-calendar.js';
-import { weekData, headline, moveText, valueText, dayName, shortDate, fxVal, fxPct } from './this-week.js';
+import { weekData, headline, moveText, valueText, shortDate, fxVal, fxPct } from './this-week.js';
 
 const VERB = { new: 'new position', added: 'added', reduced: 'cut', sold: 'sold out' };
 
@@ -108,13 +107,17 @@ export async function weeklyContent(env) {
   const [d, feed, snap] = await Promise.all([weekData(env), rpc(env, 'tt_13f_feed', { p_limit: 40 }).catch(() => []), playbookSnapshot(env).catch(() => ({}))]);
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const filings = (feed || []).filter((m) => m.filed && m.filed >= weekAgo);
-  const h = headline(d.ahead);
+  const h = headline(d.week);
   const row = (a, b, c, color) => `<tr><td style="padding:5px 0;border-bottom:1px solid #eef2f1">${a}</td><td align="right" style="padding:5px 0 5px 12px;border-bottom:1px solid #eef2f1">${b}</td>${c != null ? `<td align="right" style="padding:5px 0 5px 12px;border-bottom:1px solid #eef2f1;color:${color || '#58696a'}">${c}</td>` : ''}</tr>`;
   const tbl = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows}</table>`;
-  const ahead = d.ahead.map((x) => row(`<a href="${e(site + x.link)}" style="color:#142221">${e(x.name)}</a>`, e(dayName(x.d).replace(/, .*/, '') + ` ${timeLabel(x.tm)}`), null)).join('');
-  const recent = d.recent.filter((x) => x.result).map((x) => row(`<a href="${e(site + x.link)}" style="color:#142221">${e(x.name)}</a>`, e(x.result), null)).join('');
+  const url = (u) => (/^\//.test(u || '') ? site + u : u || `${site}/economic-calendar`);
+  const name = (x) => (x.link ? `<a href="${e(url(x.link))}" style="color:#142221">${e(x.name)}</a>` : e(x.name));
+  const dow = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+  const ahead = d.week.map((x) => row(name(x), `<span style="white-space:nowrap">${e(dow(x.day))}${x.k === 'holiday' ? '' : ` ${e(x.time)}`}</span>`, null)).join('');
+  // Two figures per release, one line each: phones have no room for wide columns.
+  const recent = d.last.filter((x) => x.rows.length && x.rows[0][1] != null).map((x) => `<tr><td style="padding:7px 0;border-bottom:1px solid #eef2f1">${name(x)}${x.rows.filter((r) => r[1] != null).slice(0, 2).map(([l, a, p]) => `<br><span style="color:#58696a">${e(l)}:</span> <strong>${e(a)}</strong>${p != null ? `<span style="color:#58696a">, was ${e(p)}</span>` : ''}`).join('')}</td></tr>`).join('');
   const mk = d.markets.map((m) => { const mv = moveText(m); const up = /^\+/.test(mv), dn = /^−/.test(mv); return row(e(m.name), e(valueText(m, m.value)), e(mv), up ? '#137a45' : dn ? '#c03a2b' : '#58696a'); }).join('');
-  const fx = d.fx.map((r) => row(`<a href="${e(site)}/exchange-rates/usd-to-${r.code.toLowerCase()}" style="color:#142221">${e(r.code)} per dollar</a>`, e(fxVal(r.v)), e(fxPct(r.wk)), r.wk > 0 ? '#137a45' : r.wk < 0 ? '#c03a2b' : '#58696a')).join('');
+  const fx = d.fx.map((r) => row(`<a href="${e(site)}/exchange-rates/usd-to-${r.code.toLowerCase()}" style="color:#142221">${e(r.code)} per dollar</a>`, e(fxVal(r.v)), e(fxPct(r.wk)), r.wk >= 0.05 ? '#137a45' : r.wk <= -0.05 ? '#c03a2b' : '#58696a')).join('');
   const fil = filings.slice(0, 8).map((m) => `<li style="margin:4px 0"><a href="${e(site)}/investor/${e(m.slug)}" style="color:#0b6e69">${e(String(m.person || m.display_name).replace(/\s*\(.*\)$/, ''))}</a>: ${e(quarterName(m.period))}, ${e(money(m.total_value))}${(m.buys || [])[0] ? `, biggest buy ${e(companyName(m.buys[0].name))}` : ''}</li>`).join('');
   // Flag big weekly or monthly swings in Fed net liquidity (Druckenmiller's favorite gauge).
   const L = snap && snap.liq, bnT = (v) => `$${Math.round(Math.abs(v) * 1000).toLocaleString('en-US')} billion`;
@@ -125,7 +128,7 @@ export async function weeklyContent(env) {
     snap && snap.dalio && snap.dalio.rev ? row(`<a href="${e(site)}/playbooks/dalio-debt-cycle" style="color:#142221">Interest as % of federal revenue</a>`, e(snap.dalio.rev.value), e(snap.dalio.rev.label)) : ''].join('');
   const subject = `The week ahead: ${h.charAt(0).toUpperCase() + h.slice(1)}`;
   const preheader = `US economic data for the week of ${shortDate(d.start)}, last week's numbers and how rates moved.`;
-  const body = `<p style="font-size:16px">Coming up for the week of ${e(shortDate(d.start))}: ${e(h)}.</p>
+  const body = `<p style="font-size:16px">The week of ${e(shortDate(d.start))}: ${e(h)}.</p>
 ${liqAlert ? `<p style="padding:10px 12px;background:#fff6e5;border-left:3px solid #c98a00"><strong>Liquidity alert:</strong> ${e(liqAlert)} <a href="${e(site)}/playbooks/fed-liquidity" style="color:#0b6e69">See the chart</a></p>` : ''}
 ${ahead ? `${h2('The week ahead (Eastern time)')}${tbl(ahead)}` : ''}
 ${recent ? `${h2('What last week’s data showed')}${tbl(recent)}` : ''}

@@ -25,3 +25,14 @@ Finds trouble before a visitor or the owner does, for every site listed in the p
 - New cron job: add its longest allowed gap to `watch.job`; unknown jobs get 26 hours.
 - A cron job that works through a queue: mark each item as tried and commit before the heavy part, so one bad item cannot block the rest.
 - SQL lives in `scripts/sql/2026-12-23-site-watch*.sql`. All objects are private; only `tt_watch_alive()` is public and says nothing about the sites.
+
+## Economic calendar: one list
+
+Every page and email that names a release reads `loadCalendar()` in `functions/_cal.js`, which reads the table `briefing.cal_events`.
+There is no second list. What to do when something is missing:
+
+- A new release: a row in `briefing.cal_kinds` (with a `cal_read_<src>()` function if the source is new) and an entry in `KINDS`. Nothing else.
+- `scripts/gate.mjs` stops a deploy when a kind is missing from the calendar page, `/this-week`, the weekly email or the home countdown.
+- `scripts/calendar_sync.py check` compares the live pages with the table and with each other twice a day.
+- ISM's dates are the only ones kept by hand (their site turns away automatic readers): `cal_read_ism()`, once a year. The daily check says
+  "ismman: no future date" when the list runs out.

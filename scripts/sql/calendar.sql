@@ -255,7 +255,85 @@ begin
   return jsonb_build_array(jsonb_build_object('id', 'umich|' || per || '|' || m[4], 'kind', 'umich', 'period', per, 'est', m[4], 'ts', briefing.cal_ts(d, m[6] || ':00 ' || m[7])));
 end $$;
 
--- Home price indexes: the publishers' dates as listed by FRED. Also fills the second-source table from FRED.
+-- Private publishers. Their figures belong to them, so we keep the dates only, each read from the publisher's own schedule.
+create or replace function briefing.cal_text(p_url text) returns text language sql set search_path to 'briefing','public' as $$
+  -- script and style one at a time: in Postgres an alternation makes the whole pattern greedy, and everything between the first and last tag would go
+  select btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(briefing.cal_get(p_url), '<script[^>]*?>.*?</script>', ' ', 'g'), '<style[^>]*?>.*?</style>', ' ', 'g'), '<[^>]+>|&nbsp;|&#160;', ' ', 'g'), '\s+', ' ', 'g')) $$;
+
+-- 'Tue', 2027, 'Jan', 5 -> 2027-01-05. A weekday that does not fit means the page was read wrong.
+create or replace function briefing.cal_date(p_dow text, p_year int, p_mon text, p_day text) returns date language plpgsql immutable set search_path to 'briefing','public' as $$
+declare d date := to_date(p_year || ' ' || left(p_mon, 3) || ' ' || p_day, 'YYYY Mon DD');
+begin
+  if to_char(d, 'Dy') <> left(p_dow, 3) then raise exception '% % % is not a %', p_mon, p_day, p_year, p_dow; end if;
+  return d;
+end $$;
+
+-- ISM turns away automatic readers, so this is the one list kept by hand: once a year, copied from
+-- https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/ (2027 read on December 30, 2026).
+-- Services comes out on the third business day of the month, manufacturing on the first; January 2027 is one day later for both.
+-- When the list runs out, cal_health reports "ismman: no future date": add the next year here.
+create or replace function briefing.cal_read_ism() returns jsonb language sql stable set search_path to 'briefing','public' as $$
+  select jsonb_agg(jsonb_build_object('id', k || '|' || to_char(d - interval '1 month', 'YYYY-MM'), 'kind', k, 'period', to_char(d - interval '1 month', 'YYYY-MM'), 'ts', briefing.cal_ts(d, '10:00 am')))
+  from (select 'ismman' k, unnest('{2027-01-05,2027-02-01,2027-03-01,2027-04-01,2027-05-03,2027-06-01,2027-07-01,2027-08-02,2027-09-01,2027-10-01,2027-11-01,2027-12-01}'::date[]) d
+    union all select 'ismsvc', unnest('{2027-01-07,2027-02-03,2027-03-03,2027-04-05,2027-05-05,2027-06-03,2027-07-06,2027-08-04,2027-09-03,2027-10-05,2027-11-03,2027-12-03}'::date[])) q $$;
+
+-- National Association of Realtors: existing home sales and pending home sales, this year's remaining dates and next year's.
+create or replace function briefing.cal_read_nar() returns jsonb language plpgsql set search_path to 'briefing','public' as $$
+declare b text; m text[]; d date; per date; k text; out jsonb := '[]';
+begin
+  for b in select x from regexp_split_to_table(briefing.cal_text('https://www.nar.realtor/newsroom/nar-statistical-news-release-schedule'), '(?=20\d\d Statistical News Release Schedule)') x where x ~ '^20\d\d Statistical' loop
+    for m in select regexp_matches(b, '(Mon|Tue|Wed|Thu|Fri)[a-z]*\.?,? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (Existing|Pending).Home Sales', 'g') loop
+      d := briefing.cal_date(m[1], left(b, 4)::int, m[2], m[3]);
+      per := to_date(to_char(d, 'YYYY') || ' ' || left(m[4], 3), 'YYYY Mon');
+      if per > d then per := (per - interval '1 year')::date; end if;
+      k := case m[5] when 'Existing' then 'ehs' else 'phs' end;
+      out := out || jsonb_build_object('id', k || '|' || to_char(per, 'YYYY-MM'), 'kind', k, 'period', to_char(per, 'YYYY-MM'), 'ts', briefing.cal_ts(d, '10:00 am'));
+    end loop;
+  end loop;
+  if jsonb_array_length(out) = 0 then raise exception 'no dates found on the NAR schedule'; end if;
+  return out;
+end $$;
+
+-- ADP: the monthly report only. The list ends where the weekly figures begin.
+create or replace function briefing.cal_read_adp() returns jsonb language plpgsql set search_path to 'briefing','public' as $$
+declare x text; d date; per text; out jsonb := '[]';
+begin
+  for x in select e->>'reportDate' from jsonb_array_elements(briefing.cal_get('https://adpemploymentreport.com/ner_production.json')::jsonb->'futureReports') e loop
+    exit when x ~* 'weekly';
+    continue when x !~ '^[A-Z][a-z]+ \d{1,2}, \d{4}$';
+    d := to_date(x, 'FMMonth DD, YYYY'); per := to_char(d - 20, 'YYYY-MM');   -- out between the end of the month and the fifth of the next
+    out := out || jsonb_build_object('id', 'adp|' || per, 'kind', 'adp', 'period', per, 'ts', briefing.cal_ts(d, '8:15 am'));
+  end loop;
+  return out;
+end $$;
+
+-- Conference Board consumer confidence: the page only announces its next date, without the year.
+create or replace function briefing.cal_read_cb() returns jsonb language plpgsql set search_path to 'briefing','public' as $$
+declare m text[]; d date; per text;
+begin
+  m := regexp_match(briefing.cal_text('https://www.conference-board.org/topics/consumer-confidence'), 'next release is ([A-Z][a-z]+day), ([A-Z][a-z]+) (\d{1,2})(?:st|nd|rd|th)? at (\d{1,2}) ?([AP]M) ET');
+  if m is null then raise exception 'the next release line was not found'; end if;
+  select x into d from generate_series(-1, 1) y, lateral (select to_date((extract(year from current_date)::int + y) || ' ' || left(m[2], 3) || ' ' || m[3], 'YYYY Mon DD') x) q where to_char(x, 'Dy') = left(m[1], 3) order by abs(x - current_date) limit 1;
+  if d is null or abs(d - current_date) > 75 then raise exception 'the next release line makes no sense: % % %', m[1], m[2], m[3]; end if;
+  per := to_char(d, 'YYYY-MM');
+  return jsonb_build_array(jsonb_build_object('id', 'confidence|' || per, 'kind', 'confidence', 'period', per, 'ts', briefing.cal_ts(d, m[4] || ':00 ' || m[5])));
+end $$;
+
+-- Chicago PMI: one year of dates.
+create or replace function briefing.cal_read_mni() returns jsonb language plpgsql set search_path to 'briefing','public' as $$
+declare c text; y text; m text[]; d date; out jsonb := '[]';
+begin
+  c := briefing.cal_text('https://www.mnimarkets.com/articles/chicago-business-barometer-aka-chicago-pmi-publication-calendar');
+  y := (regexp_match(c, 'upcoming (20\d\d) release dates for the Chicago Business Barometer'))[1];
+  if y is null then raise exception 'the year of the Chicago PMI dates was not found'; end if;
+  for m in select regexp_matches(split_part(c, 'release dates for the Chicago Business Barometer', 2), '(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}) (\d\d:\d\d)', 'g') loop
+    d := to_date(y || ' ' || left(m[1], 3) || ' ' || m[2], 'YYYY Mon DD');
+    out := out || jsonb_build_object('id', 'chicago|' || to_char(d, 'YYYY-MM'), 'kind', 'chicago', 'period', to_char(d, 'YYYY-MM'), 'ts', briefing.cal_ts(d, m[3] || ' am'));
+  end loop;
+  return out;
+end $$;
+
+-- Home price indexes and the New York Fed's factory survey: the publishers' dates as listed by FRED. Also fills the second-source table from FRED.
 create or replace function briefing.cal_read_fred() returns jsonb language plpgsql set search_path to 'briefing','public' as $$
 declare k text; j jsonb; out jsonb; o jsonb; q date;
 begin
@@ -265,8 +343,8 @@ begin
   delete from cal_second where src = 'FRED';
   insert into cal_second select c.kind, (r->>'date')::date, 'FRED' from jsonb_array_elements(j->'release_dates') r join cal_kinds c on c.fred_release = (r->>'release_id')::int
     where (r->>'date')::date >= current_date and c.src <> 'fred' on conflict do nothing;
-  select coalesce(jsonb_agg(jsonb_build_object('id', c.kind || '|' || per, 'kind', c.kind, 'period', per, 'ts', briefing.cal_ts(d, '9:00 am'))), '[]') into out
-    from (select c0.kind, (r->>'date')::date d, to_char((r->>'date')::date - interval '2 months', 'YYYY-MM') per
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.kind || '|' || per, 'kind', c.kind, 'period', per, 'ts', briefing.cal_ts(d, case kind when 'empire' then '8:30 am' else '9:00 am' end))), '[]') into out
+    from (select c0.kind, (r->>'date')::date d, to_char((r->>'date')::date - case c0.kind when 'empire' then interval '0' else interval '2 months' end, 'YYYY-MM') per
       from jsonb_array_elements(j->'release_dates') r join cal_kinds c0 on c0.fred_release = (r->>'release_id')::int and c0.src = 'fred') c;
   -- The Atlanta Fed's running GDP estimate, shown until the first official figure is out.
   o := briefing.cal_get('https://api.stlouisfed.org/fred/series/observations?file_type=json&series_id=GDPNOW&sort_order=desc&limit=1&api_key=' || k)::jsonb #> '{observations,0}';
@@ -280,7 +358,8 @@ end $$;
 create or replace function briefing.cal_sync(p_only text default null, p_force boolean default false) returns jsonb language plpgsql set search_path to 'briefing','public' as $$
 declare s text; n int; rows jsonb; res jsonb := '{}';
 begin
-  foreach s in array array['fed','bls','bea','census','dol','tsy','umich','fred'] loop
+  -- The sources come from cal_kinds, so a new one can't be forgotten here. The Fed first (holidays), FRED last (it adds to the others).
+  for s in select src from cal_kinds group by 1 order by case src when 'fed' then 0 when 'fred' then 2 else 1 end, 1 loop
     continue when p_only is not null and s <> p_only;
     begin
       if s = 'census' then delete from cal_second where src = 'Census'; end if;
@@ -386,7 +465,7 @@ create or replace function briefing.cal_health() returns jsonb language plpgsql 
 declare p text[] := '{}'; r record; n int;
 begin
   -- 1. every source loaded within the last 30 hours
-  for r in select s.src, c.last_ok, c.err from (values ('fed'),('bls'),('bea'),('census'),('dol'),('tsy'),('umich'),('fred')) s(src) left join cal_sources c using (src) loop
+  for r in select s.src, c.last_ok, c.err from (select distinct src from cal_kinds) s left join cal_sources c using (src) loop
     if r.err is not null then p := p || format('Source %s: %s', r.src, r.err); end if;
     if r.last_ok is null or r.last_ok < now() - interval '30 hours' then p := p || format('Source %s has not loaded since %s', r.src, coalesce(to_char(r.last_ok, 'YYYY-MM-DD HH24:MI'), 'ever')); end if;
   end loop;
@@ -394,6 +473,10 @@ begin
   for r in select k.kind, k.gap, min(e.ts) filter (where e.ts > now()) nxt from cal_kinds k left join cal_events e using (kind) where k.gap is not null group by 1, 2 loop
     if r.nxt is null then p := p || format('%s: no future date', r.kind);
     elsif r.nxt > now() + make_interval(days => r.gap) then p := p || format('%s: the next date is %s, later than it should be', r.kind, r.nxt::date); end if;
+  end loop;
+  -- publishers that announce one date (or one year) at a time
+  for r in select k.kind, max(e.ts)::date last from cal_kinds k left join cal_events e using (kind) where k.kind in ('umich','confidence','chicago') group by 1 having coalesce(max(e.ts), '-infinity') < now() - interval '12 days' loop
+    p := p || format('%s: no new date since %s', r.kind, coalesce(r.last::text, 'ever'));
   end loop;
   for r in select kind, ts::date d, lead(ts) over (partition by kind order by ts)::date nd, k.gap from cal_events join cal_kinds k using (kind) where k.gap is not null and ts > now() - interval '60 days' loop
     if r.nd - r.d > r.gap then p := p || format('%s: nothing between %s and %s', r.kind, r.d, r.nd); end if;
@@ -406,7 +489,7 @@ begin
     p := p || format('gdp: only %s of 3 estimates for %s', r.c, r.period);
   end loop;
   -- 3. a date the agency no longer lists
-  for r in select e.id, e.ts::date d from cal_events e join cal_sources s using (src) join cal_kinds k using (kind) where e.ts > now() + interval '1 day' and e.kind not in ('speech','auction') and e.src not in ('umich','fred') and e.last_seen < s.last_ok - interval '6 hours' loop
+  for r in select e.id, e.ts::date d from cal_events e join cal_sources s using (src) join cal_kinds k using (kind) where e.ts > now() + interval '1 day' and e.kind not in ('speech','auction') and e.src not in ('umich','cb','fred') and e.last_seen < s.last_ok - interval '6 hours' loop
     p := p || format('%s (%s) is no longer on the agency''s schedule', r.id, r.d);
   end loop;
   -- a release on a weekend or a federal holiday
@@ -483,7 +566,15 @@ insert into briefing.cal_kinds (kind, src, freq, gap, snap, load, fred_release) 
  ('auction','tsy','x',21,null,null,null),
  ('umich','umich','x',null,null,null,null),
  ('caseshiller','fred','m',null,null,null,199),
- ('fhfa','fred','m',null,'{HPIPONM226S}','{HPIPONM226S}',171)
+ ('fhfa','fred','m',null,'{HPIPONM226S}','{HPIPONM226S}',171),
+ ('empire','fred','m',null,null,null,321),
+ ('ismman','ism','m',46,null,null,null),
+ ('ismsvc','ism','m',46,null,null,null),
+ ('adp','adp','m',46,null,null,194),
+ ('confidence','cb','x',null,null,null,null),
+ ('ehs','nar','m',46,null,null,null),
+ ('phs','nar','m',46,null,null,null),
+ ('chicago','mni','x',null,null,null,null)
 on conflict (kind) do update set src = excluded.src, freq = excluded.freq, gap = excluded.gap, snap = excluded.snap, load = excluded.load, fred_release = excluded.fred_release;
 
 -- ---------- schedule ----------

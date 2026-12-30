@@ -52,7 +52,7 @@ export function clocks({ events, debt }) {
   const cells = [`<a class="clk" href="/economic-calendar" data-clock="market"><span class="clk-k"><i class="dot"></i><b>US stock market</b></span><span class="clk-v">9:30 to 4:00</span><span class="clk-t">Eastern time, weekdays except holidays</span></a>`];
   if (events.length) {
     const n = events[0];
-    cells.push(`<a class="clk" href="${e(n.u)}" data-clock="next" data-events="${e(JSON.stringify(events))}"><span class="clk-k"><b>Next big release</b></span><span class="clk-v">${e(new Date(n.t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }))}</span><span class="clk-t">${e(n.n)}</span></a>`);
+    cells.push(`<a class="clk" href="${e(n.u)}" data-clock="next" data-events="${e(JSON.stringify(events))}"><span class="clk-k"><b>Next release</b></span><span class="clk-v">${e(new Date(n.t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }))}</span><span class="clk-t">${e(n.n)}</span></a>`);
   }
   if (debt) cells.push(`<a class="clk" href="/national-debt" data-clock="debt" data-base="${Math.round(debt.v)}" data-at="${debt.at}" data-rate="${debt.rate.toFixed(2)}"><span class="clk-k"><b>US national debt</b> (estimate)</span><span class="clk-v">$${Math.round(debt.v + debt.rate * (Date.now() - debt.at) / 1000).toLocaleString('en-US')}</span><span class="clk-t">$${Math.round(debt.rate).toLocaleString('en-US')} a second, the past year’s pace, from Treasury’s ${e(asOf(debt.d, 'daily'))} figure</span></a>`);
   return `<section class="clocks" aria-label="Live clocks">${cells.join('')}</section>`;

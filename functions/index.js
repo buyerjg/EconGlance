@@ -5,8 +5,8 @@ import { hubHtml } from './_hub.js';
 import { allArticles } from './_articles.js';
 import { playbookSnapshot } from './_playbooks.js';
 import { gaugeTiles } from './playbooks/index.js';
-import { teaser, eastern } from './_forecast.js';
-import { events } from './econ-calendar.js';
+import { teaser } from './_forecast.js';
+import { loadCalendar, isMain } from './_cal.js';
 import { liveFilings } from './_live.js';
 import { liveTape, marketBoard, clocks, debtPace, stressGauge, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
 
@@ -14,7 +14,7 @@ import { liveTape, marketBoard, clocks, debtPace, stressGauge, liveFeed, homeCha
 export async function onRequestGet(context) {
   const { env, request } = context;
   let data;
-  const [raw, f13, ins, earn, mk, snap, hist, live] = await Promise.all([
+  const [raw, f13, ins, earn, mk, snap, hist, live, cal] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: [...CHART_SERIES.map((x) => x[0]), 'TSY_DEBT'], p_start: new Date(Date.now() - 380 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_13f_feed', { p_limit: 12 }).catch(() => []),
     rpc(env, 'tt_insider_feed', { p_days: 7, p_code: 'P', p_limit: 3, p_min: 0 }).catch(() => []),
@@ -23,12 +23,13 @@ export async function onRequestGet(context) {
     playbookSnapshot(env).catch(() => ({})),
     rpc(env, 'tt_brief_history', { p_days: 45 }).catch(() => ({})),
     liveFilings(env, { wait: false }).catch(() => null),
+    loadCalendar(env).catch(() => []),
   ]);
   const { TSY_DEBT: debtPts, ...series } = raw || {};
   const yearAgo = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
   const obs = Object.fromEntries(Object.entries(series).map(([k, v]) => [k, (v || []).filter((x) => x[0] >= yearAgo)]));
   // The next few scheduled releases, with exact times, for the countdown.
-  const upcoming = events().map((x) => ({ t: eastern(x.d, x.tm), n: x.name, u: x.link })).filter((x) => x.t > Date.now()).slice(0, 6);
+  const upcoming = cal.filter((x) => !x.past && isMain(x)).slice(0, 6).map((x) => ({ t: x.ms, n: x.name, u: /^\//.test(x.link || '') ? x.link : '/economic-calendar' }));
   const reads = (await allArticles(env, rpc)).slice(0, 4);
   try {
     data = await rpc(env, 'tt_today');

@@ -8,6 +8,7 @@ The dates live in one table (briefing.cal_events), which Supabase fills twice a 
 Needs SUPABASE_URL and SUPABASE_SECRET_KEY. `write --file x.json` uses a saved schedule instead.
 """
 import datetime as dt
+import html
 import json
 import os
 import re
@@ -78,16 +79,28 @@ def check():
         print(f'::warning::Date moved: {m[0]} from {m[1][:16]} to {m[2][:16]} (UTC)')
     # The live page must show the next releases on their dates.
     sched, today = rpc('tt_calendar_schedule'), dt.datetime.now(dt.timezone(dt.timedelta(hours=-5))).date().isoformat()
-    try:
-        req = urllib.request.Request(f'{SITE}/economic-calendar?check={today}', headers={'User-Agent': 'EconGlance calendar check'})
+    def live(path):
+        req = urllib.request.Request(f'{SITE}{path}?check={int(dt.datetime.now().timestamp())}', headers={'User-Agent': 'EconGlance calendar check'})
         with urllib.request.urlopen(req, timeout=60) as r:
-            page = r.read().decode()
+            return html.unescape(r.read().decode())
+    try:
+        page = live('/economic-calendar')
         for kind, rows in sched.items():
             nxt = next((r for r in rows if r[1] > today), None)
             if nxt and f'data-id="{"|".join([kind, nxt[1] if kind == "fomc" else nxt[0], *([nxt[2]] if kind == "gdp" else [])])}" data-d="{nxt[1]}"' not in page:
                 problems.append(f'The live calendar page does not show {kind} {nxt}')
+        # Everything in the database for the next two weeks is on the calendar page, and every main release of this week is on /this-week.
+        soon = dt.datetime.now().timestamp() + 14 * 86400
+        for x in rpc('tt_calendar')['events']:
+            if dt.datetime.now().timestamp() < x['t'] < soon and f'data-id="{x["k"]}|{x["p"]}' not in page:
+                problems.append(f'The live calendar page does not show {x["k"]} {x["p"]}')
+        week = live('/this-week')
+        first = re.search(r'<h2 id="this-week">.*?<h2 id="next-week">', page, re.S).group(0)
+        for m in re.finditer(r'data-id="([^"]+)" data-d="[^"]+" data-i="([23])"', first):
+            if f'data-id="{m.group(1)}"' not in week:
+                problems.append(f'/this-week does not show {m.group(1)}, the calendar page does')
     except OSError as e:
-        problems.append(f'The live calendar page could not be read: {e}')
+        problems.append(f'The live calendar pages could not be read: {e}')
     print('Upcoming dates:', json.dumps(h['upcoming']))
     for p in problems:
         print(f'::error::{p}')
