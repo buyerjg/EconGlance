@@ -9,10 +9,12 @@ Needs SUPABASE_URL and SUPABASE_SECRET_KEY. `write --file x.json` uses a saved s
 """
 import datetime as dt
 import html
+import http.client
 import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -94,6 +96,15 @@ def check():
         for x in rpc('tt_calendar')['events']:
             if dt.datetime.now().timestamp() < x['t'] < soon and f'data-id="{x["k"]}|{x["p"]}' not in page:
                 problems.append(f'The live calendar page does not show {x["k"]} {x["p"]}')
+        # Links to the agencies' pages. Only "not found" counts: some of these sites turn automatic readers away with other codes.
+        for u in sorted(set(re.findall(r'<span class="ec-n"><a href="(https?://[^"]+)"', page))):
+            try:
+                urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'EconGlance calendar check'}), timeout=30).close()
+            except urllib.error.HTTPError as e:
+                if e.code in (404, 410):
+                    problems.append(f'A link on the calendar is dead ({e.code}): {u}')
+            except (OSError, http.client.HTTPException):
+                pass
         week = live('/this-week')
         first = re.search(r'<h2 id="this-week">.*?<h2 id="next-week">', page, re.S).group(0)
         for m in re.finditer(r'data-id="([^"]+)" data-d="[^"]+" data-i="([23])"', first):
