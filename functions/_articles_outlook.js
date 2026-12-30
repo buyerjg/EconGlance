@@ -1,3 +1,4 @@
+// Outlook articles. The first (health care, December 30, 2026) has its sources in HC below; its estimates are explained in the note at its end.
 // Year-ahead article: what large banks forecast for 2027, where they part, and which published numbers will decide.
 // Forecasts are taken from the banks' own pages (linked). Market figures are frozen at the date of publication (Treasury yields and
 // Brent of December 22, 2026). Bond returns: a par bond bought at that day's yield and sold one year later, semiannual coupons.
@@ -8,7 +9,131 @@ const DWS = 'https://www.deutsche-am.com/en-us/insights/cio-view/quarterly-marke
 const AM = 'https://am.jpmorgan.com/ie/en/asset-management/institutional/insights/market-insights/investment-outlook/';
 const a = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
 
+// Sources for the health care article (company filings with the SEC where one exists).
+const SEC = 'https://www.sec.gov/Archives/edgar/data';
+const HC = {
+  reuters: 'https://srnnews.com/healthcare-stocks-prove-an-antidote-to-tech-tremors/',
+  schwab: 'https://www.schwab.com/learn/story/stock-sector-outlook',
+  factsetApr: 'https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_041026A.pdf',
+  factsetDec: 'https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_121826A.pdf',
+  siblis: 'https://siblisresearch.com/data/health-care-sector-valuation/',
+  macro: 'https://en.macromicro.me/series/20527/s5hlth-forward-pe-ratio',
+  zacks5: 'https://finance.yahoo.com/healthcare/articles/5-big-pharma-stocks-poised-130500969.html',
+  zacksMrk: 'https://www.tradingview.com/news/zacks:65344fabd094b:0-mrk-vs-pfe-which-drugmaker-holds-an-edge-amid-soft-2027-outlook/',
+  mrkQ3: `${SEC}/0000310158/000110465926119825/tm2628203d1_ex99-1.htm`,
+  mrkQ4: `${SEC}/310158/000110465926009495/tm264564d1_ex99-1.htm`,
+  mrk10k: `${SEC}/310158/000031015826000063/mrk-20251231.htm`,
+  bmy10k: `${SEC}/14272/000001427226000004/bmy-20251231.htm`,
+  gildQ3: `${SEC}/882095/000088209526000037/exhibit991earningspressrel.htm`,
+  gildQ4: `${SEC}/882095/000088209526000003/exhibit991earningspressrel.htm`,
+  llyQ1: `${SEC}/0000059478/000005947826000043/q126lillysalesandearningsp.htm`,
+  llyQ2: `${SEC}/0000059478/000005947826000077/q226lillysalesandearningsp.htm`,
+  llyQ3: `${SEC}/0000059478/000005947826000104/q326lillysalesandearningsp.htm`,
+  llyQ4: `${SEC}/59478/000005947826000008/q425lillysalesandearningsp.htm`,
+  unhQ3: `${SEC}/0000731766/000073176626000255/earningsrelease3q26unh.htm`,
+  unhQ4: `${SEC}/731766/000073176626000025/a991unherq42025.htm`,
+  unhDec: `${SEC}/731766/000073176626000288/unh-20261215.htm`,
+  humQ3: `${SEC}/0000049071/000004907126000064/hum-2026q3xex99x2detailedx.htm`,
+  humDec: 'https://www.fiercehealthcare.com/payers/humana-expects-2027-earnings-top-estimates-projects-growth-2028-and-beyond',
+  jnjQ4: `${SEC}/200406/000020040626000002/a2025q4exhibit991.htm`,
+  jnjDec1: `${SEC}/200406/000020040626000201/jnj-20261201.htm`,
+  jnjDec8: `${SEC}/200406/000020040626000207/a2026ebrpressrelease1282.htm`,
+  elvQ3: `${SEC}/1156039/000115603926000068/a3q2026elvearningsrelease.htm`,
+  elvQ4: `${SEC}/1156039/000115603926000006/a4q2025elvearningsrelease.htm`,
+  cms: 'https://www.beckerspayer.com/payer/medicare-advantage/cms-hikes-medicare-advantage-rate-2-48-for-2027-6-notes/',
+  dive: 'https://www.healthcaredive.com/news/humana-issues-rosy-earnings-outlook-despite-medicare-advantage-risks/877009/',
+  tmo: 'https://au.investing.com/news/stock-market-news/thermo-fisher-at-ubs-2026-ceo-call-series-growth-outlook-brightens-93CH-4783793',
+};
+
 export const OUTLOOK_ARTICLES = [
+  {
+    slug: 'health-care-profits-2027-growth-or-rebound',
+    date: '2026-12-30',
+    title: 'Health care profits are forecast to jump 22% in 2027. About half of that is a rebound',
+    dek: 'Three drug companies charged about $35 billion of deals against their 2026 profits. When those charges drop out, profits leap without one extra pill being sold. Here is the growth that is left, what it costs to own, and how to check it yourself.',
+    tags: ['Health care', 'Earnings', 'Investing'],
+    html: `
+<p>Analysts expect the health care companies in the S&amp;P 500 to earn ${a(HC.reuters, '22% more in 2027')}, after growth of less than 3% in 2026. ${a(HC.schwab, 'Only one sector')} is expected to grow faster. Share prices have noticed: by early December the group was up about 20% since June.</p>
+<p>It looks like a sleepy business that suddenly woke up. We took the 22% apart, company by company, and found something less dramatic.</p>
+
+<h2>What held profits down in 2026</h2>
+<p>Suppose a drug maker buys a small company that has a promising drug and no sales. Accounting rules often make the buyer count nearly the whole price as a research expense, all at once. It will own the drug for years, but one year’s profit takes the hit. Companies usually leave one-time costs out of the “adjusted” profit they show investors. These costs stay in.</p>
+<p>In 2026 three companies had very large ones:</p>
+<ul>
+<li><strong><a href="/company/MRK">Merck</a></strong> took charges of ${a(HC.mrkQ3, '$9.0 billion and $5.7 billion')} for two takeovers, plus a small one for a license. That is $6.05 a share. It expects to earn about $2.80 a share for the year. In 2025 it earned $8.98.</li>
+<li><strong><a href="/company/GILD">Gilead</a></strong> took ${a(HC.gildQ3, '$12.4 billion, or $9.88 a share')}, for four deals. It expects to lose about $1 a share, after earning ${a(HC.gildQ4, '$8.15')} in 2025.</li>
+<li><strong><a href="/company/LLY">Eli Lilly</a></strong> took ${a(HC.llyQ1, '$0.52')}, ${a(HC.llyQ2, '$3.03')} and ${a(HC.llyQ3, '$4.57')} a share in the first three quarters. That is $8.12 a share, or about $7.3 billion. It still expects to earn $35 to $36 a share. Without the charges it would be close to $44.</li>
+</ul>
+<p>Together that is about $35 billion, in a sector that earns roughly $295 billion a year by our estimate. In April, FactSet expected the sector’s first-quarter profit to ${a(HC.factsetApr, 'fall 9.8%')}. Leave out Merck alone, and it was expected to rise 2.8%.</p>
+
+<h2>Where the 22 points come from</h2>
+<p>Forecasts for 2027 contain no new charges of this kind, because companies do not predict deals they have not made. So profits spring back even if nothing else improves. This is our breakdown:</p>
+<div class="table-wrap"><table class="narrow-table wide fit"><thead><tr><th>Source of the growth</th><th class="num">Points, about</th></tr></thead><tbody>
+<tr><th scope="row">Merck’s and Gilead’s deal charges drop out</th><td class="num">9</td></tr>
+<tr><th scope="row">Eli Lilly’s deal charges drop out</th><td class="num">2½</td></tr>
+<tr><th scope="row">Eli Lilly sells more medicine</th><td class="num">2</td></tr>
+<tr><th scope="row">UnitedHealth and Humana recover</th><td class="num">1</td></tr>
+<tr><th scope="row">Everything else, at more than 50 companies</th><td class="num">7</td></tr>
+</tbody></table></div>
+<p>So about 12 of the 22 points are arithmetic. If you leave the charges out of 2026, profit grows <strong>9% to 10%</strong> in 2027, not 22%.</p>
+<p>The same arithmetic makes 2026 look better. Leave the big deal charges out of both 2025 and 2026, and profit grew about 12% or 13%, not 3%. The true picture is not a slump and then a boom. It is two good years in a row, with the second a little slower.</p>
+
+<h2>A simpler test: skip a year</h2>
+<p>You can get around a distorted year by comparing 2027 with 2025. On that basis the sector’s profit grows about 25%, or 12% a year. That is still faster than its ${a(HC.siblis, '7.4% a year')} over the past decade. But look at how unevenly it is spread. These are adjusted profits per share:</p>
+<div class="table-wrap"><table class="fit gd-list"><thead><tr><th>Company</th><th class="num">2025</th><th class="num">2026</th><th class="num">2027</th><th class="num">Two years</th></tr></thead><tbody>
+<tr><th scope="row"><a href="/company/LLY">Eli Lilly</a></th><td class="num">${a(HC.llyQ4, '$24.21')}</td><td class="num">$35.50</td><td class="num">${a(HC.zacks5, '$50.98')}</td><td class="num">+111%</td></tr>
+<tr><th scope="row"><a href="/company/UNH">UnitedHealth</a></th><td class="num">${a(HC.unhQ4, '$16.35')}</td><td class="num">$20.75</td><td class="num">${a(HC.unhDec, '$23.50')}*</td><td class="num">+44%</td></tr>
+<tr><th scope="row"><a href="/company/GILD">Gilead</a></th><td class="num">$8.15</td><td class="num">−$1.03</td><td class="num">${a(HC.zacks5, '$10.12')}</td><td class="num">+24%</td></tr>
+<tr><th scope="row"><a href="/company/HUM">Humana</a></th><td class="num">${a(HC.humQ3, '$17.14')}</td><td class="num">$9.50</td><td class="num">${a(HC.humDec, '$20.00')}*</td><td class="num">+17%</td></tr>
+<tr><th scope="row"><a href="/company/JNJ">Johnson &amp; Johnson</a></th><td class="num">${a(HC.jnjQ4, '$10.79')}</td><td class="num">${a(HC.jnjDec1, '$10.20')}</td><td class="num">${a(HC.jnjDec8, '$11.00')}*</td><td class="num">+2%</td></tr>
+<tr><th scope="row"><a href="/company/MRK">Merck</a></th><td class="num">$8.98</td><td class="num">$2.80</td><td class="num">${a(HC.zacksMrk, '$9.03')}</td><td class="num">+1%</td></tr>
+<tr><th scope="row"><a href="/company/ELV">Elevance</a></th><td class="num">${a(HC.elvQ4, '$30.29')}</td><td class="num">${a(HC.elvQ3, '$29.00')}</td><td class="num">$29.96*</td><td class="num">−1%</td></tr>
+</tbody></table></div>
+<p class="note">* The company’s own target; for UnitedHealth, Humana and Elevance it is a minimum. The other 2027 figures are averages of analysts’ forecasts. 2026 figures are the companies’ guidance, using the middle of any range.</p>
+<p>Merck’s profit is forecast to triple in 2027, and that only takes it back to where it was in 2025. UnitedHealth earned $27.66 in 2024, so two years of recovery still leave it short of its old peak. Lilly is the exception. By our estimate it supplies about a third of the whole sector’s growth over the two years.</p>
+
+<h2>Three kinds of growth, and what could spoil each</h2>
+<h3>New medicines</h3>
+<p>Lilly’s sales rose 39% in the third quarter of 2026. It sold <strong>53% more medicine at prices 15% lower</strong>. That works as long as the first number stays well ahead of the second. A failed trial, a rival’s pill or a steeper price cut would hurt, and one company carries much of the sector.</p>
+<h3>Health insurers</h3>
+<p>They raised prices and dropped unprofitable customers. UnitedHealth spent ${a(HC.unhQ3, '88.4 cents of each premium dollar')} on care in the third quarter, down from 89.9 cents. Its 2027 plan has profit up 13% on sales up about 2%. The margin is thin: <strong>one more cent of care per premium dollar would take about $3 off its profit per share</strong>, which is more than the whole gain it plans for 2027. The government matters too. Medicare’s average payment to private plans rises ${a(HC.cms, '2.48% in 2027')}, after 5.06% in 2026, and ${a(HC.dive, 'proposed rules')} would lower payments further.</p>
+<h3>Lab equipment and services</h3>
+<p>These companies earn money from research, whichever drug wins. <a href="/company/TMO">Thermo Fisher</a> says new money for biotech companies has ${a(HC.tmo, 'roughly doubled')} in a year, and it expects sales growth of 3% to 6% in 2027, before acquisitions and currency changes. That is steady, not fast, and biotech money dries up quickly when markets turn.</p>
+<p>One question sorts them out: is profit rising because the company sells more, or because it stopped losing money? Selling more can go on for years. A recovery ends when margins are back to normal.</p>
+
+<h2>The 22% is already in the price</h2>
+<p>In November the sector cost ${a(HC.reuters, 'almost 20 times')} the profit expected over the next 12 months. That was its highest in more than ten years, and about 15% above its ten-year average, which works out to about 17.3. On December 28 it was ${a(HC.macro, '19.0')}. The S&amp;P 500 as a whole was at ${a(HC.factsetDec, '16.9')} on December 18.</p>
+<p>Notice what that ratio does. It divides today’s price by <em>next year’s</em> profit, rebound included. Measured against 2026 profit, the sector costs about 23 times. So if 2027 turns out exactly as forecast, that is not news, and it gives prices no push. A year from now two other things will decide: how much growth people expect for 2028, and how much they will pay for it.</p>
+<div class="table-wrap"><table class="fit"><thead><tr><th>By the end of 2027</th><th class="num">10% growth expected for 2028</th><th class="num">5% growth expected</th></tr></thead><tbody>
+<tr><th scope="row">Price stays at 19 times profit</th><td class="num">+10%</td><td class="num">+5%</td></tr>
+<tr><th scope="row">Price returns to the average, 17.3 times</th><td class="num">0%</td><td class="num">−4%</td></tr>
+<tr><th scope="row">Still 19 times, but 2027 profit is 10% below forecast</th><td class="num">−1%</td><td class="num">−6%</td></tr>
+<tr><th scope="row">Both: 17.3 times, and profit 10% below forecast</th><td class="num">−10%</td><td class="num">−14%</td></tr>
+</tbody></table></div>
+<p>These are examples of the change in price, before dividends, not forecasts. The second row is the one to remember. Profits can rise 22%, just as promised, while the shares go nowhere.</p>
+
+<h2>What comes after the rebound</h2>
+<p>By late 2027 investors will be looking at 2028 and 2029, and some of those years are hard. Merck’s annual report says cheaper copies of its cancer drug Keytruda ${a(HC.mrk10k, 'could arrive in December 2028')}, when the main US patent runs out. Keytruda brought in ${a(HC.mrkQ4, '$31.7 billion')} in 2025, nearly half of Merck’s sales. Bristol Myers Squibb lists ${a(HC.bmy10k, '2028')} for the US patents on both Eliquis and Opdivo.</p>
+<p>That is why drug makers are buying so many small companies, and why the charges are unlikely to stop. Johnson &amp; Johnson says recent deals will still cost it ${a(HC.jnjDec8, 'about $1.43 a share')} in 2027. Any large new deal would push the sector’s growth below 22%, the way Merck and Gilead did in 2026. If you see that headline, check the reason before you decide that business has turned bad.</p>
+
+<h2>A health care fund is less spread out than it looks</h2>
+<p>On September 30, <a href="/etf/XLV">the largest health care fund</a> had 15% of its money in Eli Lilly and 44% in just five companies: Lilly, Johnson &amp; Johnson, AbbVie, Merck and UnitedHealth. Ten companies made up 61%. Someone who buys the sector to own a bit of everything is mostly buying large drug makers, and above all one maker of weight-loss drugs.</p>
+
+<h2>How to check this yourself</h2>
+<ul>
+<li><strong>Late January to mid-February:</strong> companies report 2026 and give their 2027 targets. See whether those targets add up to anything like 22%. Dates are on our <a href="/earnings-calendar">earnings calendar</a>.</li>
+<li><strong>In any drug maker’s report,</strong> search for “acquired in-process research and development” or “IPR&amp;D”. Add that charge back in both years, and only then compare them.</li>
+<li><strong>At insurers,</strong> look for the medical care ratio, the share of premiums spent on care. Small moves matter more than sales do.</li>
+<li><strong>At Lilly,</strong> compare the growth in volume with the fall in prices.</li>
+<li><strong>By early April:</strong> Medicare sets its 2028 payments to private plans.</li>
+<li><strong>From summer:</strong> watch what analysts expect for 2028. By then, 22% will be old news.</li>
+</ul>
+
+<h2>How to use this</h2>
+<p>None of this says health care is a bad place to be. Growth of 9% or 10% from businesses people need in good times and bad is worth something. It is just not 22%, and the price already assumes a good deal. The habit is useful far beyond this sector: when a profit forecast jumps, look at the year before it. Often the jump is really the hole it is climbing out of.</p>
+<p class="note">The breakdown and the $295 billion are our estimates. We took the S&amp;P 500’s market value and health care’s 10.5% share of it, divided by the forward price-to-earnings ratio, then compared the result with FactSet’s quarterly totals. Using $285 to $305 billion instead moves the growth without charges only between 9.1% and 9.9%. The figure for 2026 without charges counts five companies (Merck, Gilead, Lilly, AbbVie, Johnson &amp; Johnson), so treat it as approximate. Lilly’s charges in dollars are the per-share amounts times 894 million shares. Humana’s and UnitedHealth’s share counts are from their latest reports. The UnitedHealth example uses its third-quarter premiums at a yearly rate and a 20% tax rate. Company guidance and analysts’ averages were read on December 30, 2026, and will change. For information only, not investment advice.</p>`,
+    links: [['/company/LLY', 'Eli Lilly: ten years of results'], ['/company/UNH', 'UnitedHealth: ten years of results'], ['/etf/XLV', 'What the health care fund owns'], ['/earnings-calendar', 'Who reports when'], ['/playbooks/schilit-red-flags', 'More ways to check a company’s profit']],
+  },
   {
     slug: '2027-outlook-where-big-banks-disagree',
     date: '2026-12-26',
