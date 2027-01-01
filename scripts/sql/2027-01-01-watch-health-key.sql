@@ -24,3 +24,24 @@ begin
 exception when others then
   status := 0; body := ''; err := left(sqlerrm, 200); ms := extract(epoch from clock_timestamp() - t) * 1000;
 end $function$;
+
+-- A newer error while the warning is still on is mailed again the next morning, instead of waiting for Monday.
+CREATE OR REPLACE FUNCTION watch.put(p_site text, p_key text, p_level integer, p_msg text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'watch'
+AS $function$
+declare old int;
+begin
+  select level into old from state where site = p_site and key = p_key;
+  insert into state (site, key, level, msg) values (p_site, p_key, p_level, coalesce(p_msg, ''))
+  on conflict (site, key) do update set level = excluded.level, msg = excluded.msg, seen_at = now(),
+    since = case when state.level = excluded.level then state.since else now() end,
+    -- a newer error (the first time in the list, newest first) while the warning is still on: mail again next morning
+    notified = case when state.level = 1 and excluded.level = 1
+      and substring(excluded.msg from '마지막 (\d\d-\d\d \d\d:\d\d)') is distinct from substring(state.msg from '마지막 (\d\d-\d\d \d\d:\d\d)')
+      and excluded.msg ~ '마지막 \d\d-\d\d \d\d:\d\d' then 0 else state.notified end;
+  if old is distinct from p_level and (old is not null or p_level > 0) then
+    insert into log (site, key, level, msg) values (p_site, p_key, p_level, p_msg);
+  end if;
+end $function$;
