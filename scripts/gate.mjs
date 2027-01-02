@@ -121,7 +121,11 @@ if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
 
 // Stress gauge: the published index with its sign, zero in the middle; and one VIX on the whole home page.
 {
-  const { stressGauge } = await import('../functions/_home.js');
+  const { stressGauge, fearGauge } = await import('../functions/_home.js');
+  for (const [v, label, turn] of [[10, 'Extreme fear', -1], [44, 'Fear', -1], [50, 'Neutral', 0], [56, 'Greed', 1], [90, 'Extreme greed', 1]]) {
+    const h = fearGauge({ score: v, week: 46, d: '2026-12-31', parts: {} }), b = +(/--b:(-?[\d.]+)deg/.exec(h) || [])[1];
+    if (!h.includes(`mood-label">${label}<`) || Math.sign(b) !== turn || !h.includes('not CNN’s')) problems.push(`fear and greed gauge: ${v} is shown wrong (${b} degrees)`);
+  }
   for (const [v, label, turn] of [[-0.72, 'Below-average', -1], [0, 'About average', 0], [1.5, 'Above-average', 1]]) {
     const h = stressGauge({ value: v, week: -0.24, as_of: '2026-12-25' }), b = +(/--b:(-?[\d.]+)deg/.exec(h) || [])[1];
     if (!h.includes(label) || Math.sign(b) !== turn) problems.push(`stress gauge: ${v} is shown as the wrong side (${b} degrees)`);
@@ -133,7 +137,10 @@ if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
     tt_series: { series: { series_id: 'VIXCLS', name: 'VIX', category: 'Markets', unit: 'index', frequency: 'daily', display: 'level', agency: 'Cboe' }, points: [] } };
   globalThis.fetch = async (u) => { const fn = (/\/rpc\/(\w+)/.exec(String(u)) || [])[1]; return new Response(JSON.stringify(answer[fn] ?? null), { status: fn ? 200 : 503 }); };
   const home = (await open('/')).body;
-  if (!home.includes('id="mood"')) problems.push('home page: the stress gauge is missing');
+  if (!home.includes('Financial stress gauge')) problems.push('home page: no gauge when the fear and greed index is missing');
+  answer.tt_fear_greed = { d: '2026-12-31', score: 43, week: 47, parts: { vix: [65, '2026-12-31'] } };
+  const withFear = (await open('/')).body;
+  if (!withFear.includes('Fear and greed gauge') || withFear.includes('Financial stress gauge')) problems.push('home page: the fear and greed gauge is missing');
   if (/<(strong|div class="card-value")>16\.82/.test(home) || (home.match(/17\.69/g) || []).length < 4) problems.push('home page: shows two different VIX closes');
   // An indicator without a latest value must not go out as a page that says "—".
   if ((await open('/indicator/VIXCLS')).status !== 503) problems.push('/indicator: a page goes out without its latest value');

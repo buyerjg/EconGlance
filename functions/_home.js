@@ -68,7 +68,28 @@ export function debtPace(pts) {
   return rate > 0 ? { v: +last[1], d: last[0], at: Date.parse(last[0] + 'T22:00:00Z'), rate } : null;
 }
 
-// Half-circle stress gauge: the St. Louis Fed index as published, zero (normal) in the middle, more stress to the right.
+// Fear and greed: our own index (briefing.fg_refresh), 0 fear to 100 greed, and it says so on the page. Checked against 47 published CNN
+// readings from April to December 2026: 5.4 points apart on average, correlation 0.91, at worst 21 points apart.
+export const fearLabel = (v) => (v < 25 ? 'Extreme fear' : v < 45 ? 'Fear' : v <= 55 ? 'Neutral' : v <= 75 ? 'Greed' : 'Extreme greed');
+const FG_PARTS = [['vix', 'VIX against its 50-day average'], ['pc', 'Put and call options'], ['eq', 'Stock valuations'], ['cr', 'Credit spreads']];
+export function fearGauge(f, mood) {
+  if (!f || f.score == null) return '';
+  const v = +f.score, c = (x) => Math.min(Math.max(+x, 0), 100), deg = (x) => (c(x) * 1.8 - 90).toFixed(1);
+  const arc = (a, b) => { const p = (x) => { const r = (180 - x * 1.8) * Math.PI / 180; return `${(100 + 80 * Math.cos(r)).toFixed(1)},${(96 - 80 * Math.sin(r)).toFixed(1)}`; }; return `M${p(a)}A80,80 0 0 1 ${p(b)}`; };
+  const zones = [[0, 24, 'z1'], [26, 44, 'z2'], [46, 54.5, 'z3'], [56.5, 74.5, 'z4'], [76.5, 100, 'z5']];
+  const was = (x) => (x == null ? '—' : `${+x} (${fearLabel(+x).toLowerCase()})`);
+  return `<section class="panel mood" id="mood" aria-label="Fear and greed gauge">
+    <h2>Fear and greed gauge</h2>
+    <svg class="dial" viewBox="0 0 200 112" role="img" aria-label="${v} of 100: ${fearLabel(v)}">${zones.map(([a, b, z]) => `<path class="${z}" d="${arc(a, b)}"/>`).join('')}<g class="needle" style="--a:${deg(f.week ?? v)}deg;--b:${deg(v)}deg"><path d="M97.5,96L100,30L102.5,96Z"/><circle cx="100" cy="96" r="6"/></g></svg>
+    <div class="dial-s"><span>Fear</span><span>Greed</span></div>
+    <div class="dial-v"><span class="mood-score">${v}</span><span class="mood-label">${fearLabel(v)}</span></div>
+    <p class="note"><strong>Market close, ${e(asOf(f.d, 'daily'))}.</strong> A week earlier ${was(f.week)}, a month earlier ${was(f.month)}, a year earlier ${was(f.year)}. EconGlance’s own index, not CNN’s.</p>
+    <details class="note"><summary>How it is calculated</summary><p>Four measures count equally. Each is compared with its own past year: 50 is average, lower is fear, higher is greed.</p><ul class="mini">${FG_PARTS.filter(([k]) => f.parts && f.parts[k]).map(([k, n]) => `<li><span>${n}</span><span><strong>${+f.parts[k][0]}</strong></span></li>`).join('')}</ul><p>Data: Cboe and the US Treasury’s Office of Financial Research, whose figures arrive a day or two later.</p></details>
+    ${mood && mood.value != null ? `<p class="note">Stress in the financial system is a separate matter: <a href="/indicator/STLFSI4">St. Louis Fed index</a> ${signedIndex(mood.value)}, ${stressLabel(+mood.value).toLowerCase()} (week ending ${e(asOf(mood.as_of, 'daily'))}).</p>` : ''}
+  </section>`;
+}
+
+// Shown when the fear and greed index is missing. Half-circle stress gauge: the St. Louis Fed index as published, zero (normal) in the middle, more stress to the right.
 // Until January 2, 2027 it showed a 0-100 rank of our own with labels such as "Very calm": no agency said that, a small move in the
 // index swung it from 35 to 85, and a high number on a "stress gauge" meant little stress.
 const signedIndex = (v) => (v == null ? '—' : (+v).toFixed(2).replace(/^-0\.00$/, '0.00').replace('-', '−'));

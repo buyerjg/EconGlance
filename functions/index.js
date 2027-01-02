@@ -8,13 +8,13 @@ import { gaugeTiles } from './playbooks/index.js';
 import { teaser } from './_forecast.js';
 import { loadCalendar, isMain } from './_cal.js';
 import { liveFilings } from './_live.js';
-import { liveTape, marketBoard, clocks, debtPace, stressGauge, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
+import { liveTape, marketBoard, clocks, debtPace, stressGauge, fearGauge, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
 export async function onRequestGet(context) {
   const { env, request } = context;
   let data;
-  const [raw, f13, ins, earn, mk, snap, hist, live, cal] = await Promise.all([
+  const [raw, f13, ins, earn, mk, snap, hist, live, cal, fear] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: [...CHART_SERIES.map((x) => x[0]), 'TSY_DEBT'], p_start: new Date(Date.now() - 380 * 864e5).toISOString().slice(0, 10), p_monthly: false }).catch(() => ({})),
     rpc(env, 'tt_13f_feed', { p_limit: 12 }).catch(() => []),
     rpc(env, 'tt_insider_feed', { p_days: 7, p_code: 'P', p_limit: 3, p_min: 0 }).catch(() => []),
@@ -24,6 +24,7 @@ export async function onRequestGet(context) {
     rpc(env, 'tt_brief_history', { p_days: 45 }).catch(() => ({})),
     liveFilings(env, { wait: false }).catch(() => null),
     loadCalendar(env).catch(() => []),
+    rpc(env, 'tt_fear_greed').catch(() => null),
   ]);
   const { TSY_DEBT: debtPts, ...series } = raw || {};
   const yearAgo = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
@@ -101,7 +102,7 @@ ${clocks({ events: upcoming, debt: debtPace(debtPts) })}
     <p class="lede">${e(b.summary || '')}</p>
     ${releaseSpotlight(releases)}
   </section>
-  ${stressGauge(mood, vix)}
+  ${fearGauge(fear, mood) || stressGauge(mood, vix)}
 </div>
 <div class="home-grid">
   ${homeChart(obs)}
