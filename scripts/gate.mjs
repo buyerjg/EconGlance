@@ -118,6 +118,27 @@ if (rendered < 30) problems.push(`only ${rendered} pages could be rendered`);
   if ((await open('/this-week')).status !== 503) problems.push('/this-week: shows an empty calendar as a quiet week');
   globalThis.fetch = pageFetch;
 }
+
+// Stress gauge: the published index with its sign, zero in the middle; and one VIX on the whole home page.
+{
+  const { stressGauge } = await import('../functions/_home.js');
+  for (const [v, label, turn] of [[-0.72, 'Below-average', -1], [0, 'About average', 0], [1.5, 'Above-average', 1]]) {
+    const h = stressGauge({ value: v, week: -0.24, as_of: '2026-12-25' }), b = +(/--b:(-?[\d.]+)deg/.exec(h) || [])[1];
+    if (!h.includes(label) || Math.sign(b) !== turn) problems.push(`stress gauge: ${v} is shown as the wrong side (${b} degrees)`);
+  }
+  const pageFetch = globalThis.fetch;
+  const pts = Array.from({ length: 40 }, (_, i) => [new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), 15 + (i % 5)]);
+  const answer = { tt_today: { brief: { market_date: '2026-12-31', markets: [{ name: 'VIX', value: 17.69, chg: 0.87, chg_pct: 5.17 }] }, mood: { value: -0.72, week: -0.24, as_of: '2026-12-25' } },
+    tt_home_markets: [{ id: 'VIXCLS', grp: 'Markets', name: 'VIX', unit: '', source: 'Cboe', date: '2026-12-30', value: 16.82, prev: 15.55 }], tt_obs: { VIXCLS: [...pts, ['2026-12-30', 16.82]] },
+    tt_series: { series: { series_id: 'VIXCLS', name: 'VIX', category: 'Markets', unit: 'index', frequency: 'daily', display: 'level', agency: 'Cboe' }, points: [] } };
+  globalThis.fetch = async (u) => { const fn = (/\/rpc\/(\w+)/.exec(String(u)) || [])[1]; return new Response(JSON.stringify(answer[fn] ?? null), { status: fn ? 200 : 503 }); };
+  const home = (await open('/')).body;
+  if (!home.includes('id="mood"')) problems.push('home page: the stress gauge is missing');
+  if (/<(strong|div class="card-value")>16\.82/.test(home) || (home.match(/17\.69/g) || []).length < 4) problems.push('home page: shows two different VIX closes');
+  // An indicator without a latest value must not go out as a page that says "—".
+  if ((await open('/indicator/VIXCLS')).status !== 503) problems.push('/indicator: a page goes out without its latest value');
+  globalThis.fetch = pageFetch;
+}
 console.error = log;
 
 console.log(`gate: ${rendered} pages rendered, ${mine.size} pages for search engines from code alone`);

@@ -37,7 +37,14 @@ export async function onRequestGet(context) {
     return html(page({ title: SITE_NAME, description: 'Daily market brief', canonical: `${new URL(request.url).origin}/`, body: '<h1>Today’s brief is updating</h1><p class="note">Try again in a few minutes, or explore <a href="/indicators">economic indicators</a>, <a href="/companies">companies</a> and <a href="/investors">investor portfolios</a>.</p>' + hubHtml(e) }), { status: 503, maxAge: 0 });
   }
   const b = (data && data.brief) || {};
-  const mood = data && data.mood && data.mood.score !== undefined ? data.mood : null;
+  const mood = data && data.mood && data.mood.value != null ? data.mood : null;
+  // One VIX on the whole page. FRED carries the close a day late, so the brief's newer close replaces it in the card and the chart.
+  const late = (mk || []).find((m) => m.id === 'VIXCLS'), close = (b.markets || []).find((m) => m.name === 'VIX' && m.value != null);
+  if (late && close && b.market_date > late.date) {
+    Object.assign(late, { value: +close.value, prev: close.chg != null ? +(close.value - close.chg).toFixed(2) : +late.value, date: b.market_date, source: 'Cboe' });
+    if ((obs.VIXCLS || []).length) obs.VIXCLS = [...obs.VIXCLS, [b.market_date, +close.value]];
+  }
+  const vix = late ? { value: +late.value, date: late.date } : null;
   const releases = (data && data.releases) || [];
   const origin = new URL(request.url).origin;
 
@@ -94,7 +101,7 @@ ${clocks({ events: upcoming, debt: debtPace(debtPts) })}
     <p class="lede">${e(b.summary || '')}</p>
     ${releaseSpotlight(releases)}
   </section>
-  ${stressGauge(mood)}
+  ${stressGauge(mood, vix)}
 </div>
 <div class="home-grid">
   ${homeChart(obs)}

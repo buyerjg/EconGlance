@@ -68,18 +68,23 @@ export function debtPace(pts) {
   return rate > 0 ? { v: +last[1], d: last[0], at: Date.parse(last[0] + 'T22:00:00Z'), rate } : null;
 }
 
-// Half-circle stress gauge. The needle swings from last week's reading to this week's.
-export function stressGauge(mood) {
-  if (!mood) return '';
-  const c = (v) => Math.min(Math.max(+v || 0, 0), 100), deg = (v) => (c(v) * 1.8 - 90).toFixed(1);
+// Half-circle stress gauge: the St. Louis Fed index as published, zero (normal) in the middle, more stress to the right.
+// Until January 2, 2027 it showed a 0-100 rank of our own with labels such as "Very calm": no agency said that, a small move in the
+// index swung it from 35 to 85, and a high number on a "stress gauge" meant little stress.
+const signedIndex = (v) => (v == null ? '—' : (+v).toFixed(2).replace(/^-0\.00$/, '0.00').replace('-', '−'));
+export const stressLabel = (v) => (v <= -0.1 ? 'Below-average stress' : v < 0.1 ? 'About average stress' : 'Above-average stress');
+export function stressGauge(mood, vix) {
+  if (!mood || mood.value == null) return '';
+  const LIM = 2, c = (v) => Math.min(Math.max((+v + LIM) / (2 * LIM) * 100, 0), 100), deg = (v) => (c(v) * 1.8 - 90).toFixed(1);
   const arc = (a, b) => { const p = (x) => { const r = (180 - x * 1.8) * Math.PI / 180; return `${(100 + 80 * Math.cos(r)).toFixed(1)},${(96 - 80 * Math.sin(r)).toFixed(1)}`; }; return `M${p(a)}A80,80 0 0 1 ${p(b)}`; };
-  const zones = [[0, 19, 'z1'], [21, 39, 'z2'], [41, 59, 'z3'], [61, 79, 'z4'], [81, 100, 'z5']];
-  return `<section class="panel mood" id="mood" aria-label="Market stress gauge">
-    <h2>Market stress gauge</h2>
-    <svg class="dial" viewBox="0 0 200 112" role="img" aria-label="${e(mood.score)} of 100: ${e(mood.label)}">${zones.map(([a, b, z]) => `<path class="${z}" d="${arc(a, b)}"/>`).join('')}<g class="needle" style="--a:${deg(mood.week_ago ?? mood.score)}deg;--b:${deg(mood.score)}deg"><path d="M97.5,96L100,30L102.5,96Z"/><circle cx="100" cy="96" r="6"/></g></svg>
-    <div class="dial-s"><span>High stress</span><span>Very calm</span></div>
-    <div class="dial-v"><span class="mood-score">${e(mood.score)}</span><span class="mood-label">${e(mood.label)}</span></div>
-    <p class="note">Week ago ${e(mood.week_ago ?? '—')} · Month ago ${e(mood.month_ago ?? '—')} · Year ago ${e(mood.year_ago ?? '—')}. St. Louis Fed Financial Stress Index (week of ${e(asOf(mood.as_of, 'daily'))}), ranked against readings since 2016.</p>
+  const zones = [[0, 46.5, 'z4'], [48.5, 51.5, 'z3'], [53.5, 74, 'z2'], [76, 100, 'z1']], v = +mood.value;
+  return `<section class="panel mood" id="mood" aria-label="Financial stress gauge">
+    <h2>Financial stress gauge</h2>
+    <svg class="dial" viewBox="0 0 200 112" role="img" aria-label="${signedIndex(v)}: ${stressLabel(v)}. Zero is normal.">${zones.map(([a, b, z]) => `<path class="${z}" d="${arc(a, b)}"/>`).join('')}<g class="needle" style="--a:${deg(mood.week ?? v)}deg;--b:${deg(v)}deg"><path d="M97.5,96L100,30L102.5,96Z"/><circle cx="100" cy="96" r="6"/></g></svg>
+    <div class="dial-s"><span>Less stress</span><span>More stress</span></div>
+    <div class="dial-v"><span class="mood-score">${signedIndex(v)}</span><span class="mood-label">${stressLabel(v)}</span></div>
+    <p class="note"><strong>Week ending ${e(asOf(mood.as_of, 'daily'))}.</strong> Zero is normal. A week earlier ${signedIndex(mood.week)}, a month earlier ${signedIndex(mood.month)}, a year earlier ${signedIndex(mood.year)}.</p>
+    <p class="note">This is the <a href="/indicator/STLFSI4">St. Louis Fed Financial Stress Index</a>. It is built mostly from interest rates and credit spreads, not from how investors feel.${vix ? ` For that, see the <a href="/vix">VIX</a>: ${vix.value.toFixed(2)} at the close on ${e(asOf(vix.date, 'daily'))}.` : ''}</p>
   </section>`;
 }
 

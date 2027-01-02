@@ -43,6 +43,8 @@ export async function onRequestGet(context) {
     return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   }
   if (!data || !data.series) return notFound();
+  // No latest value: an error the site watch can see, not a page full of dashes.
+  if (!data.latest || data.latest.value == null) return html(page({ title: SITE_NAME, description: '', body: '<p class="note">This page is temporarily unavailable.</p>' }), { status: 503, maxAge: 0 });
   const hist = new Date(); hist.setUTCFullYear(hist.getUTCFullYear() - 11, 0, 1);
   const [obs, catalog] = await Promise.all([
     rpc(env, 'tt_obs', { p_ids: [id], p_start: hist.toISOString().slice(0, 10), p_monthly: true }).catch(() => ({})),
