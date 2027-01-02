@@ -8,7 +8,7 @@ import { gaugeTiles } from './playbooks/index.js';
 import { teaser } from './_forecast.js';
 import { loadCalendar, isMain } from './_cal.js';
 import { liveFilings } from './_live.js';
-import { liveTape, marketBoard, clocks, debtPace, stressGauge, fearGauge, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
+import { liveTape, marketBoard, clocks, debtPace, stressGauge, fearGauge, SHOW_FEAR, liveFeed, homeChart, updateFeed, releaseSpotlight, CHART_SERIES } from './_home.js';
 
 // GET / — today's brief, rendered on the server so search engines can read it.
 export async function onRequestGet(context) {
@@ -24,7 +24,7 @@ export async function onRequestGet(context) {
     rpc(env, 'tt_brief_history', { p_days: 45 }).catch(() => ({})),
     liveFilings(env, { wait: false }).catch(() => null),
     loadCalendar(env).catch(() => []),
-    rpc(env, 'tt_fear_greed').catch(() => null),
+    SHOW_FEAR ? rpc(env, 'tt_fear_greed').catch(() => null) : null,
   ]);
   const { TSY_DEBT: debtPts, ...series } = raw || {};
   const yearAgo = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
@@ -39,12 +39,8 @@ export async function onRequestGet(context) {
   }
   const b = (data && data.brief) || {};
   const mood = data && data.mood && data.mood.value != null ? data.mood : null;
-  // One VIX on the whole page. FRED carries the close a day late, so the brief's newer close replaces it in the card and the chart.
-  const late = (mk || []).find((m) => m.id === 'VIXCLS'), close = (b.markets || []).find((m) => m.name === 'VIX' && m.value != null);
-  if (late && close && b.market_date > late.date) {
-    Object.assign(late, { value: +close.value, prev: close.chg != null ? +(close.value - close.chg).toFixed(2) : +late.value, date: b.market_date, source: 'Cboe' });
-    if ((obs.VIXCLS || []).length) obs.VIXCLS = [...obs.VIXCLS, [b.market_date, +close.value]];
-  }
+  // VIX comes from FRED (VIXCLS) everywhere on the page, a day behind the close. The brief's own VIX figure, from a newsletter, is not shown.
+  const late = (mk || []).find((m) => m.id === 'VIXCLS');
   const vix = late ? { value: +late.value, date: late.date } : null;
   const releases = (data && data.releases) || [];
   const origin = new URL(request.url).origin;
@@ -93,7 +89,7 @@ export async function onRequestGet(context) {
 
   const body = `
 ${liveTape()}
-${marketBoard(b.markets, b.market_date, hist || {})}
+${marketBoard((b.markets || []).filter((m) => m.name !== 'VIX'), b.market_date, hist || {})}
 ${clocks({ events: upcoming, debt: debtPace(debtPts) })}
 <div class="home-top">
   <section class="hero">

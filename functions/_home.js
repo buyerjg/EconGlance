@@ -70,6 +70,8 @@ export function debtPace(pts) {
 
 // Fear and greed: our own index (briefing.fg_refresh), 0 fear to 100 greed, and it says so on the page. Checked against 47 published CNN
 // readings from April to December 2026: 5.4 points apart on average, correlation 0.91, at worst 21 points apart.
+// Hidden since January 2, 2027: two of its four inputs are Cboe data, and Cboe's website terms ask for written consent first. Turn on only with that consent.
+export const SHOW_FEAR = false;
 export const fearLabel = (v) => (v < 25 ? 'Extreme fear' : v < 45 ? 'Fear' : v <= 55 ? 'Neutral' : v <= 75 ? 'Greed' : 'Extreme greed');
 const FG_PARTS = [['vix', 'VIX against its 50-day average'], ['pc', 'Put and call options'], ['eq', 'Stock valuations'], ['cr', 'Credit spreads']];
 export function fearGauge(f, mood) {
